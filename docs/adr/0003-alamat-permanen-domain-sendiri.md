@@ -8,6 +8,6 @@ Data pengguna tersimpan di browser dan terikat pada origin situs, sehingga alama
 
 ## Konsekuensi
 
-- Data yang sudah tersimpan di `abdurrm.github.io` tidak ikut pindah sendiri; pemindahan harus disediakan sebelum alamat lama dialihkan.
+- Data yang sudah tersimpan di `abdurrm.github.io` tidak ikut pindah sendiri; alamat lama langsung dialihkan tanpa alat pemindahan, karena pemilik adalah satu-satunya pengguna dan sudah mengunduh Cadangan.
 - `assetlinks.json` untuk Android berada di akar subdomain ini, sehingga repositori `abdurrm.github.io` tidak diperlukan.
 - Masa berlaku `abdurrm.my.id` harus dijaga: bila lepas, pengguna kehilangan akses ke aplikasi dan datanya.

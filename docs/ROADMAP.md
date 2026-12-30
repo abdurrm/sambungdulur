@@ -1,13 +1,13 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.0.1. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.1.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
 | Versi | Isi | Status |
 |---|---|---|
 | v1.0.1 | Pasangan lama, impor KK, ekspor cabang | Rilis |
-| **v1.1** | Data aman | Dikerjakan |
+| **v1.1** | Data aman | Rilis |
 | v1.2 | Fondasi gabung | Belum |
 | v1.3 | Google Drive | Belum |
 | v1.4 | Lengkapi bersama | Belum |
@@ -27,8 +27,8 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan 
 - [x] Dua tab tidak saling menimpa.
 - [x] Cadangan memuat NIK dengan peringatan; salinan berbagi dan GEDCOM tanpa NIK kecuali dipilih.
 - [x] Masukan dikirim lewat Google Form, tanpa akun GitHub.
-- [ ] Tes browser berjalan sebelum deploy.
-- [ ] Aplikasi pindah ke `sambungdulur.abdurrm.my.id` ([ADR 0003](adr/0003-alamat-permanen-domain-sendiri.md)).
+- [x] Tes browser berjalan sebelum deploy.
+- [x] Aplikasi pindah ke `sambungdulur.abdurrm.my.id` ([ADR 0003](adr/0003-alamat-permanen-domain-sendiri.md)).
 
 **Selesai bila** kegagalan di tengah pembukaan berkas tidak mengubah pohon lama, dan tidak ada ekspor untuk orang lain yang memuat NIK tanpa dipilih.
 

@@ -4,7 +4,7 @@
 
 > "Sambung dulur" (Jawa): menyambung tali persaudaraan.
 
-**Coba langsung:** https://abdurrm.github.io/sambungdulur/ (tanpa pemasangan; bisa dipasang sebagai aplikasi dan dipakai luring).
+**Coba langsung:** https://sambungdulur.abdurrm.my.id/ (tanpa pemasangan; bisa dipasang sebagai aplikasi dan dipakai luring).
 
 ## Video dan panduan
 

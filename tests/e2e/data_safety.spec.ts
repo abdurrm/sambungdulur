@@ -169,6 +169,11 @@ test('a tree that could not be read at start is not overwritten by the starter t
   });
   await page.reload();
   await expect(page.getByTestId('message-dialog')).toContainText('could not be read');
+  // Changing only how the tree looks must not store the starter tree either.
+  await page.getByTestId('message-ok').click();
+  await page.getByTestId('tree-canvas').focus();
+  await page.keyboard.press('Control+Shift+L');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.waitForTimeout(1000); // longer than the autosave delay
   await page.evaluate(() => ((window as unknown as { readable: boolean }).readable = true));
   expect((await stored(page)).title).toBe('Precious');
@@ -281,7 +286,7 @@ test('taking over shows the photos of the tree the other tab opened', async ({ p
       const g = new OffscreenCanvas(1, 1).getContext('2d')!;
       g.drawImage(bitmap, 0, 0, 1, 1);
       return g.getImageData(0, 0, 1, 1).data[0] > 128 ? 'red' : 'blue';
-    });
+    }).catch(() => 'not ready'); // the photo's URL is replaced while the tab reloads its photos
   await expect(second.getByTestId('other-tab')).toBeVisible();
   await expect.poll(() => colour(second)).toBe('red');
   // Another tree's first photo gets the same id as the first photo of this one.

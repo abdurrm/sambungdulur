@@ -4,7 +4,7 @@ Panduan untuk SambungDulur. Dokumentasi resmi diperiksa pada 26 Oktober 2026; pe
 
 ## Memasang lewat browser Android
 
-1. Buka [SambungDulur](https://abdurrm.github.io/sambungdulur/) langsung di Chrome Android yang mutakhir, menggunakan tab biasa. Jika tautan dibuka di dalam WhatsApp/Instagram, pilih buka di Chrome terlebih dahulu.
+1. Buka [SambungDulur](https://sambungdulur.abdurrm.my.id/) langsung di Chrome Android yang mutakhir, menggunakan tab biasa. Jika tautan dibuka di dalam WhatsApp/Instagram, pilih buka di Chrome terlebih dahulu.
 2. Tunggu pemuatan awal, lalu gunakan aplikasi sebentar. Promosi instalasi Chrome mempertimbangkan interaksi pengguna dan waktu kunjungan; tombol tidak selalu langsung muncul.
 3. Buka menu Chrome **⋮ → Tambahkan ke layar utama → Instal** atau **Instal aplikasi**. Nama menu dapat berbeda menurut versi browser. Jika aplikasi menampilkan opsi **Instal** di menu lainnya, opsi itu juga bisa dipakai.
 4. Konfirmasi, lalu buka ikon SambungDulur dari layar utama/daftar aplikasi.
@@ -20,7 +20,7 @@ Data keluarga tetap disimpan lokal. Ekspor cadangan `.sambung` sebelum menghapus
 | --- | --- |
 | HTTPS | Tersedia pada GitHub Pages |
 | Manifest | Terhubung dari HTML, berhasil dibaca tanpa kesalahan |
-| Nama, start URL, scope, standalone | Tersedia dan mengarah ke `/sambungdulur/` |
+| Nama, start URL, scope, standalone | Tersedia dan mengarah ke akar domain `/` |
 | Ikon PNG | Respons 200, ukuran aktual 192×192 dan 512×512 |
 | Ikon maskable | Tersedia, ukuran aktual 512×512 |
 | Service worker | Aktif dan mengendalikan halaman pada pemeriksaan profil normal |
@@ -39,7 +39,7 @@ Gunakan **Trusted Web Activity (TWA)** melalui **Bubblewrap**. Ini membuat aplik
 
 - Tentukan URL produksi yang akan dipertahankan dan package ID permanen, misalnya `id.sambungdulur.app` (contoh, belum didaftarkan).
 - Sediakan kontrol atas `https://HOST/.well-known/assetlinks.json`.
-- Untuk alamat sekarang, lokasinya harus **`https://abdurrm.github.io/.well-known/assetlinks.json`**, bukan `https://abdurrm.github.io/sambungdulur/.well-known/assetlinks.json`. File ini perlu disajikan oleh situs akar akun `abdurrm.github.io`, atau gunakan domain/subdomain sendiri dengan kontrol akar domain.
+- Lokasinya harus **`https://sambungdulur.abdurrm.my.id/.well-known/assetlinks.json`**. Simpan di `public/.well-known/` supaya ikut terbit di akar domain.
 - Domain sendiri tidak wajib untuk instalasi browser. Untuk TWA, domain sendiri memudahkan pengelolaan verifikasi. Jika berpindah domain, cadangkan dan impor kembali proyek: penyimpanan browser terpisah antar-origin.
 
 Rujukan: [TWA dan Bubblewrap](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start), [lokasi Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
@@ -65,7 +65,7 @@ Perintah berikut adalah petunjuk untuk dijalankan nanti, bukan instalasi yang su
 npm install -g @bubblewrap/cli
 mkdir sambungdulur-android
 cd sambungdulur-android
-bubblewrap init --manifest=https://abdurrm.github.io/sambungdulur/manifest.webmanifest
+bubblewrap init --manifest=https://sambungdulur.abdurrm.my.id/manifest.webmanifest
 bubblewrap build
 ```
 
