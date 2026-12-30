@@ -15,7 +15,7 @@
 
 ## Gambaran umum
 
-**Versi 1.0.1** mencakup pasangan dari orang yang sudah ada, impor KK dengan orang acuan, ekspor cabang keturunan, dan form feedback. Lihat [catatan rilis](docs/RELEASE-v1.0.1.md) serta [roadmap](docs/ROADMAP.md).
+**Versi 1.1.0** menjaga data Anda: membuka berkas tidak lagi menghilangkan pohon lama, dua tab tidak saling menimpa, aplikasi mengingatkan untuk membuat cadangan, dan hasil ekspor tidak memuat NIK kecuali dipilih. Lihat [catatan rilis](docs/RELEASE-v1.1.0.md) serta [roadmap](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -42,7 +42,9 @@ Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang d
 - **Atur ulang pohon** dengan konfirmasi.
 
 ### Peningkatan
-- **Feedback untuk developer**: tombol masukan di toolbar desktop atau menu lainnya di ponsel. Isi jenis, judul, rincian, dan langkah reproduksi, lalu tinjau pratinjau. Buka draf issue baru yang telah terisi, atau salin teks untuk komentar pada nomor issue yang dipilih. Pengiriman akhir dilakukan pengguna di GitHub dengan akun GitHub. Data keluarga/KK tidak dilampirkan otomatis; informasi browser hanya disertakan jika dipilih. Teks panjang dapat disalin manual agar tidak terpotong oleh batas URL.
+- **Data aman**: membuka berkas atau memulai pohon baru menyimpan satu salinan pohon sebelumnya beserta fotonya, yang bisa dipulihkan dari menu **Buka**. Penggantian pohon berjalan utuh atau tidak sama sekali. Hanya satu tab yang bisa mengubah pohon pada satu waktu, dan perubahan yang lebih dari seminggu belum disimpan ke berkas memunculkan pengingat cadangan.
+- **Cadangan dan salinan berbagi**: **Simpan** menghasilkan cadangan lengkap untuk diri sendiri, termasuk NIK. Hasil **Ekspor** tidak memuat NIK, rujukan KK, dan dokumen KK asli kecuali dipilih. Catatan bebas dan foto tetap ikut.
+- **Masukan untuk developer**: tombol masukan di toolbar desktop atau menu lainnya di ponsel. Isi jenis, judul, rincian, dan langkah untuk mengulangi, lalu buka Google Form yang sudah terisi untuk diperiksa dan dikirim. Tidak perlu akun. Data keluarga/KK tidak dilampirkan; informasi browser hanya disertakan jika dipilih. Teks yang terlalu panjang untuk diisikan otomatis bisa disalin dan ditempel.
 - **Impor Kartu Keluarga**: Buka → Impor Kartu Keluarga → tentukan orang acuan per dokumen → baca PDF atau scan JPEG/PNG secara lokal → konfirmasi penyebutan orang acuan → pilih identitas lama/orang baru/tunda untuk anggota dan orang tua → tinjau perubahan per kolom → terapkan. Kandidat dimulai dari keluarga acuan; tersedia pencarian seluruh proyek. Data saudara, anak, pasangan, dan orang tua yang telah dipilih diperbarui bersama. Perbedaan data tidak dicentang secara bawaan; nama sama bukan bukti identitas. Dokumen yang sama dapat ditinjau ulang dengan mempertahankan identitas baris yang sudah diterapkan.
 - **Referensi KK privat**: NIK opsional, informasi tambahan, halaman/baris sumber, dan dokumen asli tersimpan lokal. Simpan proyek menyediakan pilihan menyertakan dokumen asli dalam `.sambung` versi 3; versi 1/2 tetap dapat dibuka. Versi aplikasi lama tidak dapat membuka format versi 3.
 - **Ekspor cabang keturunan**: Ekspor → Cabang keturunan → pilih pangkal, misalnya Irjam. Hasil berisi pangkal dan seluruh keturunannya, meski cabang dilipat pada layar. Pasangan opsional; keluarga asal dan anak lain pasangan tidak ikut. Mendukung PNG/JPEG/SVG, teks, GEDCOM/ZIP, serta salinan `.sambung`. NIK dan KK asli tidak ikut secara bawaan. Simpan proyek tetap menyimpan seluruh proyek.
@@ -51,7 +53,7 @@ Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang d
 - **Kontrol generasi**: pilih 0–10 atau Semua generasi leluhur (▲) dan keturunan (▼) di sekitar orang fokus; tombol `+`/`−` pada kartu untuk membuka/menutup cabang; ringkas/perluas rincian per kartu.
 - **Pencarian** (Ctrl+F): nama (tanpa peduli aksen), tahun, tempat, pekerjaan, atau ID; navigasi keyboard; hasil disorot di kanvas; memilih hasil memusatkan atau memindahkan fokus pohon.
 - **Simpan** ke format `.sambung` (ZIP berisi `tree.json`, foto, dan GEDCOM sumber) yang bisa dibuka ulang tanpa kehilangan apa pun.
-- **Ekspor GEDCOM 5.5.1** *lossless*: record yang tidak diubah ditulis ulang **identik byte-per-byte** (BOM, CRLF, tag vendor, baris tak standar); hanya orang/keluarga yang berubah yang ditulis ulang. Opsi ZIP dengan folder `media/`.
+- **Ekspor GEDCOM 5.5.1** *lossless*: record yang tidak diubah ditulis ulang **identik byte-per-byte** (BOM, CRLF, tag vendor, baris tak standar); hanya orang/keluarga yang berubah yang ditulis ulang. Baris NIK (`_NIK`, `IDNO`, `SSN`) dibuang kecuali dipilih untuk disertakan. Opsi ZIP dengan folder `media/`.
 - **Ekspor PNG** dengan preset **Ringkas** (nama, tanggal, foto kecil), **Normal** (mengikuti pengaturan), **Rinci** (semua kolom); latar kisi/putih/transparan; resolusi 1×–3×; skala otomatis diturunkan bila melebihi batas canvas. Juga **JPEG** dan **SVG**.
 - **Dokumen silsilah teks**: leluhur bernomor Ahnentafel, keturunan bernomor bertingkat (1, 1.1, 1.1.2) lengkap dengan pasangan, catatan opsional, indeks nama, dan seluruh kelompok keluarga.
 - **Import MyHeritage**: GEDCOM ekspor MyHeritage (diuji 2.336 orang / 658 keluarga) dan cadangan proyek Family Tree Builder `.zip` (`Database/*.ftb` = SQLite) — dikonversi **hanya-baca** termasuk foto profil.

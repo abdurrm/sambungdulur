@@ -20,13 +20,13 @@ Urutan ini mengikuti ketergantungan: berbagi tidak aman sebelum data lokal aman,
 
 Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan data atau membocorkan NIK.
 
-- [ ] Membuka berkas meminta konfirmasi bila ada perubahan yang belum disimpan ke berkas.
-- [ ] Pohon sebelumnya beserta fotonya disimpan otomatis dan bisa dipulihkan.
-- [ ] Penggantian pohon berjalan utuh atau tidak sama sekali.
-- [ ] Browser diminta tidak membuang data, dan pengguna diingatkan membuat cadangan.
-- [ ] Dua tab tidak saling menimpa.
-- [ ] Cadangan memuat NIK dengan peringatan; salinan berbagi dan GEDCOM tanpa NIK kecuali dipilih.
-- [ ] Masukan dikirim lewat Google Form, tanpa akun GitHub.
+- [x] Membuka berkas meminta konfirmasi bila ada perubahan yang belum disimpan ke berkas.
+- [x] Pohon sebelumnya beserta fotonya disimpan otomatis dan bisa dipulihkan.
+- [x] Penggantian pohon berjalan utuh atau tidak sama sekali.
+- [x] Browser diminta tidak membuang data, dan pengguna diingatkan membuat cadangan.
+- [x] Dua tab tidak saling menimpa.
+- [x] Cadangan memuat NIK dengan peringatan; salinan berbagi dan GEDCOM tanpa NIK kecuali dipilih.
+- [x] Masukan dikirim lewat Google Form, tanpa akun GitHub.
 - [ ] Tes browser berjalan sebelum deploy.
 - [ ] Aplikasi pindah ke `sambungdulur.abdurrm.my.id` ([ADR 0003](adr/0003-alamat-permanen-domain-sendiri.md)).
 

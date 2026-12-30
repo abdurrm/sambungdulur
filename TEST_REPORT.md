@@ -1,5 +1,14 @@
 # Laporan Pengujian — SambungDulur
 
+## v1.1.0 — pemeriksaan pra-rilis 30 Desember 2026
+
+- `npm test`: **108/108 lulus**. `tsc`: tanpa kesalahan.
+- `npx playwright test`: **80/80 lulus dalam satu run penuh** (1,3 menit, 5 browser paralel), Microsoft Edge desktop dan emulasi ponsel.
+- Tes data aman mencakup kegagalan di tengah pembukaan berkas, pemulihan pohon beserta foto setelah muat ulang, dua tab, pengingat cadangan, dan ekspor tanpa NIK.
+- Google Form dibuka tanpa login dari alamat yang dibuat aplikasi: jenis, judul, rincian, langkah, dan versi aplikasi terisi benar. Tidak ada jawaban uji yang dikirim.
+- Run penuh sebelumnya gagal pada 1–5 tes yang berbeda-beda. Sebagian adalah cacat tes (membaca ukuran saat animasi berjalan, mencari pemberitahuan setelah hilang) dan sudah diperbaiki. Sisanya terjadi karena halaman baru kadang berhenti sekitar 5 detik ketika beberapa browser dinyalakan bersamaan. Pengukuran pada komputer yang sama menunjukkan hal itu juga terjadi pada v1.0.1 dan tanpa service worker; penyebabnya belum diketahui. Batas tunggu pemeriksaan dinaikkan menjadi 15 detik.
+- Belum diuji: ponsel fisik, dan browser selain Edge/Chromium.
+
 ## 26 Oktober 2026 — hotfix kartu KK mobile dan audit Android
 
 - Reproduksi sebelum perbaikan: `npx playwright test tests/e2e/open_mobile.spec.ts --project mobile` gagal karena lebar ikon hanya **5,375 px** pada viewport 320 px.
