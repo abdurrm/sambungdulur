@@ -2,15 +2,15 @@
 
 [![Tonton video demo](poster.jpg)](sambungdulur-demo.mp4)
 
-**[▶ Tonton `sambungdulur-demo.mp4`](sambungdulur-demo.mp4)** (3 menit 28 detik, 1080p, ±13 MB, bahasa Indonesia). Subtitle tersedia di dalam video dan sebagai berkas terpisah: [`sambungdulur-demo.id.srt`](sambungdulur-demo.id.srt).
+**[▶ Tonton `sambungdulur-demo.mp4`](sambungdulur-demo.mp4)** (4 menit 4 detik, 1080p, ±14 MB, bahasa Indonesia). Subtitle tersedia di dalam video dan sebagai berkas terpisah: [`sambungdulur-demo.id.srt`](sambungdulur-demo.id.srt).
 
-Video merekam **aplikasi sungguhan (v1.3.0)** dengan data fiktif keluarga Santoso. Narasi memakai suara **Vivan** (suara pria Indonesia dari ElevenLabs), dengan jeda alami antar kalimat serta jeda tambahan untuk adegan manual, ekspor, ponsel, dan penutup. Audio sumber: [`sambungdulur-demo.narasi.id.mp3`](sambungdulur-demo.narasi.id.mp3). Timestamp subtitle berasal dari transkripsi kata ElevenLabs Scribe: [`sambungdulur-demo.words.json`](sambungdulur-demo.words.json).
+Video merekam **aplikasi sungguhan (v1.5.1)** dengan data fiktif keluarga Santoso. Adegan Lengkapi bersama memakai Google Drive tiruan dari tes dan akun fiktif, jadi tidak ada akun Google yang terlihat. Narasi memakai suara **Vivan** (suara pria Indonesia dari ElevenLabs), dengan jeda alami antar kalimat serta jeda tambahan untuk adegan manual, ekspor, ponsel, dan penutup. Audio sumber: [`sambungdulur-demo.narasi.id.mp3`](sambungdulur-demo.narasi.id.mp3). Timestamp subtitle berasal dari data waktu kata ElevenLabs: [`sambungdulur-demo.words.json`](sambungdulur-demo.words.json).
 
 ## Bab
 
 | Bab | Isi |
 |---|---|
-| 1 | Pembuka: tanpa akun, tanpa server, tanpa unggah |
+| 1 | Pembuka: mulai tanpa akun, silsilah tersimpan di perangkat sendiri |
 | 2 | Mengenal layar dan arti warna cincin foto |
 | 3 | Ubah data, tambah pasangan dan anak |
 | 4 | Foto dalam lingkaran |
@@ -19,8 +19,9 @@ Video merekam **aplikasi sungguhan (v1.3.0)** dengan data fiktif keluarga Santos
 | 7 | Pengaturan, tema gelap, tata letak manual |
 | 8 | Simpan `.sambung`, ekspor GEDCOM, PNG, dokumen teks |
 | 9 | Google Drive bila Anda mau, sandi, dan gabungkan salinan |
-| 10 | Bahasa dan tampilan ponsel |
-| 11 | Penutup |
+| 10 | Lengkapi bersama: undang kerabat, tinjau isiannya |
+| 11 | Bahasa dan tampilan ponsel (tombol bagikan, menu generasi) |
+| 12 | Penutup |
 
 Naskah dan urutan adegan: [`../VIDEO_NARASI.md`](../VIDEO_NARASI.md). Panduan tertulis: [`../PANDUAN.md`](../PANDUAN.md).
 
@@ -44,7 +45,7 @@ npm run build
 npm run preview  # terminal ini tetap berjalan
 ```
 
-Di terminal kedua, jalankan:
+Di terminal kedua, jalankan (untuk merekam situs yang sudah tayang, supaya tautan undangan menampilkan alamat aslinya, isi dulu `$env:BASE_URL = 'https://sambungdulur.abdurrm.my.id/'`):
 
 ```powershell
 node scripts/video/record.mjs
