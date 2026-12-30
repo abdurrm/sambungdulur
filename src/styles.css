@@ -342,6 +342,12 @@ html[data-pointer='coarse'] .toast-action, html[data-pointer='coarse'] .toast-cl
 @media (max-width: 2300px) {
   .gen-control .lbl { display: none; }
 }
+/* Common laptop widths: room for the title and the save status next to all the tools. */
+@media (max-width: 1500px) {
+  .brand small { display: none; }
+  .tool-btn { padding: 0 8px; }
+  .toolbar { gap: 2px; }
+}
 /* Labels of the primary actions need more room than the first wide pixel offers. */
 @media (max-width: 1100px) {
   .tool-btn .label { display: none; }

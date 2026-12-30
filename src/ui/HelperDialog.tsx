@@ -68,8 +68,8 @@ export default function HelperDialog(props: { task: HelperTask; onBusy: (busy: b
       )}
       <div aria-live="polite">
         {drive.status}
-        {step === 'pick' && !busy && <p data-testid="helper-pick-help">{t('shPick')}</p>}
-        {step === 'none' && !busy && <p className="warn-text" data-testid="helper-none">{task.kind === 'send' ? t('shNoAccess') : t('shPickNone', { email: user ?? '' })}</p>}
+        {step === 'pick' && !busy && task.kind === 'join' && <p data-testid="helper-pick-help">{t('shPick')}</p>}
+        {(step === 'none' || (step === 'pick' && task.kind === 'send')) && !busy && <p className="warn-text" data-testid="helper-none">{task.kind === 'send' ? t('shNoAccess') : t('shPickNone', { email: user ?? '' })}</p>}
         {step === 'own' && <p data-testid="helper-own">{t('shOwnLink')}</p>}
         {finished && task.kind === 'send' && <p data-testid="helper-result">{t(step === 'sent' ? 'shSent' : 'shNothingNew', { owner: task.share.owner })}</p>}
       </div>

@@ -101,6 +101,10 @@ test('a relative fills in the shared copy and the owner reviews it', async ({ br
 
   const ani = await join(browser, drive, ANI, link);
   expect(ani.url()).not.toContain('bersama');
+  // Its longer button still fits a common laptop.
+  await ani.setViewportSize({ width: 1280, height: 800 });
+  expect(await ani.evaluate(() => document.querySelector('.header')!.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  await ani.setViewportSize({ width: 1400, height: 900 });
   await expect(card(ani, 'Dewi')).toBeVisible();
   await fill(ani, 'Dewi', 'f-profession', 'Bidan');
   await fill(ani, 'Dewi', 'f-nik', ANI_NIK);
@@ -227,6 +231,7 @@ test('one branch only; everyone with the link; removing access; stopping', async
   await expect(owner.getByTestId('share-anyone-warning')).toHaveCount(0);
   await bayu.getByTestId('banner-send').click();
   await bayu.getByTestId('helper-go').click();
+  await expect(bayu.getByTestId('helper-none')).toContainText('cannot open the shared copy');
   await expect(bayu.getByTestId('helper-pick')).toBeVisible();
   await bayu.getByTestId('helper-close').click();
   await expect(bayu.getByTestId('status-chip')).toContainText('not sent');
