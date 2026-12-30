@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
+import { openTool } from './tools';
 
 const person = (id: string, name: string, sex: string, extra = '') => `0 @${id}@ INDI\n1 NAME ${name} /Contoh/\n1 SEX ${sex}\n${extra}`;
 const FAMILY =
@@ -16,7 +17,7 @@ async function start(page: Page, text = FAMILY, name = 'keluarga.ged') {
     localStorage.setItem('sambungdulur.onboarded', '1');
   });
   await page.goto('/');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(upload(name, text));
   await expect(page.getByTestId('open-report')).toBeVisible();
   await page.getByTestId('open-close').click();
@@ -76,7 +77,7 @@ test('two copies changed apart are merged: nobody lost, differences reviewed, on
   });
   await expect(persons(page)).toHaveCount(4);
 
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(upload('dari-kerabat.sambung', theirs));
   await page.getByTestId('known-merge').click();
   const dialog = page.getByTestId('merge-dialog');
@@ -108,7 +109,7 @@ test('two copies changed apart are merged: nobody lost, differences reviewed, on
   await expect(page.getByTestId('biography-table')).toContainText('Blitar');
 
   // The same file again brings nothing new.
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('merge-file-input').setInputFiles(upload('dari-kerabat.sambung', theirs));
   await expect(page.getByTestId('merge-summary')).toContainText('already has everything');
   await expect(page.getByTestId('merge-apply')).toBeDisabled();
@@ -117,7 +118,7 @@ test('two copies changed apart are merged: nobody lost, differences reviewed, on
 test('people without a shared id are suggested, and nothing is merged before the user decides', async ({ page }) => {
   await start(page);
   const relative = FAMILY.replace('1950', '1950\n2 PLAC Blitar').replace('0 TRLR', person('I4', 'Joko', 'M', '1 FAMC @F1@\n') + '0 TRLR').replace('1 CHIL @I3@', '1 CHIL @I3@\n1 CHIL @I4@');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('merge-file-input').setInputFiles(upload('kerabat.ged', relative));
   await expect(page.getByTestId('merge-link')).toHaveCount(3);
   await expect(page.getByTestId('merge-apply')).toBeDisabled();
@@ -128,7 +129,7 @@ test('people without a shared id are suggested, and nothing is merged before the
   await expect(persons(page)).toHaveCount(4);
   await expect(card(page, 'Joko')).toHaveCount(1);
   // The other tree was only read, not added to the list.
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('tree-row')).toHaveCount(1);
 });
 
@@ -144,7 +145,7 @@ test('a tree from the list can be merged into the one on screen, with its photo'
   await page.getByTestId('upload-image').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png) });
   await page.getByTestId('crop-apply').click();
   await expect(card(page, 'Wati').locator('image')).toHaveCount(1);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(upload('keluarga.ged', FAMILY));
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
   await page.getByTestId('tree-merge').click();
@@ -168,7 +169,7 @@ const TWICE = FAMILY.replace(
 test('a duplicate person is found, reviewed, merged and can be brought back', async ({ page }) => {
   await start(page, TWICE);
   await expect(page.getByTestId('status-chip')).toContainText('5 people');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-duplicates').click();
   await expect(page.getByTestId('duplicate-pair')).toHaveCount(1);
   await expect(page.getByTestId('duplicate-pair')).toContainText('same name, same birth date or year');
@@ -182,7 +183,7 @@ test('a duplicate person is found, reviewed, merged and can be brought back', as
   await expect(page.getByTestId('status-chip')).toContainText('4 people');
   await expect(card(page, 'Dewi')).toHaveCount(1);
   await expect(card(page, 'Hadi')).toHaveCount(1);
-  await page.getByTestId('btn-export').click();
+  await openTool(page, 'btn-export');
   await page.getByTestId('export-kind-ged').click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-run').click()]);
   const out = fs.readFileSync((await dl.path())!, 'utf8');
@@ -196,7 +197,7 @@ test('a duplicate person is found, reviewed, merged and can be brought back', as
 test('"different people" is remembered, and a repeated NIK is reported when a GEDCOM file is opened', async ({ page }) => {
   const nik = '1 _NIK 0000000000000001\n';
   await start(page, FAMILY);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(upload('nik.ged', TWICE.replace('1 SEX M\n', `1 SEX M\n${nik}`).replace('1 NAME Hadi /Contoh/\n1 SEX M\n', `1 NAME Hadi /Contoh/\n1 SEX M\n${nik}`)));
   await expect(page.getByTestId('open-report')).toContainText('NIK used by more than one person: Budi Contoh = Hadi Contoh');
   await page.getByTestId('report-duplicates').click();
@@ -208,7 +209,7 @@ test('"different people" is remembered, and a repeated NIK is reported when a GE
   await page.getByTestId('duplicates-close').click();
   await page.waitForTimeout(700);
   await page.reload();
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-duplicates').click();
   await expect(page.getByTestId('duplicates-none')).toBeVisible();
 });
@@ -221,7 +222,7 @@ for (const [where, width] of [['on a desktop', 1400], ['on a tablet', 1000], ['o
     for (const [answer, name] of [['discard', 'Budi Contoh'], ['save', 'Budiman']] as const) {
       await page.getByTestId('edit-person').click();
       await page.getByTestId('f-given').fill('Budiman');
-      await page.getByTestId('btn-open').click();
+      await openTool(page, 'btn-open');
       await expect(page.getByTestId('open-dialog')).toHaveCount(0);
       await page.getByTestId(`unsaved-${answer}`).click();
       await expect(page.getByTestId('open-dialog')).toBeVisible();
@@ -247,7 +248,7 @@ test('place of death, marriage date and divorce are edited, shown and exported',
   await pick(page, 'Siti');
   await expect(page.getByTestId('marriage-row')).toContainText('Marriage with Budi Contoh');
   await expect(page.getByTestId('marriage-row')).toContainText('1990');
-  await page.getByTestId('btn-export').click();
+  await openTool(page, 'btn-export');
   await page.getByTestId('export-kind-ged').click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-run').click()]);
   const out = fs.readFileSync((await dl.path())!, 'utf8');
@@ -258,7 +259,7 @@ test('place of death, marriage date and divorce are edited, shown and exported',
 test('the tree list and the merge review fit a phone @mobile', async ({ page }) => {
   const fuller = FAMILY.replace('1950', '1950\n2 PLAC Blitar').replace('1 RESI', '1 OCCU Bidan di Rumah Sakit Umum Daerah\n1 RESI');
   await start(page, fuller, 'lain.ged');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(upload('keluarga.ged', FAMILY));
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
   await expect(page.getByTestId('open-report')).toBeInViewport({ ratio: 0.9 });

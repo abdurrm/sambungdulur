@@ -503,6 +503,12 @@ const en = {
   moreDesc: 'More descendant generations',
   all: 'All',
   // search
+  genUp: 'Ancestors',
+  genUpHint: 'Parents, grandparents, and up',
+  genDown: 'Descendants',
+  genDownHint: 'Children, grandchildren, and down',
+  genAround: 'Counted from {name}.',
+  genAll: 'Show all',
   searchPeople: 'Search people',
   searchPlaceholder: 'Search name, year, place or ID…',
   matches: '{n} matches',

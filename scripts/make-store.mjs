@@ -44,10 +44,12 @@ async function phone(shots) {
   page.setDefaultTimeout(10_000);
   await page.goto(BASE);
   const tid = (id) => page.getByTestId(id);
+  await tid('btn-more').tap();
   await tid('btn-open').tap();
   await tid('open-file-input').setInputFiles({ name: 'Keluarga Santoso.ged', mimeType: 'text/plain', buffer: fs.readFileSync(path.join(root, 'docs/demo/keluarga-contoh.ged')) });
   await tid('open-report').waitFor();
   await tid('open-close').tap();
+  await tid('btn-more').tap();
   await tid('btn-settings').tap();
   await tid('set-date-format').selectOption('DD/MM/YYYY');
   await page.keyboard.press('Escape');
@@ -74,7 +76,7 @@ async function closeUp({ page, tid, card }) {
   const gens = tid('gen-popover');
   await gens.waitFor();
   for (const way of ['up', 'down']) {
-    for (let i = 0; i < 11; i++) await gens.getByTestId(`gen-${way}-minus`).tap();
+    while (await gens.getByTestId(`gen-${way}-minus`).isEnabled()) await gens.getByTestId(`gen-${way}-minus`).tap();
     await gens.getByTestId(`gen-${way}-plus`).tap();
   }
   await page.keyboard.press('Escape');
@@ -98,11 +100,13 @@ await Promise.all([
     await p.shot('ponsel-6-gelap.png');
   }),
   phone(async (p) => {
+    await p.tid('btn-more').tap();
     await p.tid('btn-export').tap();
     await p.shot('ponsel-5-ekspor.png');
   }),
   phone(async (p) => {
     await closeUp(p);
+    await p.tid('btn-more').tap();
     await p.tid('btn-settings').tap();
     await p.tid('bg-kind-tiles').tap();
     await p.tid('bg-motif-kawung').tap();

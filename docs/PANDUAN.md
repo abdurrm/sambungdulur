@@ -341,7 +341,7 @@ Untuk pohon besar, batasi generasi supaya kartu tetap terbaca.
 
 **Langkah**
 1. Pilih orang, tekan **Tampilkan pohon dari orang ini** (menjadikannya pusat pohon).
-2. Atur ▲ (leluhur) dan ▼ (keturunan) dengan tombol **−** / **+**. Urutannya 0, 1, 2 … 10, lalu **Semua**.
+2. Atur ▲ (leluhur) dan ▼ (keturunan) dengan tombol **−** / **+**. Urutannya 0, 1, 2 dan seterusnya, lalu **Semua**. Angka berhenti di jumlah generasi yang ada di pohon Anda, jadi setiap ketukan langsung mengubah tampilan.
 
 ![Kontrol generasi](img/14-kontrol-generasi.png)
 
@@ -349,7 +349,7 @@ Untuk pohon besar, batasi generasi supaya kartu tetap terbaca.
 |---|---|
 | 1 | Kontrol generasi. |
 | 2 | **▲ 1** = satu generasi leluhur (orang tua Dimas, Bambang dan Ratna). |
-| 3 | **▼ 1** = satu generasi keturunan (Naura dan Kenzo). |
+| 3 | **▼ Semua** = seluruh keturunan (Naura dan Kenzo). Di bawah Dimas baru ada satu generasi, jadi pilihannya hanya 0 dan Semua. |
 | 4 | Penghitung menjadi **7/14 tampil**. |
 | 5 | Dimas adalah orang fokus. Pasangan dan saudara ikut tampil. |
 
@@ -568,7 +568,7 @@ Tidak ada penyimpanan otomatis ke Drive: selalu tekan **Simpan** sebelum pindah 
 
 Kerabat bisa membantu mengisi silsilah Anda dari ponsel atau komputer mereka sendiri. Mereka mengisi **salinan bersama** di Google Drive Anda; pohon Anda tidak berubah sebelum Anda meninjaunya. Anda dan kerabat memerlukan akun Google.
 
-**1. Buat dan undang.** Tekan tombol **Lengkapi bersama** (di ponsel ada di menu **⋯**), masuk ke Google, pilih seluruh pohon atau satu cabang, lalu **Buat salinan bersama**.
+**1. Buat dan undang.** Tekan tombol **Lengkapi bersama** (di ponsel dan tablet: tombol berikon bagikan di bilah atas), masuk ke Google, pilih seluruh pohon atau satu cabang, lalu **Buat salinan bersama**.
 
 ![Dialog Lengkapi bersama](img/42-lengkapi-bersama.png)
 
@@ -668,32 +668,34 @@ Bahasa hanya mengubah tampilan; data keluarga Anda tidak berubah.
 
 ## 13. Di ponsel, dan memasang sebagai aplikasi
 
-Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi **lembar bawah** yang bisa diseret, dan alat sekunder pindah ke menu **⋯**. Semua tombol berukuran minimal 44 px supaya mudah diketuk. Pada layar pertama muncul petunjuk singkat; ketuk **Mengerti** dan petunjuk itu tidak muncul lagi.
+Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi **lembar bawah** yang bisa diseret, dan sebagian alat pindah ke menu **⋯** supaya judul pohon terbaca. Semua tombol berukuran minimal 44 px supaya mudah diketuk. Pada layar pertama muncul petunjuk singkat; ketuk **Mengerti** dan petunjuk itu tidak muncul lagi.
 
 ![Pohon di ponsel](img/24-mobile-pohon.png)
 
 | No | Keterangan |
 |---|---|
-| 1 | **Buka**, **Simpan**, **Ekspor**, **Cari**, **Pengaturan**, dan **⋯** selalu terlihat di bilah atas. Titik pada tombol Simpan menunjukkan status: nila = tersimpan, sogan (cokelat keemasan) = ada perubahan yang belum disimpan ke file. |
-| 2 | Menu **⋯** (gambar di bawah). |
+| 1 | **Simpan**, **Cari**, **Lengkapi bersama** (bagikan), dan **⋯** selalu terlihat di bilah atas. Titik pada tombol Simpan menunjukkan status: nila = tersimpan, sogan (cokelat keemasan) = ada perubahan yang belum disimpan ke file. |
+| 2 | Menu **⋯**: **Buka**, **Ekspor**, **Pengaturan pohon**, dan lainnya (gambar di bawah). |
 | 3 | Bilah lembar penyunting berisi nama orang terpilih. Ketuk atau seret ke atas untuk membukanya. |
 | 4 | Pusatkan, perbesar, perkecil. Cubit dengan dua jari untuk zoom, atau **ketuk dua kali** untuk memperbesar di titik itu. |
-| 5 | Chip **▲ ▼**: jumlah generasi yang tampil. Ketuk untuk mengubahnya. |
+| 5 | Tombol **Generasi**: jumlah generasi yang tampil. Ketuk untuk mengubahnya. Di sebelahnya ada jumlah orang yang tampil dan ukuran zoom. |
 
 ![Kontrol generasi di ponsel](img/27-mobile-generasi.png)
 
 | No | Keterangan |
 |---|---|
-| 1 | Atur ▲ (leluhur) dan ▼ (keturunan). Di ponsel, batasi generasi (mis. ▲1 ▼1) supaya kartu terbaca. |
+| 1 | Atur **Leluhur** (▲) dan **Keturunan** (▼), dihitung dari orang fokus. Di ponsel, batasi generasi (mis. satu generasi leluhur) supaya kartu terbaca. |
+| 2 | **Tampilkan semua** menghapus batasnya. |
 
 ![Menu ⋯](img/26-mobile-menu.png)
 
 | No | Keterangan |
 |---|---|
-| 1 | Tata letak manual. |
-| 2 | Ganti tema terang/gelap. |
-| 3 | Bahasa. |
-| 4 | **Atur ulang pohon** dipisahkan dari pengaturan tampilan dan selalu meminta konfirmasi. |
+| 1 | **Buka / impor**, **Ekspor**, dan **Pengaturan pohon**. |
+| 2 | Tata letak manual. |
+| 3 | Ganti tema terang/gelap. |
+| 4 | Bahasa. |
+| 5 | **Atur ulang pohon** dipisahkan dari pengaturan tampilan dan selalu meminta konfirmasi. |
 
 ![Editor di ponsel](img/25-mobile-editor.png)
 

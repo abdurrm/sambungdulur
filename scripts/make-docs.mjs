@@ -504,6 +504,7 @@ parts.push(async () => {
 // ---------------------------------------------------------------------------
 parts.push(async () => {
   const { ctx, page } = await newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  await tid(page, 'btn-more').tap();
   await tid(page, 'btn-open').tap();
   await tid(page, 'open-file-input').setInputFiles(path.join(DEMO, 'keluarga-contoh.ged'));
   await tid(page, 'open-report').waitFor();
@@ -521,11 +522,15 @@ parts.push(async () => {
   await tid(page, 'gen-chip').tap();
   const gens = tid(page, 'gen-popover');
   await gens.waitFor();
-  for (let i = 0; i < 11; i++) await gens.getByTestId('gen-up-minus').tap();
-  await gens.getByTestId('gen-up-plus').tap();
-  for (let i = 0; i < 11; i++) await gens.getByTestId('gen-down-minus').tap();
-  await gens.getByTestId('gen-down-plus').tap();
-  await shot(page, '27-mobile-generasi', [{ loc: gens.getByTestId('gen-control'), n: 1 }]);
+  for (const way of ['up', 'down']) {
+    while (await gens.getByTestId(`gen-${way}-minus`).isEnabled()) await gens.getByTestId(`gen-${way}-minus`).tap();
+    await gens.getByTestId(`gen-${way}-plus`).tap();
+  }
+  await page.waitForTimeout(600);
+  await shot(page, '27-mobile-generasi', [
+    { loc: gens.getByTestId('gen-control'), n: 1 },
+    { loc: gens.getByTestId('gen-all'), n: 2 },
+  ]);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(900);
 
@@ -534,16 +539,17 @@ parts.push(async () => {
   await more.waitFor();
   await page.waitForTimeout(250);
   await shot(page, '26-mobile-menu', [
-    { loc: tid(page, 'more-manual'), n: 1 },
-    { loc: tid(page, 'more-theme'), n: 2 },
-    { loc: tid(page, 'more-lang-id'), n: 3 },
-    { loc: tid(page, 'more-reset'), n: 4 },
+    { loc: tid(page, 'btn-open'), n: 1 },
+    { loc: tid(page, 'more-manual'), n: 2 },
+    { loc: tid(page, 'more-theme'), n: 3 },
+    { loc: tid(page, 'more-lang-id'), n: 4 },
+    { loc: tid(page, 'more-reset'), n: 5 },
   ]);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(600);
   await shot(page, '24-mobile-pohon', [
-    { loc: tid(page, 'btn-open'), n: 1 },
-    { loc: tid(page, 'btn-more'), n: 2 },
+    { loc: tid(page, 'btn-share'), n: 1, pos: 'bl' },
+    { loc: tid(page, 'btn-more'), n: 2, pos: 'bl' },
     { loc: tid(page, 'sheet-grip'), n: 3 },
     { loc: page.locator('.zoom-controls'), n: 4 },
     { loc: tid(page, 'gen-chip'), n: 5 },

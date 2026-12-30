@@ -45,7 +45,7 @@ import { initialLang, LANG_KEY, loadLang, setLang as setI18nLang, t, type Lang }
 import { getViewport, useViewport } from './ui/viewport';
 import { commandFor, keyContext, shortcutText, type Command } from './ui/shortcuts';
 import { kinNeighbour } from './model/kinNav';
-import { stepGeneration } from './model/generations';
+import { reachOf, stepGeneration } from './model/generations';
 import { personLabel } from './model/a11y';
 import { ONBOARDED_KEY, OnboardingHint } from './ui/OnboardingHint';
 import { applyKkDraft, type KkDraft } from './kk/review';
@@ -607,6 +607,10 @@ export default function App() {
   const visible = useMemo(
     () => (doc ? selectVisible(doc, focusId, doc.settings.ancestorGenerations, doc.settings.descendantGenerations) : null),
     [doc?.persons, doc?.families, doc?.familyOrder, doc?.collapsed, doc?.settings.ancestorGenerations, doc?.settings.descendantGenerations, focusId],
+  );
+  const reach = useMemo(
+    () => (doc ? reachOf(doc, focusId) : { up: 0, down: 0 }),
+    [doc?.persons, doc?.families, doc?.familyOrder, doc?.collapsed, focusId],
   );
   const overrides = useMemo(() => {
     const dx = { ...draftDx };
@@ -1346,7 +1350,7 @@ export default function App() {
     announce(t('a11yTheme', { theme: theme === 'light' ? t('light') : t('dark') }));
   };
   const stepGens = (key: 'ancestorGenerations' | 'descendantGenerations', delta: 1 | -1) => {
-    const next = { ...doc.settings, [key]: stepGeneration(doc.settings[key], delta) };
+    const next = { ...doc.settings, [key]: stepGeneration(doc.settings[key], delta, key === 'ancestorGenerations' ? reach.up : reach.down) };
     patchSettings({ [key]: next[key] });
     const show = (v: number) => (v < 0 ? t('all') : String(v));
     announce(t('a11yGens', { up: show(next.ancestorGenerations), down: show(next.descendantGenerations) }));
@@ -1547,9 +1551,11 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={() => openTrees()} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
-            <Icon id="open" /> <span className="label">{t('open')}</span>
-          </button>
+          {!narrow && (
+            <button className="tool-btn keep-label" onClick={() => openTrees()} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+              <Icon id="open" /> <span className="label">{t('open')}</span>
+            </button>
+          )}
           <button
             className="tool-btn keep-label"
             onClick={() => (helping ? openShare() : setDialog({ kind: 'save' }))}
@@ -1560,9 +1566,11 @@ export default function App() {
             {/* Phones: the save status rides on the Save button instead of a separate chip. */}
             {narrow && <span className={`save-badge${dirty ? ' dirty' : ''}`} data-testid="status-chip" aria-hidden="true" />}
           </button>
-          <button className="tool-btn keep-label primary" onClick={() => setDialog({ kind: 'export' })} data-testid="btn-export" {...tip(t('export'), 'export')}>
-            <Icon id="export" weight="fill" /> <span className="label">{t('export')}</span>
-          </button>
+          {!narrow && (
+            <button className="tool-btn keep-label primary" onClick={() => setDialog({ kind: 'export' })} data-testid="btn-export" {...tip(t('export'), 'export')}>
+              <Icon id="export" weight="fill" /> <span className="label">{t('export')}</span>
+            </button>
+          )}
           {!narrow && <span className="tool-sep" />}
           <Suspense fallback={<button disabled className={`tool-btn keep-label${popover === 'search' ? ' active' : ''}`} data-testid="btn-search" {...tip(t('searchPeople'), 'search')}>
                 <Icon id="search" active={popover === 'search'} /> <span className="label">{t('search')}</span>
@@ -1598,13 +1606,13 @@ export default function App() {
             />
           </ToolPopover>
           </Suspense>
-          {wide && <GenerationControl settings={doc.settings} onChange={patchSettings} />}
+          {wide && <GenerationControl settings={doc.settings} reach={reach} onChange={patchSettings} />}
           {wide && (
             <span className="header-lang">
               <LanguageSelect lang={lang} onChange={changeLang} />
             </span>
           )}
-          <Suspense fallback={<button disabled className={`tool-btn${popover === 'settings' ? ' active' : ''}`} data-testid="btn-settings" {...tip(t('treeSettings'), 'settings')}>
+          <Suspense fallback={narrow ? null : <button disabled className={`tool-btn${popover === 'settings' ? ' active' : ''}`} data-testid="btn-settings" {...tip(t('treeSettings'), 'settings')}>
                 <Icon id="settings" active={popover === 'settings'} /> <span className="label">{t('treeSettings')}</span>
               </button>}>
           <ToolPopover
@@ -1612,22 +1620,22 @@ export default function App() {
             onOpenChange={(o) => setPopover(o ? 'settings' : null)}
             label={t('treeSettings')}
             testId="settings-menu"
-            trigger={
+            trigger={narrow ? undefined :
               <button className={`tool-btn${popover === 'settings' ? ' active' : ''}`} data-testid="btn-settings" {...tip(t('treeSettings'), 'settings')}>
                 <Icon id="settings" active={popover === 'settings'} /> <span className="label">{t('treeSettings')}</span>
               </button>
             }
           >
-            <SettingsMenu settings={doc.settings} onChange={patchSettings} onClose={() => setPopover(null)} lang={lang} onLang={changeLang} onBackground={setBackground} onBackgroundImage={setBackgroundImage} coarse={viewport.pointer === 'coarse'} />
+            <SettingsMenu settings={doc.settings} onChange={patchSettings} onClose={() => setPopover(null)} lang={lang} onLang={changeLang} onBackground={setBackground} onBackgroundImage={setBackgroundImage} coarse={viewport.pointer === 'coarse'} phone={narrow} reach={reach} />
           </ToolPopover>
           </Suspense>
+          {!helping && (
+            <button className={`tool-btn${narrow ? ' primary' : share ? ' active' : ''}`} onClick={openShare} data-testid="btn-share" {...tip(t('shTip'))}>
+              <Icon id="share" active={!!share && !narrow} /> <span className="label">{t('shTitle')}</span>
+            </button>
+          )}
           {wide ? (
             <>
-              {!helping && (
-                <button className={`tool-btn${share ? ' active' : ''}`} onClick={openShare} data-testid="btn-share" {...tip(t('shTip'))}>
-                  <Icon id="share" active={!!share} /> <span className="label">{t('shTitle')}</span>
-                </button>
-              )}
               <button className={`tool-btn${manualMode ? ' active' : ''}`} onClick={toggleManual} data-testid="btn-manual" {...tip(t('manualLayout'), 'manual')}>
                 <Icon id="manual" active={manualMode} /> <span className="label">{t('manualLayout')}</span>
               </button>
@@ -1656,7 +1664,7 @@ export default function App() {
             <Suspense fallback={<button className="tool-btn" data-testid="btn-more" aria-label={t('moreTools')} disabled><Icon id="more" /></button>}>
             <MoreMenu
               open={popover === 'more'}
-              onOpenChange={(o) => setPopover(o ? 'more' : null)}
+              onOpenChange={(o) => setPopover((cur) => (o ? 'more' : cur === 'more' ? null : cur))}
               theme={doc.settings.theme}
               lang={lang}
               manualMode={manualMode}
@@ -1668,7 +1676,8 @@ export default function App() {
               onReset={() => setDialog({ kind: 'confirmReset' })}
               onShortcuts={() => setDialog({ kind: 'shortcuts' })}
               onFeedback={() => whenClean(() => setDialog({ kind: 'feedback' }))}
-              onShare={openShare}
+              onShare={helping ? openShare : undefined}
+              phone={narrow ? { onOpen: () => openTrees(), onExport: () => setDialog({ kind: 'export' }), onSettings: () => setPopover('settings') } : undefined}
             />
             </Suspense>
           )}
@@ -1782,29 +1791,42 @@ export default function App() {
                 className="gen-popover"
                 trigger={
                   <button className="gen-chip" data-testid="gen-chip">
-                    <span className="sr-only">{t('generationsShown')}: </span>▲{doc.settings.ancestorGenerations < 0 ? t('all') : doc.settings.ancestorGenerations} ▼
-                    {doc.settings.descendantGenerations < 0 ? t('all') : doc.settings.descendantGenerations}
+                    {t('generations')}:{' '}
+                    {doc.settings.ancestorGenerations < 0 && doc.settings.descendantGenerations < 0
+                      ? t('all')
+                      : `▲${doc.settings.ancestorGenerations < 0 ? t('all') : doc.settings.ancestorGenerations} ▼${doc.settings.descendantGenerations < 0 ? t('all') : doc.settings.descendantGenerations}`}
                   </button>
                 }
               >
-                <div className="field">
-                  {t('generationsHelp')}
-                  <GenerationControl settings={doc.settings} onChange={patchSettings} compact />
+                <h2 className="popover-title">{t('generationsShown')}</h2>
+                <p className="note">{t('genAround', { name: displayName(doc.persons[focusId], doc.settings) })}</p>
+                <GenerationControl settings={doc.settings} reach={reach} onChange={patchSettings} rows />
+                <p className="gen-count" role="status">
+                  {t('shown', { n: visible.gen.size, total: doc.order.length })}
+                  {comps > 1 ? ` · ${t('groups', { n: comps })}` : ''}
+                </p>
+                <div className="gen-actions">
+                  <button className="btn" disabled={doc.settings.ancestorGenerations < 0 && doc.settings.descendantGenerations < 0} onClick={() => patchSettings({ ancestorGenerations: -1, descendantGenerations: -1 })} data-testid="gen-all">{t('genAll')}</button>
+                  <button className="btn primary" onClick={() => setPopover(null)} data-testid="gen-done">{t('close')}</button>
                 </div>
               </ToolPopover>
             </Suspense>
           )}
           <span>
             {t('shown', { n: visible.gen.size, total: doc.order.length })}
-            {comps > 1 ? ` · ${t('groups', { n: comps })}` : ''}
+            {comps > 1 && !narrow ? ` · ${t('groups', { n: comps })}` : ''}
           </span>
           {!narrow && <span>{t('focus', { name: displayName(doc.persons[focusId], doc.settings) })}</span>}
-          <span><span className="legend-dot" style={{ borderColor: 'var(--male)' }} />M</span>
-          <span><span className="legend-dot" style={{ borderColor: 'var(--female)' }} />F</span>
-          <span><span className="legend-dot" style={{ borderColor: 'var(--other)', borderStyle: 'dashed' }} />?</span>
+          {!narrow && (
+            <>
+              <span><span className="legend-dot" style={{ borderColor: 'var(--male)' }} />{t('legendMale')}</span>
+              <span><span className="legend-dot" style={{ borderColor: 'var(--female)' }} />{t('legendFemale')}</span>
+              <span><span className="legend-dot" style={{ borderColor: 'var(--other)', borderStyle: 'dashed' }} />?</span>
+            </>
+          )}
           <span>{Math.round(scale * 100)}%</span>
         </div>
-        <div className="zoom-controls">
+        <div className={`zoom-controls${narrow && (popover === 'gens' || popover === 'settings') ? ' away' : ''}`}>
           <button className="fab" onClick={() => canvas.current?.fit()} {...tip(t('centerTree'), 'center')} data-testid="btn-center">
             <Icon id="center" />
           </button>

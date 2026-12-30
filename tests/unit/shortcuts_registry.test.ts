@@ -111,4 +111,14 @@ describe('grouped shortcut registry', () => {
     expect(stepGeneration(0, -1)).toBe(0);
     expect(stepGeneration(-1, 1)).toBe(-1);
   });
+
+  it('every step changes the tree: the number that already shows everybody is All', () => {
+    expect([stepGeneration(-1, -1, 3), stepGeneration(2, -1, 3), stepGeneration(1, -1, 3)]).toEqual([2, 1, 0]);
+    expect([stepGeneration(0, 1, 3), stepGeneration(1, 1, 3), stepGeneration(2, 1, 3)]).toEqual([1, 2, -1]);
+    // A number kept from a deeper tree.
+    expect([stepGeneration(7, -1, 3), stepGeneration(7, 1, 3)]).toEqual([2, -1]);
+    // Nobody in that direction.
+    expect([stepGeneration(-1, -1, 0), stepGeneration(0, 1, 0)]).toEqual([0, -1]);
+    expect(stepGeneration(-1, -1, 30)).toBe(10);
+  });
 });

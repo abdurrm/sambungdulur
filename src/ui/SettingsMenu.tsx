@@ -2,21 +2,45 @@ import { lazy, Suspense } from 'react';
 import { DATE_FORMATS, type DateFormat, type FontSize, type TreeSettings } from '../model/types';
 import type { CanvasBackground } from '../model/background';
 import { LANGS, t, type Lang } from '../i18n';
+import { Icon } from './icons';
 import { ABOUT_URL, PRIVACY_URL, REPO_URL } from '../links';
-import { stepGeneration } from '../model/generations';
+import { stepGeneration, type Reach } from '../model/generations';
 
 // The background section (colour swatches, picker) loads with the popover, not with the first view.
 export const loadBackgroundSettings = () => import('./BackgroundSettings');
 const BackgroundSettings = lazy(loadBackgroundSettings);
 
 
-export function GenerationControl(props: { settings: TreeSettings; onChange: (patch: Partial<TreeSettings>) => void; compact?: boolean }) {
+/** `rows`: a labelled row per direction, for popups; otherwise one compact line for the header. */
+export function GenerationControl(props: { settings: TreeSettings; reach: Reach; onChange: (patch: Partial<TreeSettings>) => void; rows?: boolean }) {
   const s = props.settings;
-  const step = (key: 'ancestorGenerations' | 'descendantGenerations', delta: 1 | -1) => props.onChange({ [key]: stepGeneration(s[key], delta) });
+  const step = (key: 'ancestorGenerations' | 'descendantGenerations', delta: 1 | -1) =>
+    props.onChange({ [key]: stepGeneration(s[key], delta, key === 'ancestorGenerations' ? props.reach.up : props.reach.down) });
   const show = (v: number) => (v < 0 ? t('all') : String(v));
+  if (props.rows) {
+    const row = (key: 'ancestorGenerations' | 'descendantGenerations', id: 'up' | 'down') => (
+      <div className="gen-row">
+        <span className="gen-name">
+          <strong><span aria-hidden="true">{id === 'up' ? '▲' : '▼'}</span> {t(id === 'up' ? 'genUp' : 'genDown')}</strong>
+          <small>{t(id === 'up' ? 'genUpHint' : 'genDownHint')}</small>
+        </span>
+        <span className="gen-step">
+          <button onClick={() => step(key, -1)} disabled={s[key] === 0 || props.reach[id] === 0} aria-label={t(id === 'up' ? 'fewerAnc' : 'fewerDesc')} data-testid={`gen-${id}-minus`}>−</button>
+          <output className="val" data-testid={`gen-${id}-value`}>{show(s[key])}</output>
+          <button onClick={() => step(key, 1)} disabled={s[key] < 0} aria-label={t(id === 'up' ? 'moreAnc' : 'moreDesc')} data-testid={`gen-${id}-plus`}>+</button>
+        </span>
+      </div>
+    );
+    return (
+      <div className="gen-rows" role="group" aria-label={t('generationsShown')} data-testid="gen-control">
+        {row('ancestorGenerations', 'up')}
+        {row('descendantGenerations', 'down')}
+      </div>
+    );
+  }
   return (
     <div className="gen-control" role="group" aria-label={t('generationsShown')} data-testid="gen-control">
-      {!props.compact && <span className="lbl">{t('generations')}</span>}
+      <span className="lbl">{t('generations')}</span>
       <span className="dir" title={t('ancestorGens')}>▲</span>
       <button onClick={() => step('ancestorGenerations', -1)} aria-label={t('fewerAnc')} data-testid="gen-up-minus">−</button>
       <span className="val" data-testid="gen-up-value">{show(s.ancestorGenerations)}</span>
@@ -48,12 +72,20 @@ export function SettingsMenu(props: {
   onBackground: (bg: CanvasBackground, coalesceKey?: string) => void;
   onBackgroundImage: (file: File) => Promise<void>;
   coarse?: boolean;
+  phone?: boolean;
+  reach: Reach;
 }) {
   const s = props.settings;
   const large = s.fontSize === 'large';
   const set = props.onChange;
   return (
     <div className="settings-body">
+      {props.phone && (
+        <div className="settings-head">
+          <h2 className="popover-title">{t('treeSettings')}</h2>
+          <button className="settings-x" onClick={props.onClose} aria-label={t('close')} data-testid="settings-close"><Icon id="close" size={20} /></button>
+        </div>
+      )}
       <div className="settings-grid">
         <label className="field">
           {t('dateFormat')}
@@ -135,15 +167,15 @@ export function SettingsMenu(props: {
         </Suspense>
         <div className="field" style={{ gridColumn: '1 / -1' }}>
           {t('generationsHelp')}
-          <GenerationControl settings={s} onChange={set} compact />
+          <GenerationControl settings={s} reach={props.reach} onChange={set} rows />
         </div>
       </div>
       {large && <p className="note">{t('largeNote')}</p>}
-      <div className="actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 8 }}>
-        <a className="note" style={{ color: 'var(--info)' }} href={REPO_URL} target="_blank" rel="noopener noreferrer" data-testid="link-source">{t('sourceCode')}</a>
-        <a className="note" style={{ color: 'var(--info)' }} href={ABOUT_URL} target="_blank" rel="noopener noreferrer" data-testid="link-about">{t('about')}</a>
-        <a className="note" style={{ color: 'var(--info)' }} href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" data-testid="link-privacy">{t('privacy')}</a>
-        <button className="btn" style={{ width: 'auto' }} onClick={props.onClose}>{t('close')}</button>
+      <div className="settings-foot">
+        <a href={REPO_URL} target="_blank" rel="noopener noreferrer" data-testid="link-source">{t('sourceCode')}</a>
+        <a href={ABOUT_URL} target="_blank" rel="noopener noreferrer" data-testid="link-about">{t('about')}</a>
+        <a href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" data-testid="link-privacy">{t('privacy')}</a>
+        {!props.phone && <button className="btn" onClick={props.onClose}>{t('close')}</button>}
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { LANGS, t, type Lang } from '../i18n';
 import { GUIDE_URL } from '../links';
 import { shortcutText } from './shortcuts';
 
-/** Overflow menu for medium and narrow layouts: secondary tools, with the destructive reset set apart. */
+/** Overflow menu for medium and narrow layouts: secondary tools, with the destructive reset set apart. Phones also have the file tools here, so that the title can be read. */
 export default function MoreMenu(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -19,7 +19,9 @@ export default function MoreMenu(props: {
   onReset: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
-  onShare: () => void;
+  /** Only for a relative: the owner has the button in the header. */
+  onShare?: () => void;
+  phone?: { onOpen: () => void; onExport: () => void; onSettings: () => void };
 }) {
   return (
     <Menu.Root open={props.open} onOpenChange={props.onOpenChange}>
@@ -29,7 +31,15 @@ export default function MoreMenu(props: {
       <Menu.Portal>
         <Menu.Positioner className="popup-positioner" side="bottom" align="end" sideOffset={6} collisionPadding={8} positionMethod="fixed">
           <Menu.Popup className="popover menu" data-testid="more-menu">
-            <Menu.Item className="menu-item" onClick={props.onShare} data-testid="more-share"><Icon id="share" size={16} /> {t('shTitle')}</Menu.Item>
+            {props.phone && (
+              <>
+                <Menu.Item className="menu-item" onClick={props.phone.onOpen} data-testid="btn-open"><Icon id="open" size={16} /> {t('openTitle')}</Menu.Item>
+                <Menu.Item className="menu-item" onClick={props.phone.onExport} data-testid="btn-export"><Icon id="export" size={16} /> {t('export')}</Menu.Item>
+                <Menu.Item className="menu-item" onClick={props.phone.onSettings} data-testid="btn-settings"><Icon id="settings" size={16} /> {t('treeSettings')}</Menu.Item>
+                <Menu.Separator className="menu-sep" />
+              </>
+            )}
+            {props.onShare && <Menu.Item className="menu-item" onClick={props.onShare} data-testid="more-share"><Icon id="share" size={16} /> {t('shTitle')}</Menu.Item>}
             <Menu.Item className="menu-item" onClick={props.onManual} data-testid="more-manual">
               <Icon id="manual" size={16} active={props.manualMode} /> {t('manualLayout')}
               {props.manualMode && <span className="menu-hint">✓</span>}

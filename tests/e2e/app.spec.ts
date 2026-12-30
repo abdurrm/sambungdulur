@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import path from 'node:path';
+import { openTool } from './tools';
 
 const fixture = path.resolve('tests/fixtures/synthetic.ged');
 
@@ -136,8 +137,7 @@ test.describe('family tree editor', () => {
     await page.getByTestId('search-input').fill('budi');
     await page.getByTestId('search-input').press('Enter');
     await page.getByTestId('focus-person').click();
-    await page.getByTestId('gen-down-minus').click(); // All -> 10
-    for (let i = 0; i < 10; i++) await page.getByTestId('gen-down-minus').click();
+    await page.getByTestId('gen-down-minus').click(); // one generation of children: All -> 0, with an effect at once
     await expect(page.getByTestId('gen-down-value')).toHaveText('0');
     await expect(page.getByTestId('view-info')).toContainText('2/4 shown');
     await page.getByTestId('gen-down-plus').click();
@@ -272,7 +272,7 @@ test('mobile layout has no horizontal overflow and a bottom sheet editor @mobile
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   // Every toolbar button must be on screen (the title input yields space).
-  for (const id of ['btn-open', 'btn-save', 'btn-export', 'btn-search', 'btn-more']) {
+  for (const id of ['btn-save', 'btn-search', 'btn-share', 'btn-more']) {
     await expect(page.getByTestId(id)).toBeEnabled(); // some menus load on demand
     const b = (await page.getByTestId(id).boundingBox())!;
     expect(b.x, id).toBeGreaterThanOrEqual(0);
@@ -831,7 +831,7 @@ test('every visible control offers a 44 px touch target @mobile', async ({ page 
   expect(await smallTargets(page), 'edit form').toEqual([]);
   await page.getByRole('button', { name: 'Cancel' }).tap();
 
-  await page.getByTestId('btn-settings').tap();
+  await openTool(page, 'btn-settings');
   await expect(page.getByTestId('settings-menu')).toBeVisible();
   expect(await smallTargets(page), 'settings').toEqual([]);
 });
@@ -856,8 +856,48 @@ test('generation control is one tap away on phones @mobile', async ({ page }) =>
   await fresh(page);
   await page.getByTestId('gen-chip').tap();
   await expect(page.getByTestId('gen-popover')).toBeVisible();
-  await page.getByTestId('gen-popover').getByTestId('gen-down-minus').tap(); // All -> 10
-  await expect(page.getByTestId('gen-chip')).toContainText('10');
+  const gens = page.getByTestId('gen-popover');
+  await expect(gens.getByTestId('gen-down-minus')).toBeDisabled(); // Me has no children
+  await expect(gens.getByTestId('gen-all')).toBeDisabled();
+  await gens.getByTestId('gen-up-minus').tap(); // the parents go at once
+  await expect(gens).toContainText('1/3 shown');
+  await expect(persons(page)).toHaveCount(1);
+  await expect(page.getByTestId('gen-chip')).toContainText('▲0 ▼All');
+  await gens.getByTestId('gen-all').tap();
+  await expect(persons(page)).toHaveCount(3);
+  await gens.getByTestId('gen-done').tap();
+  await expect(gens).toBeHidden();
+});
+
+test('phones: the header leaves room for the title, shares in one tap, and the rest is in the menu @mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await fresh(page, 'id');
+  const title = page.getByTestId('tree-title');
+  await expect(title).toHaveValue('Pohon Keluarga Saya');
+  expect(await title.evaluate((e) => e.clientWidth)).toBeGreaterThan(130);
+  await page.getByTestId('btn-share').tap();
+  await expect(page.getByRole('dialog', { name: 'Lengkapi bersama' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  // One line at the bottom, clear of the zoom buttons.
+  const info = (await page.getByTestId('view-info').boundingBox())!;
+  expect(info.height).toBeLessThan(60);
+  expect(info.x + info.width).toBeLessThan((await page.getByTestId('btn-zoom-out').boundingBox())!.x);
+  // Settings open from the menu, stay open, and give the focus back.
+  await openTool(page, 'btn-settings');
+  const menu = page.getByTestId('settings-menu');
+  await expect(menu.getByRole('heading', { name: 'Pengaturan pohon' })).toBeVisible();
+  await expect(page.getByTestId('more-menu')).toBeHidden();
+  await expect(menu).toBeVisible();
+  await menu.getByTestId('link-privacy').scrollIntoViewIfNeeded();
+  await menu.getByTestId('settings-close').tap(); // the way out stays in sight
+  await expect(menu).toBeHidden();
+  await expect(page.getByTestId('btn-more')).toBeFocused();
+  for (const [id, opened] of [['btn-export', 'export-kind-txt'], ['btn-open', 'open-close']]) {
+    await openTool(page, id);
+    await expect(page.getByTestId(opened)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId(opened)).toBeHidden();
+  }
 });
 
 const zoomPctOf = async (page: Page) => parseInt((await page.getByTestId('view-info').textContent())!.match(/(\d+)%/)![1]);
@@ -1079,7 +1119,7 @@ test('large text: at 200 % zoom the header and editor still fit without overlap'
   await fresh(page);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
-  for (const id of ['btn-open', 'btn-save', 'btn-export', 'btn-search', 'btn-settings', 'btn-more']) {
+  for (const id of ['btn-save', 'btn-search', 'btn-share', 'btn-more']) {
     await expect(page.getByTestId(id)).toBeInViewport({ ratio: 1 });
   }
   await card(page, 'Me').locator('.card-bg').click({ force: true });
@@ -1312,15 +1352,15 @@ test('file and view shortcuts: Ctrl+O, Ctrl+E, Ctrl+K, Ctrl+comma, Ctrl+Shift+L,
   await page.keyboard.press('Control+Shift+L');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-  // Generations: Ctrl+arrows for ancestors, Ctrl+Shift+arrows for descendants (All → 10 → All).
+  // Generations: Ctrl+arrows for ancestors, Ctrl+Shift+arrows for descendants (All → 0 → All in a tree of two generations).
   await expect(page.getByTestId('gen-up-value')).toHaveText('All');
   await page.keyboard.press('Control+ArrowDown');
-  await expect(page.getByTestId('gen-up-value')).toHaveText('10');
-  await expect(page.getByTestId('live-region')).toContainText('ancestors 10');
+  await expect(page.getByTestId('gen-up-value')).toHaveText('0');
+  await expect(page.getByTestId('live-region')).toContainText('ancestors 0');
   await page.keyboard.press('Control+ArrowUp');
   await expect(page.getByTestId('gen-up-value')).toHaveText('All');
   await page.keyboard.press('Control+Shift+ArrowDown');
-  await expect(page.getByTestId('gen-down-value')).toHaveText('10');
+  await expect(page.getByTestId('gen-down-value')).toHaveText('0');
   await page.keyboard.press('Control+Shift+ArrowUp');
   await expect(page.getByTestId('gen-down-value')).toHaveText('All');
   await expect(page.getByTestId('selected-name')).toHaveText('Me'); // Ctrl+arrows don't move the selection
@@ -1782,7 +1822,7 @@ test('phones: the Image tab takes a photo with the back camera or picks one; und
   await page.keyboard.press('Escape');
 
   // Canvas background: camera and gallery too.
-  await page.getByTestId('btn-settings').tap();
+  await openTool(page, 'btn-settings');
   await page.getByTestId('bg-kind-image').tap();
   await expect(page.getByTestId('bg-camera-input')).toHaveAttribute('capture', 'environment');
   await expect(page.locator('label', { has: page.getByTestId('bg-image-input') })).toContainText('Choose from gallery');

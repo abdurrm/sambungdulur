@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from 'react';
 import { Popover } from '@base-ui/react/popover';
 
+const moreButton = () => document.querySelector<HTMLElement>('[data-testid="btn-more"]');
+
 /**
  * Header popover (search, tree settings). Controlled by the App so only one header popup is open at a time.
  * Escape, outside presses and focus return are handled by Base UI. On narrow screens CSS docks the
@@ -9,7 +11,8 @@ import { Popover } from '@base-ui/react/popover';
 export function ToolPopover(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  trigger: ReactElement;
+  /** Without one the popup is opened from the overflow menu, and the focus returns to that menu's button. */
+  trigger?: ReactElement;
   label: string;
   testId: string;
   className?: string;
@@ -17,10 +20,10 @@ export function ToolPopover(props: {
 }) {
   return (
     <Popover.Root open={props.open} onOpenChange={props.onOpenChange}>
-      <Popover.Trigger render={props.trigger} />
+      {props.trigger && <Popover.Trigger render={props.trigger} />}
       <Popover.Portal>
-        <Popover.Positioner className="popup-positioner" side="bottom" align="end" sideOffset={6} collisionPadding={8} positionMethod="fixed">
-          <Popover.Popup className={`popover${props.className ? ' ' + props.className : ''}`} aria-label={props.label} data-testid={props.testId}>
+        <Popover.Positioner className="popup-positioner" anchor={props.trigger ? undefined : moreButton} side="bottom" align="end" sideOffset={6} collisionPadding={8} positionMethod="fixed">
+          <Popover.Popup className={`popover${props.className ? ' ' + props.className : ''}`} aria-label={props.label} data-testid={props.testId} finalFocus={props.trigger ? undefined : moreButton}>
             {props.children}
           </Popover.Popup>
         </Popover.Positioner>

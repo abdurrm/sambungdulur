@@ -67,6 +67,39 @@ button { cursor: pointer; }
 .gen-control button:hover { background: var(--hover); color: var(--text); }
 .gen-control .dir { font-family: var(--font-mono); color: var(--dim); padding-left: 4px; }
 
+/* In popups: one labelled row per direction. */
+.gen-rows { border: 1px solid var(--panel-border); border-radius: 12px; color: var(--text); }
+.gen-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; }
+.gen-row + .gen-row { border-top: 1px solid var(--panel-border); }
+.gen-name { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.gen-name strong { font-size: 14px; font-weight: 650; }
+.gen-name strong span { color: var(--accent-text); font-size: 11px; }
+.gen-name small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.gen-step { flex: none; display: flex; align-items: center; gap: 2px; }
+.gen-step button {
+  width: 36px; height: 36px; border: 1px solid var(--panel-border); border-radius: 10px; background: var(--panel-solid); color: var(--text); font-size: 18px; line-height: 1;
+}
+.gen-step button:hover:not(:disabled) { background: var(--hover); }
+.gen-step button:disabled { opacity: 0.4; cursor: not-allowed; }
+.gen-step .val { min-width: 58px; text-align: center; font-size: 14px; font-weight: 650; }
+html[data-pointer='coarse'] .gen-step button { width: 44px; height: 44px; }
+.popover-title { margin: 0; font-size: 16px; font-weight: 700; }
+.gen-popover .note { margin: 2px 0 12px; }
+.gen-count { margin: 10px 2px; font-size: 13px; color: var(--muted); }
+.gen-actions { display: flex; gap: 8px; }
+.gen-actions .btn { flex: 1; justify-content: center; }
+/* Phones: the title and the way out stay in sight while the long list scrolls. */
+.settings-head {
+  position: sticky; top: -16px; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: -16px -16px 8px; padding: 6px 6px 6px 16px;
+  background: var(--panel-solid); border-bottom: 1px solid var(--panel-border);
+}
+.settings-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); }
+.settings-x:hover { background: var(--hover); }
+.settings-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 12px; font-size: 13px; }
+.settings-foot a { color: var(--info); }
+.settings-foot .btn { width: auto; margin-left: auto; }
+html[data-pointer='coarse'] .settings-foot a { min-height: 44px; display: inline-flex; align-items: center; }
+
 .main { position: relative; overflow: hidden; display: flex; min-height: 0; }
 .stage { position: relative; flex: 1; min-width: 0; display: flex; }
 .canvas-wrap { position: relative; flex: 1; min-width: 0; touch-action: none; }
@@ -355,13 +388,15 @@ html[data-pointer='coarse'] .toast-action, html[data-pointer='coarse'] .toast-cl
 html:not([data-layout='wide']) .tool-btn .label { display: none; }
 html:not([data-layout='wide']) .tool-btn { padding: 0 9px; }
 html:not([data-layout='wide']) .brand small { display: none; }
+/* On tablets the name of the tree needs the room more than the name of the app. */
+html[data-layout='medium'] .brand > span { display: none; }
 html[data-layout='medium'] .title-input { flex: 1 1 120px; max-width: 240px; }
 html[data-layout='narrow'] { --header-h: 52px; }
 html[data-layout='narrow'] .only-mobile { display: initial; }
 html[data-layout='narrow'] .hide-mobile { display: none !important; }
 html[data-layout='narrow'] .header { gap: 6px; padding: 0 8px; }
 /* The title yields space so every toolbar button stays on screen. */
-html[data-layout='narrow'] .title-input { flex: 1 1 0; min-width: 0; max-width: none; font-size: 13px; padding: 6px 4px; }
+html[data-layout='narrow'] .title-input { flex: 1 1 0; min-width: 0; max-width: none; font-size: 15px; padding: 6px 8px; color: var(--text); text-overflow: ellipsis; }
 html[data-layout='narrow'] .status-chip { flex: none; padding: 3px 6px; }
 html[data-layout='narrow'] .spacer { display: none; }
 html[data-layout='narrow'] .toolbar { flex: none; overflow: visible; gap: 2px; }
@@ -375,7 +410,8 @@ html[data-layout='narrow'] .sidebar-grip { display: flex !important; }
 html[data-layout='narrow'] .sidebar-handle { display: none; }
 html[data-layout='narrow'] .zoom-controls { bottom: calc(44px + 14px); }
 html[data-layout='narrow'] .view-info { bottom: calc(44px + 14px); max-width: calc(100% - 80px); }
-html[data-layout='narrow'] .settings-grid { grid-template-columns: 1fr; }
+html[data-layout='narrow'] .settings-grid { gap: 8px 12px; }
+html[data-layout='narrow'] .settings-grid > :not(.check) { grid-column: 1 / -1; }
 html[data-layout='narrow'] .modal { padding: 16px; }
 /* Header popups dock to the bottom edge on phones, within thumb reach and above the editor sheet. */
 html[data-layout='narrow'] .popup-positioner {
@@ -439,7 +475,7 @@ html[data-layout='narrow'] .popover { width: 100%; max-height: min(78dvh, calc(1
 .tool-btn { position: relative; }
 html[data-pointer='coarse'] .tool-btn { height: 44px; min-width: 44px; justify-content: center; }
 html[data-layout='narrow'] .tool-btn { padding: 0 6px; }
-html[data-layout='narrow'] .toolbar { gap: 0; }
+html[data-layout='narrow'] .toolbar { gap: 2px; }
 html[data-pointer='coarse'] .title-input { min-height: 44px; }
 html[data-pointer='coarse'] .btn { min-height: 44px; }
 html[data-pointer='coarse'] .tab { min-height: 44px; }
@@ -462,7 +498,18 @@ html[data-pointer='coarse'] .gen-chip { min-height: 44px; min-width: 44px; }
 .popover.gen-popover { width: min(380px, calc(100vw - 20px)); }
 /* Zoom buttons and the view info sit just above the sheet's bar (see the toast rule). */
 html[data-layout='narrow'] .zoom-controls { bottom: calc(56px + 12px); right: calc(10px + env(safe-area-inset-right, 0px)); }
-html[data-layout='narrow'] .view-info { bottom: calc(56px + 12px); left: calc(10px + env(safe-area-inset-left, 0px)); padding: 4px 8px; }
+html[data-layout='narrow'] .view-info { bottom: calc(56px + 12px); left: calc(10px + env(safe-area-inset-left, 0px)); padding: 4px 12px 4px 4px; border-radius: 14px; flex-wrap: nowrap; white-space: nowrap; font-size: 12px; color: var(--muted); }
+html[data-layout='narrow'] .gen-chip { font-family: var(--font-sans); font-size: 13px; border-radius: 10px; padding: 0 12px; }
+/* Zoom in and out are one control; what is open at the bottom does not leave half of it in sight. */
+html[data-layout='narrow'] .zoom-controls { gap: 0; }
+html[data-layout='narrow'] .zoom-controls.away { visibility: hidden; }
+html[data-layout='narrow'] .fab { border-radius: 14px; }
+html[data-layout='narrow'] .fab[data-testid='btn-center'] { margin-bottom: 8px; }
+html[data-layout='narrow'] .fab[data-testid='btn-zoom-in'] { border-radius: 14px 14px 0 0; }
+html[data-layout='narrow'] .fab[data-testid='btn-zoom-out'] { border-radius: 0 0 14px 14px; border-top: 0; }
+html[data-layout='narrow'] .popover .seg { display: flex; width: 100%; }
+html[data-layout='narrow'] .popover .seg button { flex: 1 1 auto; }
+
 kbd {
   font-family: var(--font-mono); font-size: 12px; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--panel-border);
   border-bottom-width: 2px; background: var(--hover); color: var(--text); white-space: nowrap;

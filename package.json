@@ -1,6 +1,6 @@
 {
   "name": "sambungdulur",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "SambungDulur — offline family tree builder (PWA): GEDCOM & MyHeritage import, archify-style tree, PNG/GEDCOM/text export.",
   "type": "module",
   "scripts": {

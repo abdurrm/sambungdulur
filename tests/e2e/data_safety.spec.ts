@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import { strFromU8, unzipSync } from 'fflate';
+import { openTool } from './tools';
 
 const NIK = '0000000000000001';
 const tree = (name: string, extra = '') =>
@@ -22,7 +23,7 @@ async function start(page: Page) {
   await expect(card(page, 'Me')).not.toHaveCount(0);
 }
 async function pick(page: Page, name: string, extra = '') {
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(file(name, extra));
 }
 async function open(page: Page, name: string, extra = '') {
@@ -96,7 +97,7 @@ test('opening a file adds a tree; the one with unsaved changes stays, with its p
   await expect(page.getByTestId('status-chip')).not.toContainText('unsaved');
   await page.reload();
   await expect(card(page, 'Beta')).toHaveCount(1);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   // The untouched starter tree is not in the list.
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
   await expect(row(page, 'Alpha edited')).toContainText('no backup of the latest changes');
@@ -168,14 +169,14 @@ test('a deleted tree and its photo can be restored after a reload', async ({ pag
   await open(page, 'Alpha');
   await addPhoto(page, 'Alpha');
   await open(page, 'Beta');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await row(page, 'Alpha').getByTestId('tree-delete').click();
   await expect(page.getByTestId('confirm-dialog')).toContainText('not in a backup file');
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('tree-row')).toHaveCount(1);
   await expect(card(page, 'Beta')).toHaveCount(1);
   await page.reload();
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('restore-previous')).toContainText('2 people');
   await page.getByTestId('restore-previous').click();
   await expect(card(page, 'Alpha').locator('image')).toHaveCount(1);
@@ -195,7 +196,7 @@ test('a deleted tree and its photo can be restored after a reload', async ({ pag
 
 test('starting over offers to restore; the untouched starter tree never replaces a recovery copy', async ({ page }) => {
   await start(page);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('open-close')).toBeVisible();
   await expect(page.getByTestId('restore-previous')).toHaveCount(0);
   await page.getByTestId('open-close').click();
@@ -205,14 +206,14 @@ test('starting over offers to restore; the untouched starter tree never replaces
   await expect(card(page, 'Alpha')).toHaveCount(0);
   await expect(page.getByTestId('toast-action')).toHaveText('Restore');
   // Also after switching language, and after starting over once more.
-  await page.getByTestId('btn-settings').click();
+  await openTool(page, 'btn-settings');
   await page.getByTestId('settings-menu').getByTestId('lang-select').selectOption('id');
   await expect(page.locator('html')).toHaveAttribute('lang', 'id');
   await page.keyboard.press('Escape');
   await page.getByTestId('btn-reset').click();
   await page.getByTestId('confirm-ok').click();
   await open(page, 'Beta');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('tree-row')).toHaveCount(1);
   await page.getByTestId('restore-previous').click();
   await expect(card(page, 'Alpha')).toHaveCount(1);
@@ -222,7 +223,7 @@ test('starting over offers to restore; the untouched starter tree never replaces
 test('a new tree joins the list without touching the others', async ({ page }) => {
   await start(page);
   await open(page, 'Alpha');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('new-tree').click();
   await expect(card(page, 'Me')).not.toHaveCount(0);
   await page.getByTestId('open-close').click();
@@ -378,7 +379,7 @@ test('exports leave NIK out unless chosen; the backup keeps it and says so', asy
   await start(page);
   await open(page, 'Alpha', `1 _NIK ${NIK}\n`);
   const exported = async (kind: 'ged' | 'sambung', includePrivate: boolean) => {
-    await page.getByTestId('btn-export').click();
+    await openTool(page, 'btn-export');
     await page.getByTestId(`export-kind-${kind}`).click();
     if (includePrivate) await page.getByTestId('export-private').check();
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-run').click()]);
@@ -411,7 +412,7 @@ test('the reminder and the restore option fit a phone @mobile', async ({ page })
   await start(page);
   await open(page, 'Alpha');
   await open(page, 'Beta');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await row(page, 'Alpha').getByTestId('tree-delete').click();
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('restore-previous')).toBeVisible();
@@ -475,7 +476,7 @@ test('a tree from v1.1 moves over with its photo, backup reminder and recovery c
   await expect(page.getByTestId('backup-reminder')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('sambungdulur.dirty'))).toBeNull();
   expect(await stored(page)).toMatchObject({ trees: ['Dari v1.1'], keys: [expect.stringMatching(/^[0-9a-f]{32}\/U1$/)] });
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('tree-row')).toHaveCount(1);
   await page.getByTestId('restore-previous').click();
   await expect(page.getByTestId('tree-title')).toHaveValue('Pohon lama');
@@ -492,7 +493,7 @@ test('a GEDCOM tree from v1.1 keeps place of death, marriage and divorce through
   });
   await page.goto('/');
   await expect(page.getByTestId('tree-title')).toHaveValue('Dari v1.1');
-  await page.getByTestId('btn-export').click();
+  await openTool(page, 'btn-export');
   await page.getByTestId('export-kind-ged').click();
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-run').click()]);
   const out = fs.readFileSync((await dl.path())!, 'utf8');
@@ -503,13 +504,13 @@ test('undo right after changing trees leaves the title alone', async ({ page }) 
   await prefs(page);
   await page.goto('/');
   await page.getByTestId('tree-title').fill('Ayah');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('new-tree').click();
   await expect(page.getByTestId('open-report')).toBeVisible();
   await page.getByTestId('open-close').click();
   await page.getByTestId('tree-title').fill('Ibu');
   await page.getByTestId('tree-title').fill('Ibu dua');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await row(page, 'Ayah').getByTestId('tree-open').click();
   await expect(page.getByTestId('tree-title')).toHaveValue('Ayah');
   await page.getByTestId('open-close').click();
