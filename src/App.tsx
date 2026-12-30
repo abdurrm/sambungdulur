@@ -248,6 +248,7 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const readyRef = useRef(false);
   const loadedRef = useRef<TreeDoc | null>(null);
+  const loadFailedRef = useRef(false);
   readyRef.current = ready && role === 'writer';
   const canWrite = readyRef.current;
   const [backupNag, setBackupNag] = useState(false);
@@ -309,6 +310,7 @@ export default function App() {
       historyRef.current = emptyHistory();
       docRef.current = initial;
       loadedRef.current = initial;
+      loadFailedRef.current = failed;
       savedRef.current = unsaved ? null : initial;
       setDocState(initial);
       // The original selects the root person on load; do the same so the editor is populated.
@@ -388,6 +390,8 @@ export default function App() {
     if (value === cur) return;
     if (markDirty && value.starter) value = { ...value, starter: undefined };
     if (markDirty) historyRef.current = record(historyRef.current, cur, { key: coalesceKey });
+    // After a failed load, a view setting alone is no reason to store the starter tree over the real one.
+    if (!markDirty && loadFailedRef.current && cur === loadedRef.current) loadedRef.current = value;
     docRef.current = value;
     setDocState(value);
     if (markDirty) setDirty(true);
