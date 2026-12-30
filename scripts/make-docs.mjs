@@ -6,6 +6,7 @@
 import { chromium } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
+import { FakeDrive } from '../tests/e2e/fakeDrive.ts';
 
 const root = process.cwd();
 const IMG = path.join(root, 'docs/img');
@@ -154,6 +155,7 @@ parts.push(async () => {
     { loc: card(page, 'Saya'), n: 9 },
     { loc: page.locator('.zoom-controls'), n: 10, pos: 'tl' },
     { loc: tid(page, 'btn-help'), n: 11 },
+    { loc: tid(page, 'btn-share'), n: 12, pos: 'bl' },
   ]);
 
   // Edit person
@@ -649,6 +651,80 @@ parts.push(async () => {
     { loc: tid(page, 'drive-file').first(), n: 1 },
     { loc: tid(page, 'drive-pick').first(), n: 2, pos: 'tr' },
     { loc: page.locator('.drive-account'), n: 3 },
+  ]);
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------------------
+// Part H: filling in together (the Drive of the tests; Google is never contacted)
+// ---------------------------------------------------------------------------
+parts.push(async () => {
+  const OWNER = { email: 'nama.anda@example.com', name: 'Nama Anda' };
+  const ANI = { email: 'ani@example.com', name: 'Ani Contoh' };
+  const drive = new FakeDrive([OWNER, ANI]);
+  const { ctx, page } = await newPage();
+  await drive.attach(ctx, OWNER);
+  await importDemo(page);
+  await tid(page, 'open-close').click();
+  await tid(page, 'btn-share').click();
+  await tid(page, 'drive-signin').click();
+  await tid(page, 'share-create').click();
+  await tid(page, 'share-email').fill(ANI.email);
+  await tid(page, 'share-invite').click();
+  await tid(page, 'share-people').waitFor();
+  const link = await tid(page, 'share-link').inputValue();
+  await tid(page, 'share-close').click();
+
+  const { ctx: theirs, page: ani } = await newPage();
+  await drive.attach(theirs, ANI);
+  await ani.goto(link);
+  await tid(ani, 'drive-signin').click();
+  await tid(ani, 'helper-pick').click();
+  await ani.getByRole('button', { name: 'Pilih file undangan' }).click();
+  await tid(ani, 'share-banner').waitFor();
+  const edit = async (name, field, value) => {
+    await tid(ani, 'btn-search').click();
+    await tid(ani, 'search-input').fill(name);
+    await tid(ani, 'search-input').press('Enter');
+    await tid(ani, 'edit-person').click();
+    await tid(ani, 'tab-biography').click();
+    await tid(ani, field).fill(value);
+    await tid(ani, 'f-save').click();
+    await tid(ani, 'edit-form').waitFor({ state: 'detached' });
+  };
+  await edit('Wahyu', 'f-profession', 'Guru');
+  await edit('Wahyu', 'f-facts', 'Senang bermain gamelan.');
+  await ani.getByTestId('toast').waitFor({ state: 'detached' }).catch(() => undefined);
+  await ani.waitForTimeout(600);
+  await shot(ani, '43-mengisi-pohon-kerabat', [
+    { loc: tid(ani, 'share-banner'), n: 1 },
+    { loc: tid(ani, 'status-chip'), n: 2 },
+    { loc: tid(ani, 'btn-save'), n: 3 },
+  ]);
+  await tid(ani, 'banner-send').click();
+  await tid(ani, 'helper-go').click();
+  await tid(ani, 'helper-result').waitFor();
+  await theirs.close();
+
+  await tid(page, 'btn-share').click();
+  await tid(page, 'share-people').waitFor();
+  await page.waitForTimeout(400);
+  await tid(page, 'share-link').evaluate((el) => (el.value = 'https://sambungdulur.abdurrm.my.id/#bersama=…'));
+  await shot(page, '42-lengkapi-bersama', [
+    { loc: tid(page, 'share-link'), n: 1 },
+    { loc: tid(page, 'share-review'), n: 2 },
+    { loc: tid(page, 'share-publish'), n: 3, pos: 'tr' },
+    { loc: tid(page, 'share-email'), n: 4 },
+    { loc: page.locator('.check', { has: tid(page, 'share-anyone') }), n: 5 },
+    { loc: tid(page, 'share-stop'), n: 6 },
+  ]);
+  await tid(page, 'share-review').click();
+  await tid(page, 'merge-dialog').waitFor();
+  for (const s of await page.locator('[data-testid="merge-dialog"] details:not([open]) > summary').all()) await s.click();
+  await page.waitForTimeout(300);
+  await shot(page, '44-tinjau-isian', [
+    { loc: page.getByTestId('merge-item').first(), n: 1 },
+    { loc: tid(page, 'merge-apply'), n: 2 },
   ]);
   await ctx.close();
 });

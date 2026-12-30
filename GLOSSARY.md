@@ -48,13 +48,21 @@ _Hindari_: Salinan berbagi; ekspor untuk menyebut cadangan.
 Salinan silsilah, penuh atau satu cabang, yang ditujukan bagi orang lain dan tidak memuat NIK kecuali pemilik proyek memilihnya.
 _Hindari_: Cadangan.
 
+**Salinan bersama**:
+Satu salinan silsilah, penuh atau satu cabang, yang diisi beramai-ramai oleh pemilik proyek dan para kontributor tanpa memuat NIK yang terbaca.
+_Hindari_: Salinan berbagi, yang diberikan sekali lalu lepas dari pemiliknya; Cadangan.
+
 **Kontributor**:
-Kerabat yang mengedit salinan berbagi untuk melengkapi silsilah milik orang lain, tanpa menjadi pemilik proyek itu.
+Kerabat yang mengedit salinan bersama untuk melengkapi silsilah milik orang lain, tanpa menjadi pemilik proyek itu.
 _Hindari_: Kolaborator, editor, pemilik proyek.
 
 **Usulan kontributor**:
 Isian, koreksi, serta orang atau hubungan baru dari kontributor yang belum menjadi data silsilah sebelum disetujui pemilik proyek.
 _Hindari_: Sinkronisasi, penggabungan otomatis.
+
+**Undangan kontributor**:
+Ajakan pemilik proyek kepada kerabat untuk mengisi satu salinan bersama.
+_Hindari_: Undangan hubung.
 
 **Penggabungan salinan**:
 Menyatukan dua salinan silsilah, atau silsilah milik kerabat, ke dalam silsilah pengguna setelah setiap perbedaan ditinjau.

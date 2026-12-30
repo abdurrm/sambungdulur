@@ -207,8 +207,13 @@ test.describe('family tree editor', () => {
   });
 
   test('manual layout moves a person and survives reload', async ({ page }) => {
-    // The view settles first (fit, then room for the editor pop-up).
-    const before = await stableBox(card(page, 'My Father').locator('.card-bg'));
+    // Measured from another relative: where the whole tree stands on the screen changes while the view settles.
+    const fromMother = () => page.evaluate(() => {
+      const x = (name: string) => [...document.querySelectorAll('g.person')].find((g) => g.textContent!.includes(name))!.querySelector('.card-bg')!.getBoundingClientRect().x;
+      return x('My Father') - x('My Mother');
+    });
+    await stableBox(card(page, 'My Father').locator('.card-bg'));
+    const before = await fromMother();
     await page.getByTestId('btn-manual').click();
     await expect(page.getByTestId('manual-continue')).toBeDisabled();
     await expect(page.getByTestId('manual-continue')).toBeEnabled({ timeout: 6000 });
@@ -223,12 +228,11 @@ test.describe('family tree editor', () => {
     await page.mouse.move(hb.x + hb.width / 2 - 120, hb.y + hb.height / 2, { steps: 8 });
     await page.mouse.up();
     await page.getByTestId('manual-save').click();
-    const after = await card(page, 'My Father').locator('.card-bg').boundingBox();
-    expect(after!.x).toBeLessThan(before!.x - 40);
+    await expect.poll(fromMother).toBeLessThan(before - 40);
     await page.waitForTimeout(700);
     await page.reload();
-    const reloaded = await stableBox(card(page, 'My Father').locator('.card-bg'));
-    expect(Math.abs(reloaded!.x - after!.x)).toBeLessThan(80);
+    await stableBox(card(page, 'My Father').locator('.card-bg'));
+    await expect.poll(fromMother).toBeLessThan(before - 40);
   });
 
   test('zoom buttons respect limits and centre works', async ({ page }) => {

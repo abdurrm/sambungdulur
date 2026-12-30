@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import type { DateFormat, FontSize, TreeSettings } from '../model/types';
+import { DATE_FORMATS, type DateFormat, type FontSize, type TreeSettings } from '../model/types';
 import type { CanvasBackground } from '../model/background';
 import { LANGS, t, type Lang } from '../i18n';
 import { ABOUT_URL, PRIVACY_URL, REPO_URL } from '../links';
@@ -9,7 +9,6 @@ import { stepGeneration } from '../model/generations';
 export const loadBackgroundSettings = () => import('./BackgroundSettings');
 const BackgroundSettings = lazy(loadBackgroundSettings);
 
-const DATE_FORMATS: DateFormat[] = ['MM/DD/YYYY', 'MM.DD.YYYY', 'DD/MM/YYYY', 'DD.MM.YYYY', 'YYYY'];
 
 export function GenerationControl(props: { settings: TreeSettings; onChange: (patch: Partial<TreeSettings>) => void; compact?: boolean }) {
   const s = props.settings;

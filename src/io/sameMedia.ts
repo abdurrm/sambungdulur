@@ -12,6 +12,8 @@ export async function findSameMedia(mine: TreeDoc, theirs: TreeDoc, a: MediaBlob
     if (blob) {
       const bytes = await read(blob);
       for (const id of bySize.get(blob.size) ?? []) {
+        // Someone's photo must not become my background picture: exports leave that one out.
+        if (mine.media[id].background && !item.background) continue;
         const other = await read(a.get(id)!);
         if (bytes.every((v, i) => v === other[i])) {
           same.set(item.id, id);

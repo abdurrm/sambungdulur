@@ -19,6 +19,7 @@ export default function MoreMenu(props: {
   onReset: () => void;
   onShortcuts: () => void;
   onFeedback: () => void;
+  onShare: () => void;
 }) {
   return (
     <Menu.Root open={props.open} onOpenChange={props.onOpenChange}>
@@ -28,6 +29,7 @@ export default function MoreMenu(props: {
       <Menu.Portal>
         <Menu.Positioner className="popup-positioner" side="bottom" align="end" sideOffset={6} collisionPadding={8} positionMethod="fixed">
           <Menu.Popup className="popover menu" data-testid="more-menu">
+            <Menu.Item className="menu-item" onClick={props.onShare} data-testid="more-share"><Icon id="share" size={16} /> {t('shTitle')}</Menu.Item>
             <Menu.Item className="menu-item" onClick={props.onManual} data-testid="more-manual">
               <Icon id="manual" size={16} active={props.manualMode} /> {t('manualLayout')}
               {props.manualMode && <span className="menu-hint">✓</span>}

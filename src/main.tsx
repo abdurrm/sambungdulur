@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 import { installThemeCss } from './theme/tokens';
+import { CrashScreen } from './ui/CrashScreen';
 import { initialLang, loadLang } from './i18n';
 
 installThemeCss();
@@ -15,7 +16,9 @@ void loadLang(initialLang())
   .finally(() =>
     createRoot(document.getElementById('root')!).render(
       <StrictMode>
-        <App />
+        <CrashScreen>
+          <App />
+        </CrashScreen>
       </StrictMode>,
     ),
   );

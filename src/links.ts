@@ -14,6 +14,9 @@ export const FEEDBACK_FORM: FeedbackForm = {
 };
 /** Identifies this app to Google (public by design: it is not a secret). See docs/adr/0006. */
 export const GOOGLE_CLIENT_ID = '891093716312-62k7ap3t1668tehl3rn6rq9ol0cb0ins.apps.googleusercontent.com';
+/** For Google's file window. Also public: the key only works for that window, and only on this app's address. See docs/adr/0007. */
+export const GOOGLE_APP_ID = '891093716312';
+export const GOOGLE_PICKER_KEY = 'AIzaSyDNIPYwBwPFYV0tvEsFqhZs5Dt7oDe0Alo';
 /** Static pages next to the app (public/). */
 export const PRIVACY_URL = 'privasi.html';
 export const ABOUT_URL = 'tentang.html';

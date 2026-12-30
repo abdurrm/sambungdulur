@@ -59,6 +59,7 @@ Aplikasi dibuka dengan pohon awal tiga orang (saya, ayah, ibu) dan "Saya" sudah 
 | 9 | **Kartu orang** | Klik/ketuk untuk memilih; klik ganda untuk langsung mengubah data. **Klik kanan** (atau **tekan lama** di layar sentuh, atau tombol **⋯** di sudut kartu terpilih) membuka menu aksi (bagian 4). Kartu terpilih diberi sorotan **nila**, dan garis keturunannya ikut menyala; hasil pencarian diberi bingkai **sogan** (cokelat keemasan). Cincin foto: **biru = laki-laki, magenta = perempuan, teal putus-putus = lainnya**. |
 | 10 | **Kontrol kanvas** | Pusatkan pohon, perbesar, perkecil. Roda mouse, seret, dan cubit (pinch) juga bekerja. |
 | 11 | **Panduan (?)** | Membuka panduan ini di GitHub (butuh internet; aplikasi sendiri tetap berjalan luring). |
+| 12 | **Lengkapi bersama** | Mengundang kerabat mengisi silsilah ini, lalu meninjau isian mereka (lihat [Lengkapi bersama kerabat](#lengkapi-bersama-kerabat)). |
 
 Arahkan mouse ke tombol ikon untuk melihat namanya beserta pintasan keyboard-nya. Tekan **Ctrl+H** (atau **F1** / **?**) untuk daftar semua pintasan (bagian 8).
 
@@ -563,6 +564,52 @@ Saat pertama kali, tekan **Masuk ke Google** dan izinkan akses Google Drive. Apl
 
 Tidak ada penyimpanan otomatis ke Drive: selalu tekan **Simpan** sebelum pindah perangkat.
 
+### Lengkapi bersama kerabat
+
+Kerabat bisa membantu mengisi silsilah Anda dari ponsel atau komputer mereka sendiri. Mereka mengisi **salinan bersama** di Google Drive Anda; pohon Anda tidak berubah sebelum Anda meninjaunya. Anda dan kerabat memerlukan akun Google.
+
+**1. Buat dan undang.** Tekan tombol **Lengkapi bersama** (di ponsel ada di menu **⋯**), masuk ke Google, pilih seluruh pohon atau satu cabang, lalu **Buat salinan bersama**.
+
+![Dialog Lengkapi bersama](img/42-lengkapi-bersama.png)
+
+| No. | Bagian | Penjelasan |
+|---|---|---|
+| 1 | **Tautan undangan** | Kirim ke kerabat, misalnya lewat WhatsApp. |
+| 2 | **Tinjau** | Memeriksa isian baru dari kerabat. |
+| 3 | **Perbarui salinan** | Memasukkan hasil tinjauan dan perubahan terbaru Anda ke salinan bersama. |
+| 4 | **Undang lewat email** | Hanya akun Google yang diundang yang bisa membuka tautan. Google mengirim email undangannya. |
+| 5 | **Siapa pun yang punya tautan** | Lebih mudah, tetapi siapa pun yang menerima terusan tautannya bisa melihat dan mengubah salinan itu. |
+| 6 | **Hentikan berbagi** | Mencabut semua akses, lalu memindahkan salinan bersama ke Sampah Drive. Salinan di perangkat kerabat tetap ada di sana. |
+
+NIK, sumber KK, dan dokumen KK asli Anda tidak ikut. Semua isian lain ikut: nama, tanggal, tempat, pekerjaan, agama, pendidikan, kewarganegaraan, foto, dan catatan. Periksa catatan bebas lebih dulu.
+
+**2. Kerabat mengisi.** Kerabat membuka tautan, masuk dengan akun yang diundang, lalu memilih file undangan di jendela Google. Langkah memilih ini hanya sekali.
+
+![Mengisi pohon kerabat](img/43-mengisi-pohon-kerabat.png)
+
+| No. | Bagian | Penjelasan |
+|---|---|---|
+| 1 | Spanduk | Menunjukkan pohon milik siapa yang sedang diisi. |
+| 2 | Penanda status | Tertulis bila ada isian yang belum dikirim. |
+| 3 | **Kirim isian** | Mengirim isian dan mengambil isian orang lain. Memerlukan internet; mengisinya sendiri tidak. |
+
+Bila dua orang mengirim bersamaan, isian keduanya tetap tersimpan. NIK yang diisi kerabat dienkripsi dan hanya bisa dibaca pemilik. Kerabat yang ingin memiliki pohonnya sendiri bisa memilih **Kirim isian → Jadikan pohon saya**.
+
+**3. Tinjau.** Buka **Lengkapi bersama → Tinjau**.
+
+![Meninjau isian kerabat](img/44-tinjau-isian.png)
+
+| No. | Bagian | Penjelasan |
+|---|---|---|
+| 1 | Isian | Pilih isi pohon Anda atau isian kerabat, lengkap dengan nama pengisi dan tanggalnya. Bila dua orang menjawab berbeda, keduanya tampil. Foto tambahan ditanyakan satu per satu, dan orang baru tampil dengan semua isiannya. |
+| 2 | **Gabungkan** | Memasukkan pilihan Anda ke pohon. Bisa diurungkan. |
+
+Setelah itu tekan **Perbarui salinan** supaya kerabat melihat mana yang diterima. Yang tidak Anda pilih ditarik dari salinan bersama. Orang atau isian yang dihapus kerabat hanya tampil sebagai catatan; tidak ada yang hilang sendiri dari pohon Anda.
+
+Bila sebagian NIK tidak bisa dibaca di perangkat ini, NIK itu tetap ada di salinan bersama. Buka cadangan yang disimpan setelah mulai berbagi, lalu tinjau lagi, atau pilih **Keluarkan dari salinan bersama**.
+
+> Simpan cadangan setelah mulai berbagi. Cadangan membawa kunci untuk membaca NIK dari kerabat, sehingga Anda bisa melanjutkan di perangkat lain.
+
 ### Ekspor
 
 Tekan **Ekspor**.
@@ -687,6 +734,8 @@ Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi *
 | Muncul *Pohon ini sedang dibuka di tab lain* | Tekan **Ubah di sini**, atau tutup tab yang lain. |
 | Jendela masuk Google tidak muncul | Izinkan pop-up untuk situs ini, lalu coba lagi. Pemblokir iklan juga bisa menahan `accounts.google.com`. |
 | Cadangan tidak ada di daftar Google Drive | Periksa akun yang tertulis di jendela itu. Daftar hanya memuat cadangan yang disimpan lewat aplikasi ini. |
+| File undangan tidak muncul di jendela Google | Akun yang dipakai belum diundang, atau berbagi sudah dihentikan. Tekan **Pakai akun lain**, atau tanyakan kepada pemilik pohon. |
+| Kerabat belum melihat perubahan terbaru | Pemilik menekan **Perbarui salinan**, lalu kerabat menekan **Kirim isian**. |
 | Data hilang setelah membersihkan data situs | Salinan kerja ada di penyimpanan browser. Selalu simpan `.sambung` atau ekspor GEDCOM sebagai cadangan. |
 
 **Batasan yang perlu diketahui**

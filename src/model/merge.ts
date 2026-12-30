@@ -186,7 +186,8 @@ export interface MergeItem {
   key: string;
   /** `fill`: empty here, so theirs is preselected. `conflict`: both have a value, so mine is. */
   kind: 'fill' | 'conflict';
-  what: MergeField | 'parents' | 'partners';
+  /** `gallery`: one more photo, a choice of its own only in a review. */
+  what: MergeField | 'parents' | 'partners' | 'gallery';
   /** The person (or the couple) this is about, as ids in the merged tree. */
   about: string[];
   mine: unknown;
@@ -204,6 +205,9 @@ export interface MergeResult {
   added: string[];
   /** People found in both. */
   matched: number;
+  /** Ids in the other tree -> ids in the merged tree; whoever is left out is missing. */
+  persons: Map<string, string>;
+  families: Map<string, string>;
   /** Photos and documents to copy: from the other tree's id to the id here. */
   media: { from: string; to: string }[];
   /** The other tree has another title, background or manual layout. */
@@ -223,6 +227,8 @@ export interface MergeOptions {
   look?: boolean;
   /** `a` and `b` are one tree: record numbers mean the same in both. */
   sameTree?: boolean;
+  /** `b` holds what others propose: extra photos are chosen one by one, and one that is turned down stays out. */
+  review?: boolean;
 }
 
 const uniq = <T,>(list: T[]): T[] => [...new Set(list)];
@@ -298,7 +304,12 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
     const id = target.id;
     persons.set(bid, id);
     const next: Person = { ...target };
-    const extraPhotos = (b.gallery[bid] ?? []).map((m) => opts.sameTree ? m : bringMedia(m));
+    const extraPhotos = opts.review ? [] : (b.gallery[bid] ?? []).map((m) => opts.sameTree ? m : bringMedia(m));
+    for (const m of opts.review ? b.gallery[bid] ?? [] : []) {
+      const here = opts.sameMedia?.get(m) ?? m;
+      if (!b.media[m] || here === target.photoId || m === theirs.photoId || doc.gallery[id]?.includes(here)) continue;
+      if (choose({ key: `${bid} gallery ${m}`, kind: 'fill', what: 'gallery', about: [id], mine: '', theirs: m, mineAt: target.updatedAt, theirsAt: theirs.updatedAt }) === 'theirs') extraPhotos.push(bringMedia(m));
+    }
     let changed = false;
     for (const field of MERGE_FIELDS) {
       const mine = target[field];
@@ -314,8 +325,8 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
         ...(field === 'facts' && kind === 'conflict' ? { both: true } : {}),
       });
       if (field === 'photoId') {
-        // The photo that is not chosen stays with the person as an extra one.
-        if (kind === 'conflict') extraPhotos.push(pick === 'theirs' ? (mine as string) : bringMedia(raw as string));
+        // The photo that is not chosen stays with the person as an extra one; a proposal that is turned down does not.
+        if (kind === 'conflict' && !(opts.review && pick === 'mine')) extraPhotos.push(pick === 'theirs' ? (mine as string) : bringMedia(raw as string));
         if (pick === 'theirs') next.photoId = bringMedia(raw as string);
       } else if (pick === 'both') next.facts = `${mine}\n\n${raw}`;
       else if (pick === 'theirs') Object.assign(next, { [field]: raw });
@@ -394,6 +405,11 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
       usedIds.add(id);
       target = { ...fb, id, partners, children: [] };
       if (target.uid && byUid.has(target.uid)) delete target.uid;
+      // Two people who were here already: what is said about their marriage is a proposal of its own.
+      if (opts.review && partners.length === 2 && !partners.some((p) => isNew.has(p))) for (const field of MARRIAGE_FIELDS) {
+        if (isEmpty(field, fb[field])) continue;
+        if (choose({ key: `${fbid} ${field}`, kind: 'fill', what: field, about: partners, mine: undefined, theirs: fb[field], theirsAt: fb.updatedAt }) === 'mine') delete target[field];
+      }
       doc.familyOrder.push(id);
       put(target);
     } else {
@@ -518,7 +534,7 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
     if (absorbed.size && a.gedcomSource) doc.gedcomSource = mergeGedcomSource(doc.gedcomSource, doc.gedcomSource, { persons: new Map(), families: absorbed, same: true, doc });
     if (doc.gedcomSource === undefined) delete doc.gedcomSource;
   }
-  return { doc, items, added, matched: persons.size - added.length, media: [...copies].filter(([id]) => b.media[id].available).map(([from, to]) => ({ from, to })), otherLook, impossible: uniq(impossible) };
+  return { doc, items, added, persons, families, matched: persons.size - added.length, media: [...copies].filter(([id]) => b.media[id].available).map(([from, to]) => ({ from, to })), otherLook, impossible: uniq(impossible) };
 }
 
 /** Merge person `drop` into `keep`, inside one tree. */

@@ -11,12 +11,39 @@
  */
 import { upgradeTree } from '../gedcom/gedcom';
 import type { DriveLink } from '../io/drive';
+import type { OwnerKey } from '../io/sealed';
+import type { Scope } from '../io/share';
 import { newUid } from '../model/ids';
 import type { TreeDoc } from '../model/types';
 
 const DB_NAME = 'sambungdulur';
 const DB_VERSION = 2;
 const PREV = 'prev';
+
+/** What continues "Lengkapi bersama" (io/share.ts). Kept with the tree, and in its full backups, but in no other copy. */
+export type ShareState =
+  | {
+      role: 'owner';
+      /** Google Drive id of the shared file. */
+      file: string;
+      /** Uid of the shared copy. */
+      id: string;
+      key: OwnerKey;
+      scope: Scope;
+      /** The shared copy as last reviewed, until it has been brought up to date with the outcome. */
+      reviewed?: { doc: TreeDoc; settled: string[] };
+    }
+  | {
+      role: 'helper';
+      file: string;
+      owner: string;
+      /** The owner's public key, checked against the invitation link. */
+      key: string;
+      /** The shared copy as last seen: what differs from it has not been sent. */
+      base: TreeDoc;
+      /** NIK that have been sent, by person uid. */
+      niks: Record<string, { id: string; nik: string }>;
+    };
 
 /** Whether a tree has changes that are in no .sambung file yet, and since when. */
 export interface BackupState {
@@ -30,6 +57,7 @@ export interface BackupState {
   locked?: boolean;
   /** The last backup included the original KK documents. */
   originals?: boolean;
+  share?: ShareState;
 }
 
 export interface TreeInfo extends BackupState {
@@ -50,13 +78,14 @@ export interface PreviousTree {
   dirty: boolean;
   locked?: boolean;
   originals?: boolean;
+  share?: ShareState;
   at: number;
 }
 
 export type MediaBlobs = Map<string, Blob>;
 
 const infoOf = (doc: TreeDoc, state: BackupState, openedAt = Date.now()): TreeInfo => ({
-  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty, drive: state.drive, locked: state.locked, originals: state.originals,
+  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty, drive: state.drive, locked: state.locked, originals: state.originals, share: state.share,
   ...(state.dirty ? { unsavedSince: state.unsavedSince ?? Date.now(), snoozedUntil: state.snoozedUntil } : {}),
 });
 const stateOf = ({ uid: _uid, title: _title, people: _people, openedAt: _openedAt, ...state }: TreeInfo): BackupState => state;
@@ -198,7 +227,7 @@ function keepAsPrevious(s: Stores, uid: string, after: () => void) {
   then(s.docs.get(uid), (doc) => then(s.trees.get(uid), (info: TreeInfo | undefined) => {
     if (!doc) return after();
     s.media.delete(range(PREV));
-    s.kv.put({ doc, dirty: !!info?.dirty, locked: info?.locked, originals: info?.originals, at: Date.now() } satisfies PreviousTree, 'previous');
+    s.kv.put({ doc, dirty: !!info?.dirty, locked: info?.locked, originals: info?.originals, share: info?.share, at: Date.now() } satisfies PreviousTree, 'previous');
     moveMedia(s.media, uid, PREV, after);
   }));
 }
@@ -283,7 +312,7 @@ export async function restorePrevious(leaving?: string): Promise<StoredTree | un
   return write<StoredTree>((s, done) => then(s.kv.get('previous'), (previous: PreviousTree | undefined) => {
     if (!previous) return;
     const uid = previous.doc.uid!;
-    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty, locked: previous.locked, originals: previous.originals } };
+    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty, locked: previous.locked, originals: previous.originals, share: previous.share } };
     const spare = `${PREV}2`;
     moveMedia(s.media, PREV, spare, () => {
       s.kv.delete('previous');

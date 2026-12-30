@@ -48,7 +48,8 @@ export interface Family extends RecordIdentity {
   divorceDate?: string;
 }
 
-export type DateFormat = 'MM/DD/YYYY' | 'MM.DD.YYYY' | 'DD/MM/YYYY' | 'DD.MM.YYYY' | 'YYYY';
+export const DATE_FORMATS = ['MM/DD/YYYY', 'MM.DD.YYYY', 'DD/MM/YYYY', 'DD.MM.YYYY', 'YYYY'] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
 export type FontSize = 'small' | 'normal' | 'large';
 export type SurnameMode = 'surnameNow' | 'surnameAtBirth';
 export type RectStyle = 'plain' | 'framed';
