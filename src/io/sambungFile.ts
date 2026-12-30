@@ -5,6 +5,8 @@
  *   tree.json       TreeDoc without gedcomSource
  *   source.ged      original GEDCOM text (only for GEDCOM imports; keeps unknown fields for export)
  *   media/<id>.<ext> photo bytes
+ *   bersama.json    only in a backup of a tree that is filled in together: what continues that (storage/idb.ts, ShareState)
+ *   share.json, base.json   only in the shared file itself (io/share.ts)
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { TreeDoc } from '../model/types';
@@ -26,7 +28,7 @@ export interface SambungManifest {
 const extOf = (mime: string, name: string) =>
   name.includes('.') ? name.split('.').pop()!.toLowerCase() : mime === 'image/png' ? 'png' : 'jpg';
 
-export function buildSambung(doc: TreeDoc, media: Map<string, Uint8Array>, opts: { includeDocuments?: boolean } = {}): Uint8Array {
+export function buildSambung(doc: TreeDoc, media: Map<string, Uint8Array>, opts: { includeDocuments?: boolean; extra?: Record<string, unknown> } = {}): Uint8Array {
   const { gedcomSource, ...rest } = doc;
   const included = new Map([...media].filter(([id]) => doc.media[id] && (!doc.media[id].document || opts.includeDocuments)));
   rest.media = Object.fromEntries(Object.entries(doc.media).map(([id, item]) => [id, { ...item, available: included.has(id) }]));
@@ -41,6 +43,7 @@ export function buildSambung(doc: TreeDoc, media: Map<string, Uint8Array>, opts:
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   files['tree.json'] = strToU8(JSON.stringify(rest));
+  for (const [name, value] of Object.entries(opts.extra ?? {})) files[name] = strToU8(JSON.stringify(value));
   if (gedcomSource !== undefined) files['source.ged'] = strToU8(gedcomSource);
   for (const [id, bytes] of included) {
     const item = doc.media[id];
@@ -62,6 +65,12 @@ export function isSambung(bytes: Uint8Array): boolean {
   } catch {
     return false;
   }
+}
+
+/** One of the extra JSON files, or undefined when it is not there. */
+export function readExtra(bytes: Uint8Array, name: string): unknown {
+  const file = unzipSync(bytes, { filter: (f) => f.name === name })[name];
+  return file && JSON.parse(strFromU8(file));
 }
 
 export function parseSambung(bytes: Uint8Array): { doc: TreeDoc; media: Map<string, Uint8Array>; manifest: SambungManifest } {

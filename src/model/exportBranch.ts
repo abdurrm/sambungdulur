@@ -4,8 +4,8 @@ import { DEFAULT_BACKGROUND } from './background';
 import { hashUid } from './ids';
 import { t } from '../i18n';
 
-/** Closed projection: serializers must never receive records belonging to another branch. */
-export function exportBranch(src: TreeDoc, rootId: string, opts: { partners?: boolean; privateData?: boolean } = {}): TreeDoc {
+/** Closed projection: serializers must never receive records belonging to another branch. `keep`: people who are included as well. */
+export function exportBranch(src: TreeDoc, rootId: string, opts: { partners?: boolean; privateData?: boolean; keep?: string[] } = {}): TreeDoc {
   if (!src.persons[rootId]) throw new Error(t('errNotFound'));
   const descendants = new Set<string>();
   const queue = [rootId];
@@ -15,8 +15,9 @@ export function exportBranch(src: TreeDoc, rootId: string, opts: { partners?: bo
     descendants.add(id);
     queue.push(...childrenOf(src, id));
   }
+  for (const id of opts.keep ?? []) if (src.persons[id]) descendants.add(id);
   const included = new Set(descendants);
-  if (opts.partners) for (const id of descendants) for (const p of partnersOf(src, id)) included.add(p);
+  if (opts.partners) for (const id of queue) for (const p of partnersOf(src, id)) included.add(p);
   const persons = Object.fromEntries(src.order.filter((id) => included.has(id)).map((id) => {
     const { nik, ...person } = src.persons[id];
     return [id, opts.privateData ? { ...person, ...(nik ? { nik } : {}) } : person];
