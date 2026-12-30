@@ -18,6 +18,8 @@ async function fresh(page: Page, lang: 'en' | 'id' | 'jv' | null = 'en', opts: {
   }
   await page.goto('/');
   await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  // The tree glides to the centre when it opens; a click during that can miss its card.
+  await stableBox(page.locator('g.person').first());
 }
 
 async function setLangViaSettings(page: Page, lang: string) {
@@ -1298,6 +1300,7 @@ test('file and view shortcuts: Ctrl+O, Ctrl+E, Ctrl+K, Ctrl+comma, Ctrl+Shift+L,
   await page.keyboard.press('Control+,');
   await expect(page.getByTestId('settings-menu')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-menu')).toHaveCount(0);
 
   await canvas.focus();
   await page.keyboard.press('Control+Shift+L');

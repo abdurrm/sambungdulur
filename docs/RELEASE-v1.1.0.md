@@ -10,6 +10,7 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak lagi menghilangkan d
 - **Dua tab tidak saling menimpa.** Hanya satu tab yang bisa mengubah pohon; tab lain menawarkan **Ubah di sini** dan melanjutkan dari perubahan terakhir.
 - **Pengingat cadangan** muncul bila perubahan sudah lebih dari seminggu belum disimpan ke berkas. Browser juga diminta tidak membuang data aplikasi.
 - Status *belum disimpan ke file* kini tetap benar setelah halaman dimuat ulang.
+- Bila pohon yang tersimpan gagal dibaca, aplikasi mengatakannya dan tidak menimpanya dengan pohon awal.
 
 ## NIK tidak ikut terbagikan
 

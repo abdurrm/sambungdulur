@@ -139,6 +139,8 @@ const jv: Record<Key, string> = {
   toastSaveFailed: 'Gagal nyimpen: {msg}',
   toastManualSaved: 'Tata letak manual kesimpen',
   toastStorageFailed: 'Ora bisa nyimpen menyang panyimpenan panjelajah.',
+  loadFailed: 'Wit sing kasimpen ora bisa diwaca',
+  loadFailedMsg: 'Durung ana sing ketimpa. Muat ulang kaca iki sadurungé ngowahi apa waé: owah-owahan saiki bakal ngganti wit sing kasimpen.',
   notPossible: 'Ora bisa',
   cannotDelete: 'Wong iki ora bisa dibusak',
   deletePersonTitle: 'Busak wong',

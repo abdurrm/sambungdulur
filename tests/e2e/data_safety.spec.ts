@@ -32,14 +32,14 @@ async function open(page: Page, name: string, extra = '') {
   await expect(card(page, name)).toHaveCount(1);
 }
 /** Photo of the tree's first person, so recovery is checked with media too. */
-async function addPhoto(page: Page, name: string) {
-  const png = await page.evaluate(async () => {
+async function addPhoto(page: Page, name: string, colour = '#c2410c') {
+  const png = await page.evaluate(async (fill) => {
     const c = new OffscreenCanvas(600, 600);
     const g = c.getContext('2d')!;
-    g.fillStyle = '#c2410c';
+    g.fillStyle = fill;
     g.fillRect(0, 0, 600, 600);
     return [...new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer())];
-  });
+  }, colour);
   await card(page, name).first().click();
   await page.getByTestId('tab-image').click();
   await page.getByTestId('upload-image').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: Buffer.from(png) });
@@ -124,6 +124,41 @@ test('starting over offers to restore; the untouched starter tree never replaces
   await expect(card(page, 'Alpha')).toHaveCount(1);
 });
 
+test('the untouched starter tree is still recognised after switching language', async ({ page }) => {
+  await start(page);
+  await open(page, 'Alpha');
+  await page.getByTestId('btn-reset').click();
+  await page.getByTestId('confirm-ok').click();
+  await expect(card(page, 'Alpha')).toHaveCount(0);
+  await page.getByTestId('btn-settings').click();
+  await page.getByTestId('settings-menu').getByTestId('lang-select').selectOption('id');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'id');
+  await page.keyboard.press('Escape');
+  await open(page, 'Beta');
+  await page.getByTestId('btn-open').click();
+  await page.getByTestId('restore-previous').click();
+  await expect(card(page, 'Alpha')).toHaveCount(1);
+});
+
+test('a tree that could not be read at start is not overwritten by the starter tree', async ({ page }) => {
+  await start(page);
+  await open(page, 'Alpha');
+  await page.getByTestId('tree-title').fill('Precious');
+  await expect.poll(async () => (await stored(page)).title).toBe('Precious');
+  await page.addInitScript(() => {
+    const get = IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get = function (key) {
+      if (key === 'current' && !(window as unknown as { readable?: boolean }).readable) throw new DOMException('busy', 'UnknownError');
+      return get.call(this, key);
+    };
+  });
+  await page.reload();
+  await expect(page.getByTestId('message-dialog')).toContainText('could not be read');
+  await page.waitForTimeout(1000); // longer than the autosave delay
+  await page.evaluate(() => ((window as unknown as { readable: boolean }).readable = true));
+  expect((await stored(page)).title).toBe('Precious');
+});
+
 test('a failure while opening leaves the tree and its photos untouched', async ({ page }) => {
   await start(page);
   await open(page, 'Alpha');
@@ -206,6 +241,33 @@ test('two tabs never overwrite each other: the second waits, takes over with the
   await second.close();
   await expect(page.getByTestId('other-tab')).toHaveCount(0);
   await expect(page.getByTestId('tree-title')).toHaveValue('From the second tab');
+});
+
+test('taking over shows the photos of the tree the other tab opened', async ({ page, context }) => {
+  await start(page);
+  await open(page, 'Alpha');
+  await addPhoto(page, 'Alpha');
+  const second = await context.newPage();
+  await prefs(second);
+  await second.goto('/');
+  const colour = (p: Page) =>
+    p.locator('g.person image').first().evaluate(async (el) => {
+      const bitmap = await createImageBitmap(await (await fetch(el.getAttribute('href')!)).blob());
+      const g = new OffscreenCanvas(1, 1).getContext('2d')!;
+      g.drawImage(bitmap, 0, 0, 1, 1);
+      return g.getImageData(0, 0, 1, 1).data[0] > 128 ? 'red' : 'blue';
+    });
+  await expect(second.getByTestId('other-tab')).toBeVisible();
+  await expect.poll(() => colour(second)).toBe('red');
+  // Another tree's first photo gets the same id as the first photo of this one.
+  await pick(page, 'Beta');
+  await page.getByTestId('confirm-ok').click();
+  await expect(card(page, 'Beta')).toHaveCount(1);
+  await page.getByTestId('open-close').click();
+  await addPhoto(page, 'Beta', '#0000ff');
+  await expect.poll(() => colour(page)).toBe('blue');
+  await second.getByTestId('take-over').click();
+  await expect.poll(() => colour(second)).toBe('blue');
 });
 
 test('exports leave NIK out unless chosen; the backup keeps it and says so', async ({ page }) => {

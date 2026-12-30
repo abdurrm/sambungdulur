@@ -31,7 +31,7 @@ button { cursor: pointer; }
 .brand svg { flex: none; }
 .brand small { font-family: var(--font-mono); font-weight: 500; font-size: 11px; color: var(--dim); }
 .title-input {
-  min-width: 90px; max-width: 280px; flex: 0 1 220px; border: 1px solid transparent; background: transparent;
+  min-width: 48px; max-width: 280px; flex: 0 1 220px; border: 1px solid transparent; background: transparent;
   padding: 6px 8px; border-radius: 8px; font-weight: 600; color: var(--muted);
 }
 .title-input:hover, .title-input:focus { border-color: var(--panel-border); background: var(--input-bg); outline: none; }

@@ -107,6 +107,8 @@ export interface TreeDoc {
   gedcomSource?: string;
   /** Where the tree came from, for UI/reporting. */
   origin: 'default' | 'gedcom' | 'ftb' | 'sambung' | 'new';
+  /** The starter tree nobody has touched; dropped at the first change. */
+  starter?: true;
   /** Collapsed branches (UI state persisted with the tree). */
   collapsed: Record<string, 'descendants' | 'ancestors' | 'both'>;
   /** Additional (non-primary) photos per person, read-only; kept verbatim in GEDCOM export. */

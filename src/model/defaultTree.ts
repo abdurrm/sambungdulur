@@ -48,6 +48,7 @@ export function createDefaultTree(opts: { narrow?: boolean; wide?: boolean } = {
     manual: { personDx: {}, familyDy: {} },
     media: {},
     origin: 'default',
+    starter: true,
     collapsed: {},
     gallery: {},
     compactCards: {},

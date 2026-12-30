@@ -139,6 +139,8 @@ const id: Record<Key, string> = {
   toastSaveFailed: 'Gagal menyimpan: {msg}',
   toastManualSaved: 'Tata letak manual disimpan',
   toastStorageFailed: 'Tidak dapat menyimpan ke penyimpanan peramban.',
+  loadFailed: 'Pohon yang tersimpan tidak bisa dibaca',
+  loadFailedMsg: 'Belum ada yang tertimpa. Muat ulang halaman sebelum mengubah apa pun: perubahan yang dibuat sekarang akan menggantikan pohon yang tersimpan.',
   notPossible: 'Tidak dapat dilakukan',
   cannotDelete: 'Orang ini tidak dapat dihapus',
   deletePersonTitle: 'Hapus orang',

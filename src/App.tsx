@@ -156,14 +156,6 @@ function withDefaults(doc: TreeDoc): TreeDoc {
   };
 }
 
-/** The starter tree nobody has touched: not worth a recovery copy (it would push out a real tree). */
-function isStarter(doc: TreeDoc): boolean {
-  if (doc.origin !== 'default') return false;
-  const content = (d: TreeDoc) => JSON.stringify([d.title, d.persons, d.families]);
-  // The starter tree's hint is worded for the layout it was created in.
-  return [{}, { narrow: true }, { wide: true }].some((layout) => content(createDefaultTree(layout)) === content(doc));
-}
-
 export default function App() {
   // Language is an app preference (not part of a tree). Set before anything renders text.
   const [lang, setLangState] = useState<Lang>(() => {
@@ -255,6 +247,7 @@ export default function App() {
   const role = useSyncExternalStore(subscribeWriter, writerRole);
   const [ready, setReady] = useState(false);
   const readyRef = useRef(false);
+  const loadedRef = useRef<TreeDoc | null>(null);
   readyRef.current = ready && role === 'writer';
   const canWrite = readyRef.current;
   const [backupNag, setBackupNag] = useState(false);
@@ -299,18 +292,21 @@ export default function App() {
     let cancelled = false;
     setReady(false);
     if (role === 'reader') setDialog(null);
+    if (mediaUrls.size) resetMediaUrls(); // the other tab may have replaced photos
     (async () => {
       let d: TreeDoc | undefined;
       try {
         d = await store.loadDoc();
       } catch {
-        /* IndexedDB unavailable (private mode): start fresh */
+        // IndexedDB unavailable (private mode) or busy: start fresh, but leave what is stored alone.
+        if (!cancelled && role === 'writer') setDialog({ kind: 'message', title: t('loadFailed'), text: t('loadFailedMsg') });
       }
       if (cancelled) return;
       const initial = withDefaults(d ?? createDefaultTree({ narrow: getViewport().layout === 'narrow', wide: getViewport().layout === 'wide' }));
       const unsaved = !!d && localStorage.getItem(DIRTY_KEY) === '1';
       historyRef.current = emptyHistory();
       docRef.current = initial;
+      loadedRef.current = initial;
       savedRef.current = unsaved ? null : initial;
       setDocState(initial);
       // The original selects the root person on load; do the same so the editor is populated.
@@ -339,7 +335,8 @@ export default function App() {
 
   // ---- Autosave ------------------------------------------------------------------------
   useEffect(() => {
-    if (!doc || !canWrite) return;
+    // The tree as loaded is stored already; if loading failed, saving the starter tree would destroy the real one.
+    if (!doc || !canWrite || doc === loadedRef.current) return;
     const timer = setTimeout(() => store.saveDoc(doc).catch(() => notify(t('toastStorageFailed'), { kind: 'error' })), 400);
     return () => clearTimeout(timer);
   }, [doc, canWrite]);
@@ -384,8 +381,9 @@ export default function App() {
   const setDoc = useCallback((next: TreeDoc | ((d: TreeDoc) => TreeDoc), markDirty = true, coalesceKey?: string) => {
     const cur = docRef.current;
     if (!cur || !readyRef.current) return;
-    const value = typeof next === 'function' ? next(cur) : next;
+    let value = typeof next === 'function' ? next(cur) : next;
     if (value === cur) return;
+    if (markDirty && value.starter) value = { ...value, starter: undefined };
     if (markDirty) historyRef.current = record(historyRef.current, cur, { key: coalesceKey });
     docRef.current = value;
     setDocState(value);
@@ -676,12 +674,15 @@ export default function App() {
     setDirty(nextDirty);
   };
   const asPrevious = (): store.PreviousTree => ({ doc: docRef.current!, dirty, at: Date.now() });
-  /** Another tree takes this one's place; this one stays as the recovery copy. If storing fails, nothing changes. */
+  /**
+   * Another tree takes this one's place; this one stays as the recovery copy, unless it is the untouched starter
+   * tree (that would push out a real one). If storing fails, nothing changes.
+   */
   const replaceDoc = async (next: TreeDoc, media: Map<string, { bytes: Uint8Array; mime: string }>, nextDirty = false) => {
     const fresh = withDefaults(next);
     const blobs = new Map([...media].map(([id, m]) => [id, new Blob([m.bytes as BlobPart], { type: m.mime })]));
     try {
-      await store.replaceTree(fresh, blobs, isStarter(docRef.current!) ? undefined : asPrevious());
+      await store.replaceTree(fresh, blobs, docRef.current!.starter ? undefined : asPrevious());
     } catch (e) {
       throw new Error(t('errReplace', { msg: e instanceof Error ? e.message : String(e) }));
     }

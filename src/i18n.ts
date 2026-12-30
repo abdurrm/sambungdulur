@@ -149,6 +149,8 @@ const en = {
   toastSaveFailed: 'Save failed: {msg}',
   toastManualSaved: 'Manual layout saved',
   toastStorageFailed: 'Could not save to browser storage.',
+  loadFailed: 'Your stored tree could not be read',
+  loadFailedMsg: 'Nothing has been overwritten. Reload the page before changing anything: changes made now would replace the stored tree.',
   notPossible: 'Not possible',
   cannotDelete: 'Cannot delete this person',
   deletePersonTitle: 'Delete person',
