@@ -6,6 +6,7 @@ import {
 } from '../model/merge';
 import { displayName, parentsOf } from '../model/relations';
 import { findSameMedia } from '../io/sameMedia';
+import type { DriveVersion } from '../io/drive';
 import type { MediaBlobs } from '../storage/idb';
 import { getLang, t, type Key } from '../i18n';
 import { Modal } from './dialogs';
@@ -13,6 +14,12 @@ import { Modal } from './dialogs';
 export interface MergeSource {
   doc: TreeDoc;
   media: MediaBlobs;
+  /** The Google Drive version the tree contains once this copy is merged into it. */
+  drive?: DriveVersion;
+  /** Protection and originals of the copy, which the merged tree must not lose unnoticed. */
+  password?: string;
+  locked?: boolean;
+  originals?: boolean;
 }
 
 const LABEL: Record<MergeItem['what'], Key> = {
@@ -44,6 +51,7 @@ export default function MergeDialog(props: {
   const [links, setLinks] = useState<Record<string, Link>>({});
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [ready, setReady] = useState<{ mine: MediaBlobs; same: Map<string, string> } | null>(null);
+  const [look, setLook] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -62,8 +70,8 @@ export default function MergeDialog(props: {
   const build = (final: boolean): MergeResult =>
     duplicate
       ? mergeDuplicate(doc, duplicate.keep, duplicate.drop, { choices, final })
-      : mergeTrees(doc, theirs!.doc, { links, choices, sameMedia: ready?.same, final });
-  const result = useMemo(() => (ready ? build(false) : null), [ready, links, choices, doc]);
+      : mergeTrees(doc, theirs!.doc, { links, choices, sameMedia: ready?.same, final, look });
+  const result = useMemo(() => (ready ? build(false) : null), [ready, links, choices, look, doc]);
   const undecided = matches?.suggested.filter((s) => !links[s.id]).length ?? 0;
 
   const photos = useMemo(() => {
@@ -157,7 +165,7 @@ export default function MergeDialog(props: {
   const setLink = (id: string, link: Link) => setLinks((l) => ({ ...l, [id]: link }));
   const conflicts = result?.items.filter((i) => i.kind === 'conflict').length ?? 0;
   const fills = (result?.items.length ?? 0) - conflicts;
-  const nothing = !!result && !result.items.length && !result.added.length && !matches?.suggested.length && !duplicate;
+  const nothing = !!result && !result.items.length && !result.added.length && !result.media.length && !look && !matches?.suggested.length && !duplicate;
 
   return (
     <Modal title={duplicate ? t('mgDuplicateTitle') : t('mgTitle', { title: theirs!.doc.title })} onClose={() => !busy && props.onClose()} wide testId="merge-dialog">
@@ -225,6 +233,12 @@ export default function MergeDialog(props: {
             )}
           </fieldset>
         )}
+        {result?.otherLook && theirs!.doc.uid === doc.uid && (
+          <label className="check">
+            <input type="checkbox" disabled={busy} checked={look} onChange={(e) => setLook(e.target.checked)} data-testid="merge-look" />
+            {t('mgLook', { title: theirs!.doc.title })}
+          </label>
+        )}
         {result && result.impossible.length > 0 && <p className="error-text">{t('mgImpossible', { names: result.impossible.map((id) => displayName(result.doc.persons[id])).join(', ') })}</p>}
       </div>
       {result && (
@@ -236,7 +250,7 @@ export default function MergeDialog(props: {
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="actions">
         <button className="btn ghost" onClick={props.onClose} disabled={busy} data-testid="merge-cancel">{t('cancel')}</button>
-        <button className="btn primary" onClick={() => void apply()} disabled={busy || !result || undecided > 0 || nothing} data-testid="merge-apply">{t('mgApply')}</button>
+        <button className="btn primary" onClick={() => void apply()} disabled={busy || !result || undecided > 0 || (nothing && !theirs?.drive /* applying also records that this version has been seen */)} data-testid="merge-apply">{t('mgApply')}</button>
       </div>
     </Modal>
   );

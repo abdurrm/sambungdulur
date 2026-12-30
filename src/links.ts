@@ -12,3 +12,8 @@ export const FEEDBACK_FORM: FeedbackForm = {
   steps: 'entry.580212111',
   technical: 'entry.847758762',
 };
+/** Identifies this app to Google (public by design: it is not a secret). See docs/adr/0006. */
+export const GOOGLE_CLIENT_ID = '891093716312-62k7ap3t1668tehl3rn6rq9ol0cb0ins.apps.googleusercontent.com';
+/** Static pages next to the app (public/). */
+export const PRIVACY_URL = 'privasi.html';
+export const ABOUT_URL = 'tentang.html';

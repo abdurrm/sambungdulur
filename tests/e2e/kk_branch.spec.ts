@@ -71,8 +71,8 @@ test('KK PDF stays local, anchors matching, updates a sibling, saves source opti
   await page.getByTestId('kk-dialog').getByRole('button',{name:'Close',exact:true}).first().click();
   await expect(page.locator('g.person')).toHaveCount(4);
   await page.getByTestId('btn-save').click();
-  await expect(page.getByTestId('save-options')).toBeVisible();
-  const [saved] = await Promise.all([page.waitForEvent('download'),page.getByTestId('save-options-submit').click()]);
+  await expect(page.getByTestId('save-dialog')).toBeVisible();
+  const [saved] = await Promise.all([page.waitForEvent('download'),page.getByTestId('save-download').click()]);
   let archive = unzipSync(fs.readFileSync((await saved.path())!));
   const doc = JSON.parse(strFromU8(archive['tree.json']));
   expect(doc.persons.I1.birthPlace).toBe('Original City');
@@ -81,7 +81,7 @@ test('KK PDF stays local, anchors matching, updates a sibling, saves source opti
   expect(Object.keys(doc.kkSources)).toHaveLength(1);
   expect(Object.keys(archive).some((key) => key.endsWith('.pdf'))).toBe(false);
   await page.getByTestId('btn-save').click(); await page.getByTestId('save-originals').check();
-  const [full] = await Promise.all([page.waitForEvent('download'),page.getByTestId('save-options-submit').click()]);
+  const [full] = await Promise.all([page.waitForEvent('download'),page.getByTestId('save-download').click()]);
   archive = unzipSync(fs.readFileSync((await full.path())!));
   expect(Object.keys(archive).some((key) => key.endsWith('.pdf'))).toBe(true);
   await openKk(page);
@@ -131,7 +131,8 @@ test('reviewed additional fields remain editable and duplicate NIK cannot be sav
   await page.getByTestId('edit-person').click(); await page.getByTestId('tab-biography').click(); await page.getByTestId('f-nik').fill('0000000000000001'); await page.getByTestId('f-save').click();
   await expect(page.getByRole('alert')).toContainText('already belongs');
   await page.getByTestId('f-nik').fill('0000000000000002'); await page.getByTestId('f-education').fill('University Demo'); await page.getByTestId('f-save').click();
-  const [download] = await Promise.all([page.waitForEvent('download'),page.getByTestId('btn-save').click()]);
+  await page.getByTestId('btn-save').click();
+  const [download] = await Promise.all([page.waitForEvent('download'),page.getByTestId('save-download').click()]);
   const doc = JSON.parse(strFromU8(unzipSync(fs.readFileSync((await download.path())!))['tree.json']));
   expect(doc.persons.I4.education).toBe('University Demo'); expect(doc.persons.I4.nik).toBe('0000000000000002');
 });

@@ -248,14 +248,15 @@ parts.push(async () => {
   const { ctx, page } = await newPage();
   await tid(page, 'btn-open').click();
   await page.waitForTimeout(250);
-  await page.setViewportSize({ width: 1400, height: 1080 });
+  await page.setViewportSize({ width: 1400, height: 1180 });
   const choice = (id) => page.locator('.choice').filter({ has: tid(page, id) });
   await shot(page, '11-dialog-buka', [
     { loc: choice('open-file-input'), n: 1 },
-    { loc: choice('merge-file-input'), n: 2 },
-    { loc: tid(page, 'open-duplicates'), n: 3 },
-    { loc: choice('link-folder-input'), n: 4 },
-    { loc: tid(page, 'new-tree'), n: 5 },
+    { loc: tid(page, 'open-drive'), n: 2 },
+    { loc: choice('merge-file-input'), n: 3 },
+    { loc: tid(page, 'open-duplicates'), n: 4 },
+    { loc: choice('link-folder-input'), n: 5 },
+    { loc: tid(page, 'new-tree'), n: 6 },
   ]);
   await page.setViewportSize({ width: 1400, height: 860 });
   await tid(page, 'open-file-input').setInputFiles(path.join(DEMO, 'keluarga-contoh.ged'));
@@ -385,7 +386,8 @@ parts.push(async () => {
   const [ged] = await Promise.all([page.waitForEvent('download'), tid(page, 'export-run').click()]);
   fs.copyFileSync(await ged.path(), path.join(DEMO, 'contoh-ekspor.ged'));
   // Save as .sambung so the status chip reads 'tersimpan'
-  const [saved] = await Promise.all([page.waitForEvent('download'), tid(page, 'btn-save').click()]);
+  await tid(page, 'btn-save').click();
+  const [saved] = await Promise.all([page.waitForEvent('download'), tid(page, 'save-download').click()]);
   await saved.path();
   await page.waitForTimeout(500);
   await shot(page, '22-simpan-selesai', [{ loc: page.locator('.status-chip'), n: 1 }, { loc: tid(page, 'toast'), n: 2 }]);
@@ -609,6 +611,44 @@ parts.push(async () => {
     { loc: tid(page, 'merge-new'), n: 2 },
     { loc: tid(page, 'merge-conflict'), n: 3 },
     { loc: tid(page, 'merge-apply'), n: 4 },
+  ]);
+  await ctx.close();
+});
+
+// ---------------------------------------------------------------------------
+// Part G: saving, and Google Drive (answers made up here; Google is never contacted)
+// ---------------------------------------------------------------------------
+parts.push(async () => {
+  const { ctx, page } = await newPage();
+  await ctx.route('https://accounts.google.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: `window.google = { accounts: { oauth2: {
+    initTokenClient: (c) => ({ requestAccessToken: () => c.callback({ access_token: 'x', expires_in: 3599 }) }), hasGrantedAllScopes: () => true } } };` }));
+  const file = (id, name, day, people, size, encrypted) => ({ id, name: `${name}.sambung`, modifiedTime: `2026-12-${day}T09:30:00Z`, size, headRevisionId: id, appProperties: { people, encrypted } });
+  await ctx.route('https://www.googleapis.com/**', (route) => route.fulfill({
+    headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json',
+    body: JSON.stringify(route.request().url().includes('/about')
+      ? { user: { emailAddress: 'nama.anda@example.com' } }
+      : { files: [file('a', 'Keluarga Pratama', 28, '42', '6400000', '1'), file('b', 'Keluarga Lestari', 12, '18', '310000', '0')] }),
+  }));
+  await importDemo(page);
+  await tid(page, 'open-close').click();
+  await tid(page, 'btn-save').click();
+  await tid(page, 'save-protect').check();
+  await page.waitForTimeout(300);
+  await shot(page, '40-simpan-cadangan', [
+    { loc: page.locator('.check', { has: tid(page, 'save-protect') }), n: 1 },
+    { loc: tid(page, 'save-drive'), n: 2 },
+    { loc: tid(page, 'save-download'), n: 3 },
+  ]);
+  await tid(page, 'save-cancel').click();
+  await tid(page, 'btn-open').click();
+  await tid(page, 'open-drive').click();
+  await tid(page, 'drive-signin').click();
+  await tid(page, 'drive-pick').first().waitFor();
+  await page.waitForTimeout(300);
+  await shot(page, '41-buka-google-drive', [
+    { loc: tid(page, 'drive-file').first(), n: 1 },
+    { loc: tid(page, 'drive-pick').first(), n: 2, pos: 'tr' },
+    { loc: page.locator('.drive-account'), n: 3 },
   ]);
   await ctx.close();
 });

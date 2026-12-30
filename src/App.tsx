@@ -13,6 +13,8 @@ import { selectVisible } from './layout/visible';
 import { computeLayout, lineage } from './layout/layout';
 import { importGedcom, basename, upgradeTree } from './gedcom/gedcom';
 import { importFtbZip } from './ftb/importFtb';
+import type { DriveBackup, DriveLink, DriveVersion, SaveOutcome } from './io/drive';
+import { decrypt, encrypt, isEncrypted, WrongPassword } from './io/encrypted';
 import { buildSambung, isSambung, parseSambung } from './io/sambungFile';
 import { downloadBlob, safeFileName } from './io/imageExport';
 import * as store from './storage/idb';
@@ -30,6 +32,8 @@ import { BACKGROUND_MAX_SIDE, BACKGROUND_QUALITY, FADE_DEFAULT, type CanvasBackg
 import { SearchPanel } from './ui/SearchPanel';
 import type { IncomingTree, OpenReport } from './ui/OpenDialog';
 import type { MergeSource } from './ui/MergeDialog';
+import type { AskPassword } from './ui/passwordPrompt';
+import type { SaveOptions } from './ui/SaveDialog';
 import { newUid, stampChanges } from './model/ids';
 import { findDuplicates, pairKey, sharedNiks, type MergeResult } from './model/merge';
 import type { MenuAnchor } from './ui/PersonMenu';
@@ -95,6 +99,8 @@ const POPUP_RESERVE = 384;
 const CropDialog = lazy(() => import('./ui/CropDialog').then((m) => ({ default: m.CropDialog })));
 const ExportDialog = lazy(() => import('./ui/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const OpenDialog = lazy(() => import('./ui/OpenDialog').then((m) => ({ default: m.OpenDialog })));
+const SaveDialog = lazy(() => import('./ui/SaveDialog'));
+const DriveDialog = lazy(() => import('./ui/DriveDialog'));
 const MergeDialog = lazy(() => import('./ui/MergeDialog'));
 const DuplicatesDialog = lazy(() => import('./ui/DuplicatesDialog'));
 const LinkPartnerDialog = lazy(() => import('./ui/LinkPartnerDialog'));
@@ -108,7 +114,8 @@ type Dialog =
   | { kind: 'addPartner'; personId: string }
   | { kind: 'kk' }
   | { kind: 'feedback' }
-  | { kind: 'saveOptions' }
+  | { kind: 'save' }
+  | { kind: 'drive'; options: SaveOptions }
   | { kind: 'confirmDelete'; personId: string }
   | { kind: 'confirmReset' }
   | { kind: 'confirmDeleteImage'; personId: string }
@@ -222,7 +229,6 @@ export default function App() {
   const photoTarget = useRef<string | null>(null);
   const [popover, setPopover] = useState<null | 'settings' | 'search' | 'more' | 'gens'>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [saveOriginals, setSaveOriginals] = useState(false);
   // Screen-reader announcements (polite live region); toasts announce themselves.
   const [announcement, setAnnouncement] = useState('');
   const announce = (text: string) => setAnnouncement((cur) => (cur === text ? `${text} ` : text));
@@ -253,7 +259,17 @@ export default function App() {
   };
   /** Since when changes are in no backup file, and until when the reminder sleeps. Stored with the tree. */
   const backupRef = useRef<Omit<store.BackupState, 'dirty'>>({});
-  const backupState = (): store.BackupState => ({ dirty: dirtyRef.current, ...(dirtyRef.current ? backupRef.current : {}) });
+  /** Where the last backup went and whether it had a password. Also stored with the tree. */
+  const placeRef = useRef<Pick<store.BackupState, 'drive' | 'locked' | 'originals'>>({});
+  /** Counts how often another tree (or the same one from elsewhere) took the place of the one on screen. */
+  const shownRef = useRef(0);
+  /** A dialog is in the middle of something: the phone's back button must not close it. */
+  const dialogBusy = useRef(false);
+  /** Backup passwords by tree uid. Never stored: closing the app forgets them. */
+  const passwords = useRef(new Map<string, string>());
+  /** The backup being saved to Google Drive: packed once, also when the user has to sign in or decide first. */
+  const drivePack = useRef<Promise<Uint8Array> | null>(null);
+  const backupState = (): store.BackupState => ({ ...placeRef.current, dirty: dirtyRef.current, ...(dirtyRef.current ? backupRef.current : {}) });
   // One tab writes (see storage/writerLock.ts). `ready`: this tab is the writer and shows the stored tree.
   const role = useSyncExternalStore(subscribeWriter, writerRole);
   const [ready, setReady] = useState(false);
@@ -289,7 +305,7 @@ export default function App() {
   );
   useBackToClose(narrow && sheetSnap === 'full', () => setSheet('half'));
   // Dialogs on phones also close with the back button.
-  useBackToClose(narrow && dialog !== null, () => setDialog(null));
+  useBackToClose(narrow && dialog !== null, () => (dialogBusy.current ? false : setDialog(null)));
   // Editing needs room: the sheet goes full height, and drops back to half when the form closes.
   const onEditingChange = useCallback((editing: boolean) => {
     if (getViewport().layout !== 'narrow') return;
@@ -319,6 +335,8 @@ export default function App() {
       const initial = withDefaults(stored?.doc ?? createDefaultTree({ narrow: getViewport().layout === 'narrow', wide: getViewport().layout === 'wide' }));
       const unsaved = !!stored?.state.dirty;
       backupRef.current = { unsavedSince: stored?.state.unsavedSince, snoozedUntil: stored?.state.snoozedUntil };
+      placeRef.current = { drive: stored?.state.drive, locked: stored?.state.locked, originals: stored?.state.originals };
+      shownRef.current++;
       historyRef.current = emptyHistory();
       docRef.current = initial;
       loadedRef.current = initial;
@@ -352,6 +370,17 @@ export default function App() {
   }, []);
 
   const saveTimer = useRef<number | undefined>(undefined);
+  /** Store the tree on screen now, e.g. before another one takes its place. */
+  const settle = async () => {
+    clearTimeout(saveTimer.current);
+    if (docRef.current !== loadedRef.current) await store.saveTree({ doc: docRef.current!, state: backupState() });
+  };
+  /** Store the backup state, never ahead of the tree: a stored tree must contain the Google Drive version it names. */
+  const storeState = () => {
+    const uid = docRef.current!.uid!;
+    const current = () => docRef.current!.uid === uid && readyRef.current;
+    settle().then(() => (current() ? store.saveState(uid, backupState()) : undefined)).catch(() => notify(t('toastStorageFailed'), { kind: 'error' }));
+  };
   // ---- Autosave ------------------------------------------------------------------------
   useEffect(() => {
     // The tree as loaded is stored already; if loading failed, saving the starter tree would destroy the real one.
@@ -368,7 +397,7 @@ export default function App() {
       // Ask the browser not to evict the tree. Only once there is something of the user's to protect.
       void navigator.storage?.persist?.().catch(() => undefined);
     } else backupRef.current = {};
-    void store.saveState(uid, backupState()).catch(() => undefined);
+    storeState();
     const check = () => setBackupNag(backupDue(Date.now(), backupRef.current.unsavedSince ?? null, backupRef.current.snoozedUntil ?? null));
     check();
     // An installed app can stay open for days: look again whenever it comes back to the front.
@@ -377,7 +406,7 @@ export default function App() {
   }, [dirty, canWrite, doc?.uid]);
   const snoozeBackup = () => {
     backupRef.current.snoozedUntil = Date.now() + BACKUP_REMINDER_MS;
-    void store.saveState(docRef.current!.uid!, backupState()).catch(() => undefined);
+    storeState();
     setBackupNag(false);
   };
   useEffect(() => {
@@ -394,6 +423,8 @@ export default function App() {
   const docRef = useRef<TreeDoc | null>(null);
   docRef.current = doc;
   const historyRef = useRef<History<TreeDoc>>(emptyHistory());
+  /** For the steps of the history on either side of a merge with a Google Drive version: the version they contain. */
+  const driveBefore = useRef(new WeakMap<TreeDoc, DriveLink | undefined>());
   /** The document as last written to / read from a file, to tell whether undo returns to "saved". */
   const savedRef = useRef<TreeDoc | null>(null);
   const setDoc = useCallback((next: TreeDoc | ((d: TreeDoc) => TreeDoc), markDirty = true, coalesceKey?: string) => {
@@ -652,22 +683,63 @@ export default function App() {
     }
     return media;
   };
-  const writeFile = async (includeDocuments = false) => {
+  const backupName = `${safeFileName(doc.title)}.sambung`;
+  const packBackup = async ({ password, originals }: SaveOptions) => {
+    const zip = buildSambung(doc, await collectMedia(), { includeDocuments: originals });
+    return password ? encrypt(zip, password) : zip;
+  };
+  /** `at` is now in a backup: in a file, or in Google Drive as the version `drive`. */
+  const backedUp = (at: TreeDoc, shown: number, { password, originals }: SaveOptions, drive = placeRef.current.drive) => {
+    // While saving, another copy may have taken its place, or another tab may have become the one that writes.
+    if (shownRef.current !== shown || !readyRef.current) return;
+    placeRef.current = { drive, locked: !!password, originals };
+    savedRef.current = at;
+    if (docRef.current === at) setDirty(false);
+    storeState();
+  };
+  /** What the last backup had, in Google Drive or elsewhere: leaving it out next time is worth a warning. */
+  const wasLocked = () => !!(placeRef.current.locked || placeRef.current.drive?.encrypted);
+  const hadOriginals = () => !!(placeRef.current.originals || placeRef.current.drive?.originals);
+  /** From the moment a password is chosen, also if saving then fails. */
+  const protect = (password: string) => {
+    if (!password) return;
+    passwords.current.set(doc.uid!, password);
+    placeRef.current = { ...placeRef.current, locked: true };
+  };
+  const writeFile = async (options: SaveOptions) => {
+    const shown = shownRef.current;
+    protect(options.password);
     try {
-      const bytes = buildSambung(doc, await collectMedia(), { includeDocuments });
-      downloadBlob(new Blob([bytes as BlobPart], { type: 'application/zip' }), `${safeFileName(doc.title)}.sambung`);
-      setDirty(false);
-      savedRef.current = doc;
-      const saved = t('toastSaved', { file: `${safeFileName(doc.title)}.sambung`, n: doc.order.length });
-      notify(hasIdentityNumbers(doc) ? `${saved}. ${t('backupHasNik')}` : saved);
+      const bytes = await packBackup(options);
+      downloadBlob(new Blob([bytes as BlobPart], { type: options.password ? 'application/octet-stream' : 'application/zip' }), backupName);
+      backedUp(doc, shown, options);
+      const saved = t('toastSaved', { file: backupName, n: doc.order.length });
+      notify(hasIdentityNumbers(doc) && !options.password ? `${saved}. ${t('backupHasNik')}` : saved);
     } catch (e) {
       notify(t('toastSaveFailed', { msg: e instanceof Error ? e.message : String(e) }), { kind: 'error' });
     }
   };
+  const hasOriginals = Object.values(doc.media).some((m) => m.document && m.available);
+  /** Keyboard: straight to a file, unless there is something to decide. */
+  const quickSave = async () => {
+    const password = passwords.current.get(doc.uid!) ?? '';
+    if (hasOriginals || (wasLocked() && !password)) setDialog({ kind: 'save' });
+    else await writeFile({ password: wasLocked() ? password : '', originals: false });
+  };
 
-  const saveFile = async () => {
-    if (Object.values(doc.media).some((m) => m.document && m.available)) setDialog({ kind: 'saveOptions' });
-    else await writeFile();
+  const saveToDrive = async (options: SaveOptions, over: DriveVersion | null | undefined): Promise<SaveOutcome> => {
+    const shown = shownRef.current;
+    const { saveBackup } = await import('./io/drive');
+    const bytes = await (drivePack.current ??= packBackup(options));
+    const job = { name: backupName, tree: doc.uid!, people: doc.order.length, encrypted: !!options.password, bytes };
+    const outcome = await saveBackup(job, over === undefined ? placeRef.current.drive : over ?? undefined);
+    if (outcome.kind === 'saved') backedUp(doc, shown, options, { ...outcome.link, encrypted: !!options.password, originals: options.originals, missed: outcome.overtaken });
+    return outcome;
+  };
+  const mergeFromDrive = async (file: DriveBackup, base: DriveVersion, ask: AskPassword) => {
+    const { download } = await import('./io/drive');
+    const tree = await readFile(new File([(await download(file)) as BlobPart], file.name), ask);
+    await startMerge({ ...tree, drive: { id: base.id, revision: base.revision } }, doc.uid!);
   };
 
   const importKk = async (draft: KkDraft, original: File) => {
@@ -698,16 +770,13 @@ export default function App() {
     historyRef.current = emptyHistory();
     savedRef.current = state.dirty ? null : next;
     backupRef.current = { unsavedSince: state.unsavedSince, snoozedUntil: state.snoozedUntil };
+    placeRef.current = { drive: state.drive, locked: state.locked, originals: state.originals };
+    shownRef.current++;
     docRef.current = next;
     loadedRef.current = next;
     loadFailedRef.current = false;
     setDocState(next);
     setDirty(state.dirty);
-  };
-  /** Store the tree on screen now, before another one takes its place. */
-  const settle = async () => {
-    clearTimeout(saveTimer.current);
-    if (docRef.current !== loadedRef.current) await store.saveTree({ doc: docRef.current!, state: backupState() });
   };
   /** An untouched starter tree is not worth a place in the list once another tree is shown. */
   const leaving = () => (docRef.current!.starter ? docRef.current!.uid : undefined);
@@ -716,7 +785,8 @@ export default function App() {
   const addTree = async (tree: IncomingTree, separate = false): Promise<OpenReport> => {
     let next = withDefaults(tree.doc);
     if (separate) next = { ...next, uid: newUid(), title: t('copyOf', { title: next.title }) };
-    const state = { dirty: tree.dirty || separate };
+    const state: store.BackupState = { dirty: tree.dirty || separate, drive: separate || !tree.drive ? undefined : { ...tree.drive, encrypted: !!tree.password, originals: tree.originals }, locked: !!tree.password, originals: tree.originals };
+    if (tree.password) passwords.current.set(next.uid!, tree.password);
     try {
       await settle();
       await store.addTree({ doc: next, state }, tree.media, leaving());
@@ -775,19 +845,28 @@ export default function App() {
   /** Review another copy of a tree. When it belongs to a tree that is not on screen, that one is shown first. */
   const startMerge = async (tree: MergeSource, into: string) => {
     if (into !== docRef.current!.uid) await switchTree(into);
-    setDialog({ kind: 'merge', theirs: { doc: withDefaults(tree.doc), media: tree.media } });
+    setDialog({ kind: 'merge', theirs: { ...tree, doc: withDefaults(tree.doc), drive: tree.doc.uid === into ? tree.drive : undefined } });
   };
   const mergeStored = async (uid: string) => {
     const tree = await store.readTree(uid);
     if (!tree) throw new Error(t('errNotFound'));
-    await startMerge({ doc: tree.doc, media: await store.allMedia(uid) }, docRef.current!.uid!);
+    await startMerge({ doc: tree.doc, media: await store.allMedia(uid), locked: tree.state.locked, originals: tree.state.originals }, docRef.current!.uid!);
   };
   /** One undo step. The photos and the merged tree are stored together, before anything is shown. */
-  const applyMerge = async (result: MergeResult, media: store.MediaBlobs, text: string) => {
-    const value = stampChanges(docRef.current!, { ...result.doc, starter: undefined });
+  const applyMerge = async (result: MergeResult, media: store.MediaBlobs, text: string, theirs?: MergeSource) => {
+    const before = docRef.current!;
+    const value = stampChanges(before, { ...result.doc, starter: undefined });
     await store.saveTree({ doc: value, state: { ...backupState(), dirty: true } }, media);
     setMediaUrls((prev) => new Map([...prev, ...[...media].map(([id, blob]) => [id, URL.createObjectURL(blob)] as const)]));
     setDoc(value);
+    if (theirs) {
+      // What came from a protected copy stays protected. Stored with the merged tree by the autosave.
+      const locked = wasLocked() || !!theirs.locked || !!theirs.password;
+      const originals = hadOriginals() || !!theirs.originals;
+      if (theirs.password && theirs.doc.uid === before.uid && !passwords.current.has(before.uid!)) passwords.current.set(before.uid!, theirs.password);
+      if (theirs.drive) driveBefore.current.set(before, placeRef.current.drive);
+      placeRef.current = { drive: theirs.drive ? { ...theirs.drive, encrypted: locked, originals } : placeRef.current.drive, locked, originals };
+    }
     if (selectedId && !value.persons[selectedId]) setSelectedId(null);
     pendingCenter.current = 'fit';
     notify(text, { action: { label: t('undo'), onClick: () => undoRef.current() } });
@@ -801,11 +880,29 @@ export default function App() {
       doc: next,
       media: new Map([...media].map(([id, m]) => [id, new Blob([m.bytes as BlobPart], { type: m.mime })])),
       dirty: fromBackup,
+      originals: [...media.keys()].some((id) => next.media[id]?.document),
       report: { ...report, lines: [...report.lines, ...(shared.length ? [t('rSharedNik', { names: shared.join('; ') })] : [])], duplicates: findDuplicates(next).length },
     };
   };
-  const readFile = async (file: File): Promise<IncomingTree> => {
+  const readFile = async (file: File, ask: AskPassword): Promise<IncomingTree> => {
     const bytes = new Uint8Array(await file.arrayBuffer());
+    if (isEncrypted(bytes)) {
+      // The tree on screen is often the one being opened again.
+      let password = passwords.current.get(docRef.current!.uid!);
+      for (let wrong = false; ; ) {
+        if (!password) {
+          password = await ask(file.name, wrong);
+          wrong = true;
+        }
+        try {
+          const inside = await decrypt(bytes, password);
+          return { ...(await readFile(new File([inside as BlobPart], file.name), ask)), password };
+        } catch (e) {
+          if (!(e instanceof WrongPassword)) throw e;
+          password = undefined;
+        }
+      }
+    }
     const title = file.name.replace(/\.[^.]+$/, '');
     const lower = file.name.toLowerCase();
     if (isSambung(bytes)) {
@@ -949,6 +1046,11 @@ export default function App() {
     const r = (dir === 'undo' ? undoStep : redoStep)(historyRef.current, doc);
     if (!r) return false;
     historyRef.current = r.history;
+    if (driveBefore.current.has(r.value)) {
+      // Stepping over a merge with a Google Drive version: the tree no longer contains it, or does again.
+      driveBefore.current.set(doc, placeRef.current.drive);
+      placeRef.current = { ...placeRef.current, drive: driveBefore.current.get(r.value) };
+    }
     docRef.current = r.value;
     setDocState(r.value);
     setDirty(r.value !== savedRef.current);
@@ -1005,7 +1107,7 @@ export default function App() {
         setMatches(new Set());
         return false;
       case 'save':
-        void saveFile();
+        if (dialog?.kind !== 'save' && dialog?.kind !== 'drive') void quickSave();
         return true;
       case 'search':
         if (overlay) return false;
@@ -1174,7 +1276,7 @@ export default function App() {
           </button>
           <button
             className="tool-btn keep-label"
-            onClick={saveFile}
+            onClick={() => setDialog({ kind: 'save' })}
             data-testid="btn-save"
             {...tip(narrow ? `${t('save')} · ${statusText}` : t('saveTitle'), 'save')}
           >
@@ -1379,7 +1481,7 @@ export default function App() {
         )}
 
         {onboarding && !manualMode && <OnboardingHint pointer={viewport.pointer} wide={wide} onDismiss={dismissOnboarding} />}
-        {backupNag && !onboarding && !manualMode && <BackupReminder onSave={() => void saveFile()} onLater={snoozeBackup} />}
+        {backupNag && !onboarding && !manualMode && <BackupReminder onSave={() => setDialog({ kind: 'save' })} onLater={snoozeBackup} />}
         <div className="view-info" data-testid="view-info">
           {narrow && (
             <Suspense fallback={null}>
@@ -1471,11 +1573,41 @@ export default function App() {
       }} />}
       {dialog?.kind === 'kk' && <KkImportDialog doc={doc} selectedId={selectedId ?? focusId} getMediaBlob={(id) => store.getMedia(doc.uid!, id)} onClose={() => setDialog(null)} onApply={importKk} />}
       {dialog?.kind === 'feedback' && <FeedbackDialog onClose={() => setDialog(null)} />}
-      {dialog?.kind === 'saveOptions' && <Modal title={t('saveTitle')} onClose={() => setDialog(null)} testId="save-options">
-        <p className="note">{t('kkSaveHelp')}{hasIdentityNumbers(doc) ? ` ${t('backupHasNik')}` : ''}</p>
-        <label className="check"><input type="checkbox" checked={saveOriginals} onChange={(e) => setSaveOriginals(e.target.checked)} data-testid="save-originals" />{t('kkSaveOriginals')}</label>
-        <div className="actions"><button className="btn ghost" onClick={() => setDialog(null)}>{t('cancel')}</button><button className="btn primary" onClick={() => { setDialog(null); void writeFile(saveOriginals); }} data-testid="save-options-submit">{t('save')}</button></div>
-      </Modal>}
+      {dialog?.kind === 'save' && (
+        <SaveDialog
+          hasNik={hasIdentityNumbers(doc) || Object.keys(doc.kkSources ?? {}).length > 0}
+          hasOriginals={hasOriginals}
+          password={passwords.current.get(doc.uid!) ?? ''}
+          locked={wasLocked()}
+          originals={hadOriginals()}
+          onClose={() => setDialog(null)}
+          onDownload={(options) => {
+            setDialog(null);
+            void writeFile(options);
+          }}
+          onDrive={(options) => {
+            drivePack.current = null;
+            protect(options.password);
+            setDialog({ kind: 'drive', options });
+          }}
+        />
+      )}
+      {dialog?.kind === 'drive' && (
+        <DriveDialog
+          task={{
+            kind: 'save',
+            encrypted: !!dialog.options.password,
+            save: (over) => saveToDrive(dialog.options, over),
+            onMerge: mergeFromDrive,
+            onSaved: () => {
+              setDialog(null);
+              notify(t('drSaved', { file: backupName, n: doc.order.length }));
+            },
+          }}
+          onBusy={(busy) => (dialogBusy.current = busy)}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog?.kind === 'confirmDelete' && (
         <ConfirmDialog
           title={t('deletePersonTitle')}
@@ -1586,6 +1718,7 @@ export default function App() {
           onDuplicates={() => whenClean(() => setDialog({ kind: 'duplicates' }))}
           getPrevious={() => store.loadPrevious().catch(() => undefined)}
           onRestore={restorePrevious}
+          onBusy={(busy) => (dialogBusy.current = busy)}
           onLinkFolder={linkFolder}
           onNew={newTree}
           onImportKk={() => whenClean(() => setDialog({ kind: 'kk' }))}
@@ -1608,7 +1741,7 @@ export default function App() {
           onClose={() => setDialog(dialog.duplicate ? { kind: 'duplicates' } : null)}
           onApply={async (result, media) => {
             const pair = dialog.duplicate;
-            await applyMerge(result, media, pair ? t('mgDuplicateDone', { name: displayName(result.doc.persons[pair.keep], doc.settings) }) : t('mgDone', { n: result.added.length }));
+            await applyMerge(result, media, pair ? t('mgDuplicateDone', { name: displayName(result.doc.persons[pair.keep], doc.settings) }) : t('mgDone', { n: result.added.length }) + (dialog.theirs?.drive ? ` ${t('drSaveAgain')}` : ''), dialog.theirs);
             setDialog(pair ? { kind: 'duplicates' } : null);
           }}
         />

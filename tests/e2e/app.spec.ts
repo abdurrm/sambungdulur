@@ -162,7 +162,8 @@ test.describe('family tree editor', () => {
   test('saves a .sambung file and reopens it after reset', async ({ page }) => {
     await page.getByTestId('add-sibling').click();
     await page.getByTestId('tree-title').fill('Keluarga Uji');
-    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+    await page.getByTestId('btn-save').click();
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
     expect(dl.suggestedFilename()).toBe('keluarga-uji.sambung');
     const saved = (await dl.path())!;
     await page.getByTestId('btn-reset').click();
@@ -709,7 +710,7 @@ test('desktop pop-up: arrows move it without taking focus, Enter edits; closed i
   await expect(page.getByTestId('tree-canvas')).toBeFocused();
 
   // Toasts stay clear of the pop-up.
-  await page.getByTestId('btn-save').click();
+  await page.keyboard.press('Control+s');
   await expect(page.getByTestId('toast')).toBeVisible();
   expect(overlaps((await pop.boundingBox())!, (await page.getByTestId('toast').boundingBox())!)).toBe(false);
 
@@ -1446,7 +1447,8 @@ test('canvas background: grid or plain colour, live, undoable, saved with the tr
   await page.reload();
   await expect(svg).toHaveAttribute('data-backdrop', 'solid');
   await expect.poll(async () => hex(await canvasPixel(page))).toBe('#e2eef6');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+  await page.getByTestId('btn-save').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
   const saved = fs.readFileSync((await dl.path())!);
   await page.getByTestId('btn-reset').click();
   await page.getByTestId('confirm-ok').click();
@@ -1536,7 +1538,8 @@ test('canvas background: six motifs with scale and colour, kept per tree and exp
   await page.reload();
   await expect(svg).toHaveAttribute('data-backdrop', 'tiles');
   await expect(svg.locator('#bg-tiles')).toHaveAttribute('patternTransform', 'scale(1.5)');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+  await page.getByTestId('btn-save').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
   const saved = fs.readFileSync((await dl.path())!);
   await page.getByTestId('btn-reset').click();
   await page.getByTestId('confirm-ok').click();
@@ -1609,7 +1612,8 @@ test('canvas background picture: shrunk to 2560 px, live settings, kept, exporte
   await expect(svg.locator('.canvas-image image')).toHaveAttribute('href', /^blob:/);
   await stableBox(card(page, 'Me').locator('.card-bg'));
   expect(await seriousA11yIssues(page), 'dark picture').toEqual([]);
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+  await page.getByTestId('btn-save').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
   const saved = fs.readFileSync((await dl.path())!);
   await page.getByTestId('btn-reset').click();
   await page.getByTestId('confirm-ok').click();
@@ -1625,6 +1629,7 @@ test('canvas background picture: shrunk to 2560 px, live settings, kept, exporte
   await page.getByTestId('bg-image-input').setInputFiles({ name: 'terang.png', mimeType: 'image/png', buffer: await makeImage(page, 800, 600, '#f2e8cf', 'image/png') });
   await expect(svg.locator('.canvas-image image')).not.toHaveAttribute('href', before!);
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-menu')).toHaveCount(0); // not while it fades out
   await stableBox(card(page, 'Me').locator('.card-bg'));
   expect(await seriousA11yIssues(page), 'bright picture').toEqual([]);
   // Undo returns to the previous picture.

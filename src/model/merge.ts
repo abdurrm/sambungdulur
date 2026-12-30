@@ -206,6 +206,8 @@ export interface MergeResult {
   matched: number;
   /** Photos and documents to copy: from the other tree's id to the id here. */
   media: { from: string; to: string }[];
+  /** The other tree has another title, background or manual layout. */
+  otherLook: boolean;
   /** Children whose reviewed parents would make someone their own ancestor; left as they were. */
   impossible: string[];
 }
@@ -217,6 +219,8 @@ export interface MergeOptions {
   sameMedia?: Map<string, string>;
   /** Also merge the hidden GEDCOM records. Slow on big files, so only when applying. */
   final?: boolean;
+  /** Take the title, background and manual layout of the other tree. */
+  look?: boolean;
   /** `a` and `b` are one tree: record numbers mean the same in both. */
   sameTree?: boolean;
 }
@@ -468,7 +472,9 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
     const anchorId = persons.get(source.anchorId) ?? claims[0]?.personId;
     if (opts.sameTree) sources[source.id] = { ...source, anchorId: anchorId ?? source.anchorId, claims };
     else if (have) {
-      const mediaId = have.mediaId ?? (source.mediaId && bringMedia(source.mediaId));
+      // The document itself can be missing here: it is left out of a backup unless the user includes it.
+      const missing = !have.mediaId || (!doc.media[have.mediaId]?.available && !!b.media[source.mediaId ?? '']?.available);
+      const mediaId = (missing && source.mediaId && bringMedia(source.mediaId)) || have.mediaId;
       if (claims.length || mediaId !== have.mediaId) sources[source.id] = { ...have, ...(mediaId ? { mediaId } : {}), claims: [...have.claims, ...claims] };
     } else if (anchorId) {
       const mediaId = source.mediaId && bringMedia(source.mediaId);
@@ -479,13 +485,40 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
   const distinct = uniq([...(a.distinct ?? []), ...(b.distinct ?? [])]);
   if (distinct.length) doc.distinct = distinct;
 
+  // ---- Title, background and manual layout ----
+  const mapped = (mine: Record<string, number>, other: Record<string, number>, ids: Map<string, string>) => {
+    const next = { ...mine };
+    for (const [from, to] of ids) {
+      delete next[to];
+      if (other[from]) next[to] = other[from];
+    }
+    return next;
+  };
+  const manual = { personDx: mapped(a.manual.personDx, b.manual.personDx, persons), familyDy: mapped(a.manual.familyDy, b.manual.familyDy, families) };
+  const sorted = (m: Record<string, number>) => JSON.stringify(Object.entries(m).filter(([, v]) => v).sort());
+  const theirBackground = b.settings.background;
+  const picture = theirBackground.kind === 'image' ? theirBackground.mediaId : undefined;
+  const lookBackground = theirBackground.kind === 'image' ? { ...theirBackground, mediaId: opts.sameMedia?.get(theirBackground.mediaId) ?? theirBackground.mediaId } : theirBackground;
+  const otherLook = !opts.sameTree && (a.title !== b.title || JSON.stringify(a.settings.background) !== JSON.stringify(lookBackground) || (!!picture && !opts.sameMedia?.has(picture))
+    || sorted(manual.personDx) !== sorted(a.manual.personDx) || sorted(manual.familyDy) !== sorted(a.manual.familyDy));
+  if (opts.look && otherLook) {
+    doc.title = b.title;
+    doc.manual = manual;
+    if (theirBackground.kind !== 'image') doc.settings = { ...doc.settings, background: theirBackground };
+    else if (b.media[theirBackground.mediaId]?.available) {
+      const mediaId = bringMedia(theirBackground.mediaId);
+      if (!a.media[mediaId]) doc.media[mediaId] = { ...doc.media[mediaId], background: true };
+      doc.settings = { ...doc.settings, background: { ...theirBackground, mediaId } };
+    }
+  }
+
   if (opts.final) {
     const moved = (m: Map<string, string>) => (opts.sameTree ? new Map([...m].filter(([from, to]) => from !== to)) : m);
     doc.gedcomSource = mergeGedcomSource(a.gedcomSource, b.gedcomSource, { persons: moved(persons), families: moved(families), same: opts.sameTree, doc });
     if (absorbed.size && a.gedcomSource) doc.gedcomSource = mergeGedcomSource(doc.gedcomSource, doc.gedcomSource, { persons: new Map(), families: absorbed, same: true, doc });
     if (doc.gedcomSource === undefined) delete doc.gedcomSource;
   }
-  return { doc, items, added, matched: persons.size - added.length, media: [...copies].filter(([id]) => b.media[id].available).map(([from, to]) => ({ from, to })), impossible: uniq(impossible) };
+  return { doc, items, added, matched: persons.size - added.length, media: [...copies].filter(([id]) => b.media[id].available).map(([from, to]) => ({ from, to })), otherLook, impossible: uniq(impossible) };
 }
 
 /** Merge person `drop` into `keep`, inside one tree. */

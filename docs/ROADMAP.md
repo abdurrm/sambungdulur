@@ -1,6 +1,6 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.2.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.3.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
@@ -9,7 +9,7 @@ Diperbarui 30 Desember 2026. Rilis terakhir: v1.2.0. Kotak kosong berarti belum 
 | v1.0.1 | Pasangan lama, impor KK, ekspor cabang | Rilis |
 | **v1.1** | Data aman | Rilis |
 | **v1.2** | Fondasi gabung | Rilis |
-| v1.3 | Google Drive | Belum |
+| **v1.3** | Google Drive | Rilis |
 | v1.4 | Lengkapi bersama | Belum |
 | v1.5 | Android | Belum |
 | v1.6 | Pohon terhubung | Belum |
@@ -46,12 +46,13 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan 
 
 ## v1.3 — Google Drive
 
-- [ ] Login Google sebagai pilihan; pemakaian tanpa akun tetap penuh.
-- [ ] Simpan dan buka Cadangan di Drive pengguna, dengan izin hanya untuk berkas yang dibuat atau dipilih lewat aplikasi (`drive.file`).
-- [ ] Sandi opsional untuk Cadangan. Sandi yang lupa tidak bisa dipulihkan.
-- [ ] Penanganan token kedaluwarsa, izin dicabut, logout, dan luring. Tanpa server, pembaruan token memerlukan tindakan pengguna, jadi tidak ada sinkronisasi latar.
-- [ ] Versi di Drive yang lebih baru terdeteksi sebelum ditimpa.
-- [ ] Halaman kebijakan privasi, verifikasi merek Google, dan ADR yang mengubah aturan "tanpa jaringan" di CONTRIBUTING.
+- [x] Login Google sebagai pilihan; pemakaian tanpa akun tetap penuh.
+- [x] Simpan dan buka Cadangan di Drive pengguna, dengan izin hanya untuk berkas yang dibuat lewat aplikasi (`drive.file`, [ADR 0006](adr/0006-google-drive-tanpa-server.md)).
+- [x] Sandi opsional untuk Cadangan. Sandi yang lupa tidak bisa dipulihkan.
+- [x] Penanganan token kedaluwarsa, izin dicabut, logout, dan luring. Tanpa server, pembaruan token memerlukan tindakan pengguna, jadi tidak ada sinkronisasi latar.
+- [x] Versi di Drive yang lebih baru terdeteksi sebelum ditimpa.
+- [x] Halaman kebijakan privasi, dan ADR yang mengubah aturan "tanpa jaringan" di CONTRIBUTING.
+- [ ] Verifikasi merek Google.
 
 **Selesai bila** Cadangan dari satu perangkat bisa dibuka di perangkat lain, dan konflik versi tidak pernah ditimpa diam-diam.
 

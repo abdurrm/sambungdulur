@@ -3,6 +3,7 @@
 export { Camera } from '@phosphor-icons/react/dist/csr/Camera';
 export { ArrowUUpLeft } from '@phosphor-icons/react/dist/csr/ArrowUUpLeft';
 export { ArrowUUpRight } from '@phosphor-icons/react/dist/csr/ArrowUUpRight';
+export { CloudArrowUp } from '@phosphor-icons/react/dist/csr/CloudArrowUp';
 export { FileArrowUp } from '@phosphor-icons/react/dist/csr/FileArrowUp';
 export { FilePlus } from '@phosphor-icons/react/dist/csr/FilePlus';
 export { FolderSimplePlus } from '@phosphor-icons/react/dist/csr/FolderSimplePlus';

@@ -7,8 +7,10 @@ import { useEffect, useRef } from 'react';
  */
 interface Entry {
   token: string;
-  onBack: () => void;
+  onBack: OnBack;
 }
+/** Returning false keeps the layer open. */
+type OnBack = () => void | false;
 const stack: Entry[] = [];
 let ignorePops = 0;
 let listening = false;
@@ -19,10 +21,12 @@ function onPop() {
     return;
   }
   const top = stack.pop();
-  top?.onBack();
+  if (top?.onBack() !== false) return;
+  stack.push(top);
+  history.pushState({ ...(history.state ?? {}), sdLayer: top.token }, '');
 }
 
-export function useBackToClose(active: boolean, onBack: () => void) {
+export function useBackToClose(active: boolean, onBack: OnBack) {
   const cb = useRef(onBack);
   cb.current = onBack;
   useEffect(() => {

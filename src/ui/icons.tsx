@@ -86,6 +86,7 @@ const ICONS = {
   openFile: deferred('FileArrowUp'),
   linkFolder: deferred('FolderSimplePlus'),
   newTree: deferred('FilePlus'),
+  drive: deferred('CloudArrowUp'),
   // Chrome
   close: X,
   pin: PushPin,

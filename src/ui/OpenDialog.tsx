@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon, type IconId } from './icons';
 import { ConfirmDialog, Modal } from './dialogs';
+import { Cancelled, usePasswordPrompt, type AskPassword } from './passwordPrompt';
 import { getLang, t } from '../i18n';
+import { download, type DriveBackup, type DriveVersion } from '../io/drive';
 import type { TreeDoc } from '../model/types';
 import type { MediaBlobs, PreviousTree, TreeInfo } from '../storage/idb';
 
@@ -18,8 +20,16 @@ export interface IncomingTree {
   media: MediaBlobs;
   /** Not yet in a file this app can write (imported from a read-only backup). */
   dirty: boolean;
+  /** The password that opened it. */
+  password?: string;
+  /** The Google Drive version it came from. */
+  drive?: DriveVersion;
+  /** It came with original KK documents. */
+  originals?: boolean;
   report: OpenReport;
 }
+
+const DriveDialog = lazy(() => import('./DriveDialog'));
 
 const TREE_FILES = '.sambung,.ged,.zip,.json,application/zip,text/plain';
 
@@ -46,7 +56,7 @@ export function OpenDialog(props: {
   /** Tree on screen. */
   current: string;
   getTrees: () => Promise<TreeInfo[]>;
-  onReadFile: (file: File) => Promise<IncomingTree>;
+  onReadFile: (file: File, ask: AskPassword) => Promise<IncomingTree>;
   /** Show it as a tree of its own; one with the same id is replaced and kept as the recovery copy. */
   onAdd: (tree: IncomingTree, separate?: boolean) => Promise<OpenReport>;
   onMerge: (tree: IncomingTree, into: string) => Promise<void>;
@@ -61,6 +71,7 @@ export function OpenDialog(props: {
   onImportKk: () => void;
   getPrevious: () => Promise<PreviousTree | undefined>;
   onRestore: () => Promise<OpenReport>;
+  onBusy: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<OpenReport | null>(null);
@@ -69,6 +80,8 @@ export function OpenDialog(props: {
   const [deleting, setDeleting] = useState<TreeInfo | null>(null);
   const [trees, setTrees] = useState<TreeInfo[]>([]);
   const [previous, setPrevious] = useState<PreviousTree | undefined>();
+  const [drive, setDrive] = useState(false);
+  const { ask, prompt } = usePasswordPrompt();
   const { getPrevious, getTrees } = props;
   // Every action here changes the list and may change the recovery copy.
   useEffect(() => {
@@ -83,6 +96,10 @@ export function OpenDialog(props: {
       cancelled = true;
     };
   }, [busy]);
+  useEffect(() => {
+    props.onBusy(busy);
+    return () => props.onBusy(false);
+  }, [busy]);
   const outcome = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (report || error) outcome.current?.scrollIntoView({ block: 'nearest' });
@@ -94,17 +111,21 @@ export function OpenDialog(props: {
     try {
       setReport((await fn()) ?? null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      if (!(e instanceof Cancelled)) setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
   };
-  const openFile = (file: File) => wrap(async () => {
-    const tree = await props.onReadFile(file);
+  const offer = async (tree: IncomingTree) => {
     const here = (await getTrees()).find((x) => x.uid === tree.doc.uid);
     if (!here) return props.onAdd(tree);
     setKnown({ tree, here });
-  });
+  };
+  const openFile = (file: File) => wrap(async () => offer(await props.onReadFile(file, ask)));
+  const openDrive = (file: DriveBackup) => {
+    setDrive(false);
+    void wrap(async () => offer({ ...(await props.onReadFile(new File([(await download(file)) as BlobPart], file.name), ask)), drive: { id: file.id, revision: file.revision } }));
+  };
   const answer = (fn: (k: NonNullable<typeof known>) => Promise<OpenReport | void>) => {
     const k = known!;
     setKnown(null);
@@ -185,8 +206,9 @@ export function OpenDialog(props: {
       <Choice icon="openFile" tone="accent" title={t('openFile')} text={t('openFileDesc')} disabled={busy}>
         {picker('open-file-input', (f) => void openFile(f))}
       </Choice>
+      <Choice icon="drive" tone="accent" title={t('openDrive')} text={t('openDriveDesc')} onClick={() => setDrive(true)} disabled={busy} testId="open-drive" />
       <Choice icon="addParents" tone="accent" title={t('mergeFile')} text={t('mergeFileDesc')} disabled={busy}>
-        {picker('merge-file-input', (f) => void wrap(async () => props.onMerge(await props.onReadFile(f), props.current)))}
+        {picker('merge-file-input', (f) => void wrap(async () => props.onMerge(await props.onReadFile(f, ask), props.current)))}
       </Choice>
       <Choice icon="openFile" tone="accent" title={t('kkImport')} text={t('kkIntro')} onClick={props.onImportKk} disabled={busy} testId="open-import-kk" />
       <Choice icon="search" title={t('dupTitle')} text={t('dupDesc')} onClick={props.onDuplicates} disabled={busy} testId="open-duplicates" />
@@ -208,6 +230,8 @@ export function OpenDialog(props: {
           testId="restore-previous"
         />
       )}
+      {prompt}
+      {drive && <Suspense fallback={null}><DriveDialog task={{ kind: 'open', onPick: openDrive }} onClose={() => setDrive(false)} /></Suspense>}
       {known && (
         <Modal title={t('knownTitle')} onClose={() => setKnown(null)} testId="known-dialog">
           <p className="note">{t('knownMsg', { title: known.here.title, n: known.here.people, m: known.tree.doc.order.length })}</p>
