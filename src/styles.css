@@ -491,12 +491,13 @@ html[data-layout='narrow'] .header { padding-left: max(8px, env(safe-area-inset-
 
 /* ---- First-visit tips ---- */
 .onboarding {
-  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 8; width: min(380px, calc(100% - 24px));
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 26; width: min(380px, calc(100% - 24px));
   background: var(--panel-solid); border: 1px solid var(--panel-border); border-top: 3px solid var(--accent); border-radius: 14px;
   box-shadow: var(--shadow); padding: 12px 14px; font-size: 13.5px; line-height: 1.45;
 }
 .onboarding-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .onboarding ul { margin: 8px 0 10px; padding-left: 18px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+.onboarding p { margin: 8px 0 10px; color: var(--muted); }
 .onboarding-x { border: 0; background: transparent; color: var(--dim); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
 html[data-pointer='coarse'] .onboarding-x { width: 44px; height: 44px; }
 .onboarding-ok { width: auto; margin-left: auto; padding: 0 16px; }

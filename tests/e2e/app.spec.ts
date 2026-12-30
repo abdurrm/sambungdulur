@@ -962,7 +962,12 @@ test('undo and redo: Ctrl+Z, Ctrl+Shift+Z and the "Undo" toast after deleting', 
 test('opening a file starts a fresh undo history', async ({ page }) => {
   await fresh(page);
   await page.getByTestId('add-sibling').click();
-  await importFile(page, fixture);
+  // The new sibling is in no file yet, so opening another tree asks first.
+  await page.getByTestId('btn-open').click();
+  await page.getByTestId('open-file-input').setInputFiles(fixture);
+  await page.getByTestId('confirm-ok').click();
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
   await expect(page.getByTestId('view-info')).toContainText('4/4 shown');
   await page.getByTestId('tree-canvas').focus();
   await page.keyboard.press('Control+z');

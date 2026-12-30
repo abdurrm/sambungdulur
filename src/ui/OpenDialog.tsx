@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from './icons';
-import { Modal } from './dialogs';
-import { t } from '../i18n';
+import { ConfirmDialog, Modal } from './dialogs';
+import { getLang, t } from '../i18n';
+import type { PreviousTree } from '../storage/idb';
 
 export interface OpenReport {
   title: string;
@@ -15,10 +16,21 @@ export function OpenDialog(props: {
   onClose: () => void;
   missingMedia: number;
   onImportKk: () => void;
+  /** The tree on screen has changes that are in no file yet. */
+  unsaved: boolean;
+  getPrevious: () => Promise<PreviousTree | undefined>;
+  onRestore: () => Promise<OpenReport>;
 }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<OpenReport | null>(null);
   const [error, setError] = useState('');
+  const [pending, setPending] = useState<File | null>(null);
+  const [previous, setPrevious] = useState<PreviousTree | undefined>();
+  const { getPrevious } = props;
+  // Opening, starting over and restoring all change the recovery copy.
+  useEffect(() => {
+    if (!busy) void getPrevious().then(setPrevious);
+  }, [busy]);
   const wrap = async (fn: () => Promise<OpenReport>) => {
     setBusy(true);
     setError('');
@@ -57,7 +69,9 @@ export function OpenDialog(props: {
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
-            if (f) wrap(() => props.onOpenFile(f));
+            if (!f) return;
+            if (props.unsaved) setPending(f);
+            else void wrap(() => props.onOpenFile(f));
           }}
         />
       </label>
@@ -112,6 +126,30 @@ export function OpenDialog(props: {
           <div className="d">{t('newTreeDesc')}</div>
         </span>
       </button>
+      {previous && (
+        <button className="choice" onClick={() => void wrap(props.onRestore)} disabled={busy} data-testid="restore-previous">
+          <span className="badge" style={{ color: 'var(--muted)', background: 'var(--hover)' }}><Icon id="undo" size={20} /></span>
+          <span>
+            <div className="t">{t('restorePrevious')}</div>
+            <div className="d">
+              {t('restorePreviousDesc', { title: previous.doc.title, n: previous.doc.order.length, date: new Date(previous.at).toLocaleString(getLang()) })}
+            </div>
+          </span>
+        </button>
+      )}
+      {pending && (
+        <ConfirmDialog
+          title={t('replaceTitle')}
+          message={t('replaceMsg')}
+          confirmLabel={t('replaceOk')}
+          onCancel={() => setPending(null)}
+          onConfirm={() => {
+            const file = pending;
+            setPending(null);
+            void wrap(() => props.onOpenFile(file));
+          }}
+        />
+      )}
       {busy && <p className="note">{t('working')}</p>}
       {error && <p className="error-text" data-testid="open-error">{error}</p>}
       {report && (
