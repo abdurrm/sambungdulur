@@ -10,6 +10,7 @@ import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { FakeDrive } from '../../tests/e2e/fakeDrive.ts';
 
 const root = process.cwd();
 const DRY = !!process.env.DRY;
@@ -88,7 +89,7 @@ const stageHtml = `<!doctype html><html><head><meta charset="utf-8"><title>stage
   .txt{max-width:520px}.txt h1{font-size:54px;margin:0 0 18px;letter-spacing:-.02em}.txt li{font-size:28px;line-height:1.7;list-style:none;padding-left:0}
   .txt li::before{content:'✓ ';color:#34d399}
 </style></head><body><div class="wrap">
-  <div class="txt"><h1>Di ponsel</h1><ul style="padding:0;margin:0"><li>Panel bawah untuk mengubah data</li><li>Cubit untuk zoom</li><li>Dapat dipasang sebagai aplikasi</li><li>Berjalan tanpa internet</li></ul></div>
+  <div class="txt"><h1>Di ponsel</h1><ul style="padding:0;margin:0"><li>Bagikan dari bilah atas</li><li>Atur generasi yang tampil</li><li>Ubah data di lembar bawah</li><li>Dapat dipasang sebagai aplikasi</li><li>Berjalan tanpa internet</li></ul></div>
   <div class="phone"><iframe src="/" title="app"></iframe></div>
 </div></body></html>`;
 
@@ -106,6 +107,11 @@ const ctx = await browser.newContext({
 });
 await ctx.addInitScript({ content: overlay });
 await ctx.addInitScript(() => localStorage.setItem('sambungdulur.onboarded', '1'));
+// Sharing is shown with the Drive of the tests and invented people: Google is never contacted.
+const OWNER = { email: 'nama.anda@example.com', name: 'Nama Anda' };
+const ANI = { email: 'ani@example.com', name: 'Ani Contoh' };
+const drive = new FakeDrive([OWNER, ANI]);
+await drive.attach(ctx, OWNER);
 const page = await ctx.newPage();
 page.setDefaultTimeout(8000);
 ctx.on('page', (p) => {
@@ -288,12 +294,8 @@ await scene(byId('06-generasi-cari'), async (S) => {
   await click(card('Dimas'));
   await click(tid('focus-person'));
   await S.sent(1);
-  await glide(tid('gen-up-minus'));
-  for (let i = 0; i < 11; i++) await tid('gen-up-minus').click();
-  await tid('gen-up-plus').click();
-  await glide(tid('gen-down-minus'));
-  for (let i = 0; i < 11; i++) await tid('gen-down-minus').click();
-  await tid('gen-down-plus').click();
+  // One generation up; Dimas has one generation of descendants, so that side stays on "Semua".
+  for (let i = 0; i < 9 && (await tid('gen-up-value').textContent()) !== '1'; i++) await click(tid('gen-up-minus'));
   await ring(page.locator('.view-info'), 1500);
   await S.sent(2);
   await page.keyboard.press('Control+f');
@@ -400,6 +402,61 @@ await scene(byId('08b-drive-gabung'), async (S) => {
   await sleep(1200);
 });
 
+/** Off camera: the relative opens the invitation in another browser, fills something in and sends it. */
+async function relativeFillsIn(link) {
+  const theirs = await browser.newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: 'block' });
+  await drive.attach(theirs, ANI);
+  await theirs.addInitScript(() => localStorage.setItem('sambungdulur.onboarded', '1'));
+  const ani = await theirs.newPage();
+  const at = (id) => ani.getByTestId(id).first();
+  await ani.goto(link);
+  await at('drive-signin').click();
+  await at('helper-pick').click();
+  await ani.getByRole('button', { name: 'Pilih file undangan' }).click();
+  await at('share-banner').waitFor();
+  await at('btn-search').click();
+  await at('search-input').fill('Wahyu');
+  await at('search-input').press('Enter');
+  await at('edit-person').click();
+  await at('tab-biography').click();
+  await at('f-profession').fill('Guru');
+  await at('f-facts').fill('Senang bermain gamelan.');
+  await at('f-save').click();
+  await at('edit-form').waitFor({ state: 'detached' });
+  await at('banner-send').click();
+  await at('helper-go').click();
+  await at('helper-result').waitFor();
+  await theirs.close();
+}
+
+await scene(byId('08c-bersama'), async (S) => {
+  await S.sent(1);
+  await click(tid('btn-share'));
+  await click(tid('drive-signin'));
+  await click(tid('share-create'));
+  await type(tid('share-email'), ANI.email);
+  await click(tid('share-invite'));
+  await S.sent(2);
+  await tid('share-people').waitFor();
+  const filled = relativeFillsIn(await tid('share-link').inputValue());
+  await ring(tid('share-people'), 1800);
+  await filled;
+  await click(tid('share-close'));
+  await S.sent(3);
+  await click(tid('btn-share'));
+  await click(tid('share-review'));
+  await tid('merge-dialog').waitFor();
+  for (const s of await page.locator('[data-testid="merge-dialog"] details:not([open]) > summary').all()) await s.click();
+  await sleep(900);
+  await click(tid('merge-apply'));
+  // The app then offers to bring the shared copy up to date.
+  await click(tid('share-publish'));
+  await tid('share-note').waitFor();
+  await sleep(600);
+  await click(tid('share-close'));
+  await sleep(900);
+});
+
 await scene(byId('09-bahasa-ponsel'), async (S) => {
   await S.sent(0);
   await click(tid('btn-settings'));
@@ -419,15 +476,13 @@ await scene(byId('09-bahasa-ponsel'), async (S) => {
   await frame.getByTestId('tree-canvas').waitFor();
   await sleep(500);
   // The phone's own control: show only 1 generation each way so the cards are readable on a small screen.
+  await ring(frame.getByTestId('btn-share'), 1700);
   await click(frame.getByTestId('gen-chip'));
   const more = frame.getByTestId('gen-popover');
-  for (let i = 0; i < 11; i++) await more.getByTestId('gen-up-minus').click();
-  await more.getByTestId('gen-up-plus').click();
-  for (let i = 0; i < 11; i++) await more.getByTestId('gen-down-minus').click();
-  await more.getByTestId('gen-down-plus').click();
-  await sleep(700);
-  await page.keyboard.press('Escape');
-  await sleep(1000);
+  for (let i = 0; i < 9 && (await more.getByTestId('gen-up-value').textContent()) !== '1'; i++) await click(more.getByTestId('gen-up-minus'));
+  await sleep(500);
+  await click(more.getByTestId('gen-done'));
+  await S.sent(2);
   const dims = frame.locator('g.person', { hasText: 'Dimas' }).first().locator('.card-bg');
   await glide(dims);
   await page.mouse.down();

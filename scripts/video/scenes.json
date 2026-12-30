@@ -5,8 +5,8 @@
     {
       "id": "01-pembuka",
       "caption": "SambungDulur: pohon keluarga luring",
-      "text": "Menyusun silsilah keluarga seharusnya tidak perlu akun, tidak perlu server, dan tidak perlu mengunggah data pribadi. Itulah SambungDulur: pembuat pohon keluarga yang berjalan sepenuhnya di perangkat Anda.",
-      "speak": "Menyusun silsilah keluarga seharusnya tidak perlu akun, tidak perlu server, dan tidak perlu mengunggah data pribadi. Itulah Sambung Dulur: pembuat pohon keluarga yang berjalan sepenuhnya di perangkat Anda."
+      "text": "Menyusun silsilah keluarga bisa dimulai tanpa akun, tanpa server, dan tanpa mengunggah data pribadi. Itulah SambungDulur: pembuat pohon keluarga yang menyimpan silsilah di perangkat Anda sendiri.",
+      "speak": "Menyusun silsilah keluarga bisa dimulai tanpa akun, tanpa server, dan tanpa mengunggah data pribadi. Itulah Sambung Dulur: pembuat pohon keluarga yang menyimpan silsilah di perangkat Anda sendiri."
     },
     {
       "id": "02-layar",
@@ -23,8 +23,8 @@
     {
       "id": "04-foto",
       "caption": "Foto dalam lingkaran",
-      "text": "Foto bisa dipotong dan dipasang dalam lingkaran. Fotonya disimpan hanya di perangkat Anda.",
-      "speak": "Foto bisa dipotong dan dipasang dalam lingkaran. Fotonya disimpan hanya di perangkat Anda."
+      "text": "Foto bisa dipotong dan dipasang dalam lingkaran. Fotonya tersimpan di perangkat Anda, dan hanya dikirim bila Anda yang memintanya.",
+      "speak": "Foto bisa dipotong dan dipasang dalam lingkaran. Fotonya tersimpan di perangkat Anda, dan hanya dikirim bila Anda yang memintanya."
     },
     {
       "id": "05-impor",
@@ -57,16 +57,22 @@
       "speak": "Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu."
     },
     {
+      "id": "08c-bersama",
+      "caption": "Lengkapi bersama: undang kerabat, tinjau isiannya",
+      "text": "Ingin kerabat ikut mengisi? Tekan tombol bagikan, lalu undang mereka lewat email. Mereka mengisi salinan bersama di Google Drive Anda, dengan akun Google masing-masing. Pohon Anda tidak berubah sebelum Anda meninjau isian mereka.",
+      "speak": "Ingin kerabat ikut mengisi? Tekan tombol bagikan, lalu undang mereka lewat email. Mereka mengisi salinan bersama di Google Drive Anda, dengan akun Google masing-masing. Pohon Anda tidak berubah sebelum Anda meninjau isian mereka."
+    },
+    {
       "id": "09-bahasa-ponsel",
       "caption": "Indonesia · Jawa · English · Nyaman di ponsel",
-      "text": "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet.",
-      "speak": "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet."
+      "text": "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Di ponsel, tombol bagikan ada di bilah atas, dan jumlah generasi diatur lewat satu menu yang jelas. Aplikasi bisa dipasang, sehingga tetap berjalan tanpa internet.",
+      "speak": "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Di ponsel, tombol bagikan ada di bilah atas, dan jumlah generasi diatur lewat satu menu yang jelas. Aplikasi bisa dipasang, sehingga tetap berjalan tanpa internet."
     },
     {
       "id": "10-penutup",
-      "caption": "Tanpa akun. Tanpa unggah. github.com/abdurrm/sambungdulur",
-      "text": "SambungDulur. Tanpa akun, tanpa unggah. Panduan lengkap dan kode sumbernya ada di GitHub. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.",
-      "speak": "Sambung Dulur. Tanpa akun, tanpa unggah. Panduan lengkap dan kode sumbernya ada di Git Hab. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga."
+      "caption": "Mulai tanpa akun. Data di tangan Anda. github.com/abdurrm/sambungdulur",
+      "text": "SambungDulur. Mulai tanpa akun, dan data tetap di tangan Anda. Panduan lengkap dan kode sumbernya ada di GitHub. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.",
+      "speak": "Sambung Dulur. Mulai tanpa akun, dan data tetap di tangan Anda. Panduan lengkap dan kode sumbernya ada di Git Hab. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga."
     }
   ]
 }

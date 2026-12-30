@@ -47,8 +47,9 @@ const pauses = [
   { before: '05-impor', seconds: 3 },
   { before: '08-simpan-ekspor', seconds: 7 },
   { before: '08b-drive-gabung', seconds: 2 },
-  { before: '09-bahasa-ponsel', seconds: 4 },
-  { before: '10-penutup', seconds: 6 },
+  { before: '08c-bersama', seconds: 4 },
+  { before: '09-bahasa-ponsel', seconds: 7 },
+  { before: '10-penutup', seconds: 2 },
 ].map((pause) => {
   const scene = sceneTiming.find((s) => s.id === pause.before);
   if (!scene) throw new Error(`Unknown pause scene: ${pause.before}`);
