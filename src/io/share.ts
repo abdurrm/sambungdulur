@@ -12,7 +12,6 @@
 import { upgradeTree } from '../gedcom/gedcom';
 import { applyChanges, changesBetween, keyOf } from '../model/changes';
 import { exportBranch } from '../model/exportBranch';
-import { newUid } from '../model/ids';
 import { shareCopy } from '../model/shareCopy';
 import { DEFAULT_SETTINGS, type MediaItem, type TreeDoc } from '../model/types';
 import { t } from '../i18n';
@@ -223,8 +222,8 @@ export interface Remote {
   write(bytes: Uint8Array): Promise<string>;
 }
 
-/** What is in Drive now, together with uploads that were overtaken. `loose`: there were such uploads. */
-async function gather(remote: Remote): Promise<{ shared: SharedTree; at: string; seen: string[]; loose: boolean }> {
+/** What is in Drive now, together with uploads that were overtaken. Only reads. `loose`: there were such uploads. */
+export async function look(remote: Remote): Promise<{ shared: SharedTree; at: string; seen: string[]; loose: boolean }> {
   const revisions = await remote.revisions();
   const read = async (id: string) => unpackShared(await remote.read(id));
   let shared: SharedTree | undefined;
@@ -272,7 +271,7 @@ export interface Synced {
 export async function sync(remote: Remote, add: (shared: SharedTree) => Promise<SharedTree>): Promise<Synced> {
   let wrote = false;
   for (let round = 1; ; round++) {
-    const { shared, at, seen, loose } = await gather(remote);
+    const { shared, at, seen, loose } = await look(remote);
     // Added again each round: when somebody overtook us, the new content does not have it yet.
     const next = await add(shared);
     if (next === shared && !loose) return { shared, revision: at, wrote };
@@ -397,7 +396,12 @@ export async function review(shared: SharedTree, copy: { doc: TreeDoc; media: By
   return { doc, media: new Map([...copy.media, ...shared.media]), by, others, removed, unreadable, reviewed: { doc: shared.doc, settled: [...info.others, ...info.niks].map((x) => x.id) } };
 }
 
-/** Whether relatives changed anything that the owner has not reviewed. */
-export const waiting = (shared: SharedTree): boolean => changesBetween(shared.base, shared.doc).length > 0 || shared.info.others.length > 0 || shared.info.niks.length > 0;
-
-export const newShareId = newUid;
+/** What relatives changed that the owner has not reviewed. */
+export function waiting(shared: SharedTree): { count: number; names: string[] } {
+  const { info } = shared;
+  // A new person comes with a family link: that is one thing to look at.
+  const changes = changesBetween(shared.base, shared.doc).filter((c) => c.kind !== 'link' || !c.add).filter((c) => c.kind !== 'family' && c.kind !== 'aliases');
+  const count = changes.length + info.others.length + info.niks.length;
+  const names = [...changes.flatMap((c) => info.by[keyOf(c)]?.n ?? []), ...info.others.map((o) => o.n), ...info.niks.map((x) => x.n)];
+  return { count, names: [...new Set(names)] };
+}

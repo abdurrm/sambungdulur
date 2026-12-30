@@ -5,7 +5,8 @@ import { Cancelled, usePasswordPrompt, type AskPassword } from './passwordPrompt
 import { getLang, t } from '../i18n';
 import { download, type DriveBackup, type DriveVersion } from '../io/drive';
 import type { TreeDoc } from '../model/types';
-import type { MediaBlobs, PreviousTree, TreeInfo } from '../storage/idb';
+import type { MediaBlobs, PreviousTree, ShareState, TreeInfo } from '../storage/idb';
+import { readInvitation, type Invitation } from '../io/invitation';
 
 export interface OpenReport {
   title: string;
@@ -26,6 +27,8 @@ export interface IncomingTree {
   drive?: DriveVersion;
   /** It came with original KK documents. */
   originals?: boolean;
+  /** A backup of a tree that is filled in together. */
+  share?: ShareState;
   report: OpenReport;
 }
 
@@ -69,6 +72,7 @@ export function OpenDialog(props: {
   onClose: () => void;
   missingMedia: number;
   onImportKk: () => void;
+  onInvitation: (invitation: Invitation) => void;
   getPrevious: () => Promise<PreviousTree | undefined>;
   onRestore: () => Promise<OpenReport>;
   onBusy: (busy: boolean) => void;
@@ -81,6 +85,7 @@ export function OpenDialog(props: {
   const [trees, setTrees] = useState<TreeInfo[]>([]);
   const [previous, setPrevious] = useState<PreviousTree | undefined>();
   const [drive, setDrive] = useState(false);
+  const [link, setLink] = useState('');
   const { ask, prompt } = usePasswordPrompt();
   const { getPrevious, getTrees } = props;
   // Every action here changes the list and may change the recovery copy.
@@ -174,7 +179,8 @@ export function OpenDialog(props: {
                     <strong>{x.title || t('treeTitle')}</strong>
                     <small>
                       {t('people', { n: x.people })} · {here ? t('treesHere') : t('treesOpened', { date: new Date(x.openedAt).toLocaleDateString(getLang()) })}
-                      {x.dirty && ` · ${t('treesUnsaved')}`}
+                      {x.dirty && ` · ${t(x.share?.role === 'helper' ? 'shUnsent' : 'treesUnsaved')}`}
+                      {x.share && ` · ${x.share.role === 'owner' ? t('shTreeOwner') : t('shTreeHelper', { owner: x.share.owner })}`}
                     </small>
                   </div>
                   <div className="tree-actions">
@@ -207,6 +213,25 @@ export function OpenDialog(props: {
         {picker('open-file-input', (f) => void openFile(f))}
       </Choice>
       <Choice icon="drive" tone="accent" title={t('openDrive')} text={t('openDriveDesc')} onClick={() => setDrive(true)} disabled={busy} testId="open-drive" />
+      <form
+        className="choice"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          const invitation = readInvitation(link);
+          if (invitation) props.onInvitation(invitation);
+          else setError(t('shBadLink'));
+        }}
+      >
+        <span className="badge" style={{ color: 'var(--accent-text)', background: 'var(--accent-soft)' }}><Icon id="share" size={20} /></span>
+        <span className="open-link">
+          <label htmlFor="open-link"><span className="t">{t('shOpenLink')}</span><span className="d">{t('shOpenLinkDesc')}</span></label>
+          <span className="share-link">
+            <input id="open-link" className="input" type="url" autoComplete="off" value={link} disabled={busy} onChange={(e) => setLink(e.target.value)} data-testid="open-link" />
+            <button className="btn" disabled={busy || !link.trim()} data-testid="open-link-go">{t('open')}</button>
+          </span>
+        </span>
+      </form>
       <Choice icon="addParents" tone="accent" title={t('mergeFile')} text={t('mergeFileDesc')} disabled={busy}>
         {picker('merge-file-input', (f) => void wrap(async () => props.onMerge(await props.onReadFile(f, ask), props.current)))}
       </Choice>
@@ -246,7 +271,7 @@ export function OpenDialog(props: {
       {deleting && (
         <ConfirmDialog
           title={t('treeDeleteTitle')}
-          message={t('treeDeleteMsg', { title: deleting.title, n: deleting.people }) + (deleting.dirty ? ` ${t('treeDeleteUnsaved')}` : '') + (previous ? ` ${t('treeDeletePrevious', { title: previous.doc.title })}` : '')}
+          message={t('treeDeleteMsg', { title: deleting.title, n: deleting.people }) + (deleting.dirty ? ` ${t('treeDeleteUnsaved')}` : '') + (deleting.share?.role === 'owner' ? ` ${t('shDeleteOwner')}` : '') + (previous ? ` ${t('treeDeletePrevious', { title: previous.doc.title })}` : '')}
           confirmLabel={t('delete')}
           danger
           onCancel={() => setDeleting(null)}

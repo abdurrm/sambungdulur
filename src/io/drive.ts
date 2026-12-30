@@ -1,16 +1,19 @@
 /**
- * Backups in the user's own Google Drive. The only code that talks to a server, and only after the user asked
- * for it (docs/adr/0006): nothing here runs until the Google Drive dialog is opened.
+ * Backups in the user's own Google Drive, and copies shared with relatives (io/share.ts). The only code that talks to a server, and only after the user asked
+ * for it (docs/adr/0006, 0007): nothing here runs until a dialog that uses Google Drive is opened.
  *
- * - The `drive.file` permission reaches only files this app created, never the rest of the Drive.
+ * - The `drive.file` permission reaches only files this app created, never the rest of the Drive. A file that
+ *   somebody else shared is out of reach too, until the user picks it once in Google's own window.
  * - The access token lives in memory, for about an hour. There is no server and no refresh token.
  * - Each tree has one file, found by its uid. Drive keeps older versions of it (revisions) for a while.
  */
 import { t, type Key } from '../i18n';
-import { GOOGLE_CLIENT_ID } from '../links';
+import { GOOGLE_APP_ID, GOOGLE_CLIENT_ID, GOOGLE_PICKER_KEY } from '../links';
+import type { Remote } from './share';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const SCRIPT = 'https://accounts.google.com/gsi/client';
+const PICKER_SCRIPT = 'https://apis.google.com/js/api.js';
 const API = 'https://www.googleapis.com/drive/v3';
 const UPLOAD = 'https://www.googleapis.com/upload/drive/v3';
 const FOLDER = 'application/vnd.google-apps.folder';
@@ -59,27 +62,33 @@ interface GoogleOauth {
 }
 const oauth = () => (window as unknown as { google?: { accounts?: { oauth2?: GoogleOauth } } }).google?.accounts?.oauth2;
 
-let loading: Promise<void> | undefined;
-/** Must be done before the user presses "sign in": browsers only allow the pop-up directly from a click. */
-export function loadGoogle(): Promise<void> {
-  if (oauth()) return Promise.resolve();
-  loading ??= new Promise<void>((resolve, reject) => {
+const loading = new Map<string, Promise<void>>();
+function loadScript(src: string, there: () => boolean): Promise<void> {
+  if (there()) return Promise.resolve();
+  const running = loading.get(src);
+  if (running) return running;
+  const load = new Promise<void>((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = SCRIPT;
-    script.onload = () => (oauth() ? resolve() : script.onerror!(''));
+    script.src = src;
+    script.onload = () => (there() ? resolve() : script.onerror!(''));
     script.onerror = () => {
-      loading = undefined;
+      loading.delete(src);
       script.remove();
       reject(new DriveError('script'));
     };
     document.head.append(script);
   });
-  return loading;
+  loading.set(src, load);
+  return load;
 }
+/** Must be done before the user presses "sign in": browsers only allow the pop-up directly from a click. */
+export const loadGoogle = (): Promise<void> => loadScript(SCRIPT, () => !!oauth());
 
-let session: { token: string; until: number; email: string } | null = null;
+let session: { token: string; until: number; email: string; name: string } | null = null;
 /** The account in use, or null when the user has to sign in (again). */
 export const account = (): string | null => (session && Date.now() < session.until ? session.email : null);
+/** What the owner of a shared copy gets to see: the name of the account, never its address. */
+export const accountName = (): string => session?.name || t('shSomeone');
 /** Forgets the access on this device. The permission itself is withdrawn in the Google account settings. */
 export function signOut(): void {
   session = null;
@@ -98,9 +107,10 @@ export async function signIn(choose = false): Promise<void> {
   });
   if (!response.access_token || !oauth()!.hasGrantedAllScopes(response, SCOPE)) throw new DriveError('denied');
   // A minute early, so that a token does not run out halfway through a save.
-  session = { token: response.access_token, until: Date.now() + (Number(response.expires_in) - 60) * 1000, email: '' };
-  const about = await call(`${API}/about?fields=user(emailAddress)`).then(json<{ user?: { emailAddress?: string } }>);
+  session = { token: response.access_token, until: Date.now() + (Number(response.expires_in) - 60) * 1000, email: '', name: '' };
+  const about = await call(`${API}/about?fields=user(emailAddress,displayName)`).then(json<{ user?: { emailAddress?: string; displayName?: string } }>);
   session.email = about.user?.emailAddress ?? 'Google';
+  session.name = about.user?.displayName ?? '';
 }
 
 // ---- Requests ---------------------------------------------------------------------------
@@ -141,7 +151,7 @@ const search = (q: string) =>
 
 /** Newest first. `tree`: only the backups of that tree. */
 export const listBackups = async (tree?: string): Promise<DriveBackup[]> =>
-  (await search(tree ? has('tree', tree) : has('sambungdulur', 'backup'))).map(asBackup);
+  (await search(has('sambungdulur', 'backup') + (tree ? ` and ${has('tree', tree)}` : ''))).map(asBackup);
 
 /** Exactly this version, also when a newer one has been saved in the meantime. */
 export async function download({ id, revision }: DriveVersion): Promise<Uint8Array> {
@@ -169,12 +179,15 @@ export interface BackupJob {
   bytes: Uint8Array;
 }
 
-async function upload(job: BackupJob, id?: string): Promise<DriveFile> {
-  const metadata = {
+const upload = async (job: BackupJob, id?: string): Promise<DriveFile> =>
+  send(job.bytes, {
     name: job.name,
     appProperties: { sambungdulur: 'backup', tree: job.tree, people: String(job.people), encrypted: job.encrypted ? '1' : '0' },
     ...(id ? {} : { parents: [await folder()] }),
-  };
+  }, id);
+
+/** Without `id` a new file is made. */
+async function send(bytes: Uint8Array, metadata: object, id?: string): Promise<DriveFile> {
   // Two steps ("resumable"): the simple upload is limited to 5 MB, and family photos easily exceed that.
   const start = await call(`${UPLOAD}/files${id ? `/${id}` : ''}?uploadType=resumable&fields=${FIELDS}`, {
     method: id ? 'PATCH' : 'POST',
@@ -183,8 +196,8 @@ async function upload(job: BackupJob, id?: string): Promise<DriveFile> {
   });
   const target = start.headers.get('Location');
   if (!target) throw new DriveError('failed', 'Location');
-  const file = await call(target, { method: 'PUT', body: new Blob([job.bytes as BlobPart]) }).then(json<DriveFile>);
-  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', job.bytes as BufferSource))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const file = await call(target, { method: 'PUT', body: new Blob([bytes as BlobPart]) }).then(json<DriveFile>);
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource))].map((b) => b.toString(16).padStart(2, '0')).join('');
   if (file.sha256Checksum && file.sha256Checksum !== hash) throw new DriveError('damaged');
   return file;
 }
@@ -221,4 +234,110 @@ export async function saveBackup(job: BackupJob, link?: Pick<DriveLink, 'id' | '
     .catch(() => undefined);
   if (!before || before.id === link.revision) return saved;
   return { ...saved, overtaken: { ...asBackup(now), revision: before.id, at: Date.parse(before.modifiedTime), size: Number(before.size ?? 0) } };
+}
+
+// ---- A copy shared with relatives ---------------------------------------------------------
+
+export interface SharedFile {
+  id: string;
+  name: string;
+  /** This account made it. */
+  mine: boolean;
+}
+
+/** Null: not there (any more), or this account has no access (yet). */
+export const findShared = (id: string): Promise<SharedFile | null> =>
+  call(`${API}/files/${encodeURIComponent(id)}?fields=id,name,trashed,ownedByMe`).then(json<{ id: string; name: string; trashed?: boolean; ownedByMe?: boolean }>).then(
+    (f) => (f.trashed ? null : { id: f.id, name: f.name, mine: !!f.ownedByMe }),
+    (e) => {
+      if (e instanceof DriveError && e.fault === 'missing') return null;
+      throw e;
+    },
+  );
+
+/** `tree`: uid of the shared copy. */
+export async function createShared(name: string, tree: string, bytes: Uint8Array): Promise<string> {
+  return (await send(bytes, { name, appProperties: { sambungdulur: 'share', tree }, parents: [await folder()] })).id;
+}
+
+/** The shared file as io/share.ts needs it. */
+export const remote = (id: string): Remote => ({
+  revisions: async () => {
+    const ids: string[] = [];
+    for (let page = ''; ; ) {
+      const r = await call(`${API}/files/${id}/revisions?${new URLSearchParams({ pageSize: '1000', fields: 'nextPageToken,revisions(id)', ...(page && { pageToken: page }) })}`)
+        .then(json<{ revisions: { id: string }[]; nextPageToken?: string }>);
+      ids.push(...r.revisions.map((x) => x.id));
+      if (!r.nextPageToken) return ids;
+      page = r.nextPageToken;
+    }
+  },
+  read: (revision) => download({ id, revision }),
+  write: async (bytes) => (await send(bytes, {}, id)).headRevisionId,
+});
+
+/** To the bin of the owner's Drive: relatives lose access, and the owner can still bring it back there. */
+export const trashShared = (id: string): Promise<unknown> =>
+  call(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+
+export interface Access {
+  id: string;
+  email: string;
+  name: string;
+}
+interface Permission { id: string; type: string; role: string; emailAddress?: string; displayName?: string }
+
+/** Who can fill it in, without the owner. `anyone`: everybody who has the link. */
+export async function listAccess(id: string): Promise<{ people: Access[]; anyone: boolean }> {
+  const { permissions } = await call(`${API}/files/${id}/permissions?pageSize=100&fields=permissions(id,type,role,emailAddress,displayName)`).then(json<{ permissions: Permission[] }>);
+  return {
+    people: permissions.filter((p) => p.type === 'user' && p.role !== 'owner').map((p) => ({ id: p.id, email: p.emailAddress ?? '', name: p.displayName ?? '' })),
+    anyone: permissions.some((p) => p.type === 'anyone'),
+  };
+}
+const grant = (id: string, query: string, body: object) =>
+  call(`${API}/files/${id}/permissions?${query}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+/** Google sends the invitation, with `message` in it. */
+export const invite = (id: string, email: string, message: string): Promise<unknown> =>
+  grant(id, `${new URLSearchParams({ sendNotificationEmail: 'true', emailMessage: message, fields: 'id' })}`, { type: 'user', role: 'writer', emailAddress: email });
+export const openToAnyone = (id: string): Promise<unknown> => grant(id, 'fields=id', { type: 'anyone', role: 'writer' });
+export const withdraw = (id: string, access: string): Promise<unknown> => call(`${API}/files/${id}/permissions/${encodeURIComponent(access)}`, { method: 'DELETE' });
+export const closeToAnyone = (id: string): Promise<unknown> => withdraw(id, 'anyoneWithLink');
+
+interface PickerBuilder {
+  addView(view: unknown): PickerBuilder;
+  setOAuthToken(token: string): PickerBuilder;
+  setDeveloperKey(key: string): PickerBuilder;
+  setAppId(id: string): PickerBuilder;
+  setLocale(locale: string): PickerBuilder;
+  setCallback(fn: (r: { action: string; docs?: { id: string }[] }) => void): PickerBuilder;
+  build(): { setVisible(v: boolean): void; dispose(): void };
+}
+interface PickerApi {
+  PickerBuilder: new () => PickerBuilder;
+  DocsView: new (view: string) => { setMode(mode: string): { setFileIds(ids: string): unknown } };
+  ViewId: { DOCS: string };
+  DocsViewMode: { LIST: string };
+}
+const gapi = () => (window as unknown as { gapi?: { load(name: string, done: { callback: () => void; onerror: () => void }): void } }).gapi;
+
+/** Google's own window, in which the user gives this app access to one file somebody shared. False: closed without doing so. */
+export async function pickShared(id: string, locale: string): Promise<boolean> {
+  if (!account()) throw new DriveError('signin');
+  await loadScript(PICKER_SCRIPT, () => !!gapi());
+  await new Promise<void>((resolve, reject) => gapi()!.load('picker', { callback: resolve, onerror: () => reject(new DriveError('script')) }));
+  const api = (window as unknown as { google: { picker: PickerApi } }).google.picker;
+  return new Promise((resolve) => {
+    const view = new api.DocsView(api.ViewId.DOCS).setMode(api.DocsViewMode.LIST);
+    view.setFileIds(id);
+    const picker = new api.PickerBuilder()
+      .addView(view).setOAuthToken(session!.token).setDeveloperKey(GOOGLE_PICKER_KEY).setAppId(GOOGLE_APP_ID).setLocale(locale)
+      .setCallback((r) => {
+        if (r.action !== 'picked' && r.action !== 'cancel') return;
+        picker.dispose();
+        resolve(r.action === 'picked' && !!r.docs?.some((d) => d.id === id));
+      })
+      .build();
+    picker.setVisible(true);
+  });
 }

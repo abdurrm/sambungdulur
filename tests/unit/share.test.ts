@@ -3,6 +3,7 @@ import { importGedcom } from '../../src/gedcom/gedcom';
 import {
   contribute, firstShared, ownerCopy, packShared, photoIds, publish, receive, renamePhotos, review, sync, unpackShared, waiting, type Bytes, type Remote, type SealedNik, type Scope,
 } from '../../src/io/share';
+import { invitationLink, readInvitation } from '../../src/io/invitation';
 import { changesBetween } from '../../src/model/changes';
 import { stampChanges } from '../../src/model/ids';
 import { mergeTrees } from '../../src/model/merge';
@@ -120,7 +121,7 @@ describe('the shared copy', () => {
     await owner.publish();
     expect(named(drive.head().doc, 'Anak tiri')).toBeDefined();
     expect(text(drive)).not.toContain('Rahasia');
-    expect(waiting(drive.head())).toBe(false);
+    expect(waiting(drive.head()).count).toBe(0);
   });
   it('survives other content in its place', async () => {
     const { drive, ani, owner } = await setup();
@@ -139,6 +140,14 @@ describe('the shared copy', () => {
     const { drive } = await setup();
     const s = drive.head();
     expect(() => unpackShared(packShared({ ...s, doc: { ...s.doc, families: { ...s.doc.families, F1: { id: 'F1', partners: ['I99'], children: [] } } } }))).toThrow();
+  });
+});
+
+describe('the invitation link', () => {
+  it('goes there and back, and refuses anything else', () => {
+    const invitation = { file: '1AbC_dEf-GhIjKlMnOp', fingerprint: 'abcdefghijklmnopqrst-_' };
+    expect(readInvitation(` ${invitationLink(invitation, 'https://contoh.example/')}\n`)).toEqual(invitation);
+    for (const bad of ['', 'https://contoh.example/', '#bersama=abc', `${invitationLink(invitation, '')}x`, '#bersama=../../x.abcdefghijklmnopqrst-_']) expect(readInvitation(bad)).toBeNull();
   });
 });
 
@@ -207,7 +216,7 @@ describe('relatives', () => {
 
 describe('the owner', () => {
   it('sees who filled in what, and both answers when two relatives differ', async () => {
-    const { owner, ani, bayu } = await setup();
+    const { owner, ani, bayu, drive } = await setup();
     const uid = owner.doc.persons.I3.uid;
     ani.doc = edit(ani.doc, (d) => updatePerson(d, 'I3', { birthDate: '1980' }));
     bayu.doc = edit(bayu.doc, (d) => updatePerson(d, 'I3', { birthDate: '1981' }));
@@ -216,6 +225,7 @@ describe('the owner', () => {
     const r = await owner.review();
     expect(r.doc.persons.I3.birthDate).toBe('1981');
     expect(r.by[`${uid} birthDate`].n).toBe('Bayu');
+    expect(waiting(drive.head())).toEqual({ count: 2, names: ['Bayu', 'Ani'] });
     expect(r.others).toMatchObject([{ key: `${uid} birthDate`, value: '1980', n: 'Ani' }]);
     expect(JSON.stringify(r)).not.toContain('@');
   });
@@ -299,7 +309,7 @@ describe('the owner', () => {
     r.merge();
     expect(owner.doc.persons.I3.nik).toBe('0000000000000003');
     await owner.publish();
-    expect(waiting(drive.head())).toBe(false);
+    expect(waiting(drive.head()).count).toBe(0);
     expect((await ani.send()).wrote).toBe(false);
   });
   it('keeps every new partner that relatives add', async () => {

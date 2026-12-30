@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { account, DriveError, listBackups, loadGoogle, signIn, signOut, type DriveBackup, type DriveVersion, type SaveOutcome } from '../io/drive';
+import { listBackups, type DriveBackup, type DriveVersion, type SaveOutcome } from '../io/drive';
 import { getLang, t } from '../i18n';
 import { PRIVACY_URL } from '../links';
 import { Modal } from './dialogs';
-import { Icon } from './icons';
-import { Cancelled, usePasswordPrompt, type AskPassword } from './passwordPrompt';
+import { usePasswordPrompt, type AskPassword } from './passwordPrompt';
+import { useDrive } from './useDrive';
 
 type Task =
   | { kind: 'open'; onPick: (file: DriveBackup) => void }
@@ -26,31 +26,16 @@ const when = (at: number) => new Date(at).toLocaleString(getLang(), { dateStyle:
 /** Signs in, then lists the backups in Google Drive or saves this tree there. Nothing is contacted before it opens. */
 export default function DriveDialog(props: { task: Task; onClose: () => void; onBusy?: (busy: boolean) => void }) {
   const { task } = props;
-  const [ready, setReady] = useState(false);
-  const [user, setUser] = useState(account);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
   const [step, setStep] = useState<Step | null>(null);
   const { ask, prompt } = usePasswordPrompt();
-  const { onBusy } = props;
-  useEffect(() => {
-    onBusy?.(busy);
-    return () => onBusy?.(false);
-  }, [busy]);
+  const drive = useDrive({ onBusy: props.onBusy, onSignOut: () => setStep(null) });
+  const { user, busy, error } = drive;
 
-  const work = async (fn: () => Promise<Step | null>) => {
-    setBusy(true);
-    setError('');
+  const go = async (fn: () => Promise<Step | null>) => {
     setStep(null);
-    try {
-      setStep(await fn());
-    } catch (e) {
-      if (!(e instanceof Cancelled)) setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setUser(account());
-      setBusy(false);
-    }
+    setStep(await fn());
   };
+  const work = (fn: () => Promise<Step | null>) => drive.work(() => go(fn));
   const save = async (over?: DriveVersion | null): Promise<Step | null> => {
     if (task.kind !== 'save') return null;
     const outcome = await task.save(over);
@@ -60,25 +45,15 @@ export default function DriveDialog(props: { task: Task; onClose: () => void; on
     return null;
   };
   const start = async (): Promise<Step | null> => (task.kind === 'open' ? { kind: 'files', files: await listBackups() } : save());
-  const enter = (choose: boolean) => work(async () => {
-    await signIn(choose);
-    setUser(account());
-    return start();
-  });
   const merge = (file: DriveBackup, base: DriveVersion) => work(async () => {
     if (task.kind === 'save') await task.onMerge(file, base, ask);
     return null;
   });
 
-  const loadScript = () => {
-    setError('');
-    loadGoogle().then(() => setReady(true), (e: DriveError) => setError(e.message));
-  };
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    loadScript();
     if (user) void work(start);
   }, []);
   const outcome = useRef<HTMLDivElement>(null);
@@ -101,8 +76,7 @@ export default function DriveDialog(props: { task: Task; onClose: () => void; on
         </>
       )}
       <div ref={outcome} aria-live="polite">
-        {busy && <p className="note" data-testid="drive-busy">{t('drWorking')}</p>}
-        {error && <p className="error-text" data-testid="drive-error">{error}</p>}
+        {drive.status}
         {step?.kind === 'files' && (step.files.length ? (
           <ul className="tree-list" data-testid="drive-files">
             {step.files.map((f) => (
@@ -126,19 +100,10 @@ export default function DriveDialog(props: { task: Task; onClose: () => void; on
         {step?.kind === 'gone' && <p data-testid="drive-gone">{t('drGone')}</p>}
         {step?.kind === 'overtaken' && <p data-testid="drive-overtaken">{t('drOvertaken', { date: when(step.file.at) })}</p>}
       </div>
-      {user && (
-        <p className="note drive-account">
-          <span data-testid="drive-account">{t('drAccount', { email: user })}</span>
-          <button className="btn ghost" disabled={busy || !ready} onClick={() => void enter(true)} data-testid="drive-switch">{t('drSwitch')}</button>
-          <button className="btn ghost" disabled={busy} onClick={() => (signOut(), setUser(null), setStep(null), setError(''))} data-testid="drive-signout">{t('drSignOut')}</button>
-        </p>
-      )}
+      {drive.accountLine(() => go(start))}
       <div className="actions">
         <button className="btn ghost" onClick={props.onClose} disabled={busy} data-testid="drive-close">{t(step?.kind === 'conflict' || step?.kind === 'gone' ? 'cancel' : 'close')}</button>
-        {!user && (ready || !error) && (
-          <button className="btn primary" disabled={!ready || busy} onClick={() => void enter(false)} data-testid="drive-signin"><span className="btn-main"><Icon id="drive" size={18} />{t('drSignIn')}</span></button>
-        )}
-        {!ready && error && <button className="btn primary" onClick={loadScript} data-testid="drive-reload">{t('drRetry')}</button>}
+        {drive.signInButton(() => go(start))}
         {user && error && !step && <button className="btn primary" disabled={busy} onClick={() => void work(start)} data-testid="drive-retry">{t('drRetry')}</button>}
         {step?.kind === 'conflict' && (
           <>
