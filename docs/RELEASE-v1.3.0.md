@@ -12,12 +12,14 @@ Cadangan bisa disimpan di Google Drive milik Anda sendiri dan dibuka di perangka
 ## Perubahan dari perangkat lain tidak tertimpa diam-diam
 
 - Bila di Drive ada versi yang belum ada di perangkat ini, aplikasi berhenti dan bertanya: **gabungkan dulu**, **ganti**, atau **batal**.
-- Dua perangkat yang menyimpan pada saat bersamaan juga dikenali, dan versi yang tertutup masih bisa digabungkan.
+- Dua perangkat yang menyimpan pada saat bersamaan juga dikenali, dan versi yang tertutup ditanyakan terus sampai Anda menggabungkan atau menggantinya.
+- Saat menggabungkan salinan pohon yang sama, Anda bisa memilih judul, latar, dan tata letak manual dari salinan itu. Dokumen KK asli yang belum ada di perangkat ini ikut dibawa.
 
 ## Sandi untuk cadangan
 
 - Cadangan bisa dilindungi sandi, baik yang diunduh maupun yang di Drive. Isinya dienkripsi di perangkat Anda.
 - Bila cadangan memuat NIK atau data KK, aplikasi memperingatkan dan menawarkan sandi.
+- Setelah sebuah cadangan memakai sandi atau memuat dokumen KK asli, pilihan itu diingat, juga setelah digabungkan. Aplikasi memperingatkan bila Anda melepasnya.
 
 ## Halaman baru
 

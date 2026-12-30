@@ -28,6 +28,8 @@ export interface BackupState {
   drive?: DriveLink;
   /** The last backup had a password (never the password itself). */
   locked?: boolean;
+  /** The last backup included the original KK documents. */
+  originals?: boolean;
 }
 
 export interface TreeInfo extends BackupState {
@@ -47,13 +49,14 @@ export interface PreviousTree {
   doc: TreeDoc;
   dirty: boolean;
   locked?: boolean;
+  originals?: boolean;
   at: number;
 }
 
 export type MediaBlobs = Map<string, Blob>;
 
 const infoOf = (doc: TreeDoc, state: BackupState, openedAt = Date.now()): TreeInfo => ({
-  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty, drive: state.drive, locked: state.locked,
+  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty, drive: state.drive, locked: state.locked, originals: state.originals,
   ...(state.dirty ? { unsavedSince: state.unsavedSince ?? Date.now(), snoozedUntil: state.snoozedUntil } : {}),
 });
 const stateOf = ({ uid: _uid, title: _title, people: _people, openedAt: _openedAt, ...state }: TreeInfo): BackupState => state;
@@ -195,7 +198,7 @@ function keepAsPrevious(s: Stores, uid: string, after: () => void) {
   then(s.docs.get(uid), (doc) => then(s.trees.get(uid), (info: TreeInfo | undefined) => {
     if (!doc) return after();
     s.media.delete(range(PREV));
-    s.kv.put({ doc, dirty: !!info?.dirty, locked: info?.locked, at: Date.now() } satisfies PreviousTree, 'previous');
+    s.kv.put({ doc, dirty: !!info?.dirty, locked: info?.locked, originals: info?.originals, at: Date.now() } satisfies PreviousTree, 'previous');
     moveMedia(s.media, uid, PREV, after);
   }));
 }
@@ -280,7 +283,7 @@ export async function restorePrevious(leaving?: string): Promise<StoredTree | un
   return write<StoredTree>((s, done) => then(s.kv.get('previous'), (previous: PreviousTree | undefined) => {
     if (!previous) return;
     const uid = previous.doc.uid!;
-    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty, locked: previous.locked } };
+    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty, locked: previous.locked, originals: previous.originals } };
     const spare = `${PREV}2`;
     moveMedia(s.media, PREV, spare, () => {
       s.kv.delete('previous');

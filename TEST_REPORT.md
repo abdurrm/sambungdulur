@@ -2,12 +2,13 @@
 
 ## v1.3.0 — pemeriksaan pra-rilis 30 Desember 2026
 
-- `npm test`: **148/148 lulus**. `tsc`: tanpa kesalahan.
-- `npx playwright test`: 111 tes, Microsoft Edge desktop dan emulasi ponsel. Dalam dua run penuh lokal, masing-masing satu atau dua tes gagal karena halaman berhenti saat beberapa browser menyala bersamaan atau pengukuran saat menu masih memudar. Tes yang gagal lulus saat diulang tiga kali.
+- `npm test`: **150/150 lulus**. `tsc`: tanpa kesalahan.
+- `npx playwright test`: 118 tes, Microsoft Edge desktop dan emulasi ponsel. Run penuh lokal terakhir: 117 lulus, 1 gagal. Tes yang gagal mengklik kotak centang saat pohon masih beranimasi setelah halaman dimuat, dan React bisa melewatkan klik itu (sekitar 0,4 detik pertama). Tes kini menunggu animasi selesai dan lulus delapan kali berturut-turut.
 - Tes Google Drive memakai Drive tiruan: dua perangkat, versi lebih baru, simpan bersamaan, berkas terhapus, sesi berakhir, penyimpanan penuh, luring, jendela masuk ditutup, izin tidak diberikan, dan cadangan bersandi.
 - Uji dengan Google Drive sebenarnya (akun pemilik, pohon fiktif): masuk, simpan, perbarui, daftar, buka, konflik versi, gabung lalu simpan, dan berkas yang sudah di Sampah berjalan benar. Berkas uji sudah dipindahkan ke Sampah.
 - Sandi: setiap bait yang diubah, sandi salah, dan berkas terpotong ditolak.
 - Bug yang ditemukan saat uji lalu diperbaiki: bila halaman ditutup kurang dari 0,4 detik setelah menyimpan ke Drive, penanda versi tersimpan lebih dulu daripada isi pohon, sehingga simpan berikutnya bisa menimpa versi di Drive.
+- Tinjauan terpisah atas PR menemukan delapan masalah yang lolos dari semua tes, tiga di antaranya serius: unggahan yang selesai terlambat menandai pohon yang sudah diganti, cadangan bersandi menjadi tanpa sandi setelah digabungkan, dan dokumen KK asli yang tidak ikut digabungkan. Semuanya diperbaiki. Sembilan tes baru menjaganya, dan kesembilannya gagal pada kode sebelum perbaikan.
 - Belum diuji: ponsel fisik, aplikasi yang dipasang di iPhone (jendela masuk Google bisa berbeda di sana), dan browser selain Edge/Chromium.
 
 ## v1.2.0 — pemeriksaan pra-rilis 30 Desember 2026

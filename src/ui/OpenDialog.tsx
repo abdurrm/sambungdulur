@@ -3,7 +3,7 @@ import { Icon, type IconId } from './icons';
 import { ConfirmDialog, Modal } from './dialogs';
 import { Cancelled, usePasswordPrompt, type AskPassword } from './passwordPrompt';
 import { getLang, t } from '../i18n';
-import { download, type DriveBackup, type DriveLink } from '../io/drive';
+import { download, type DriveBackup, type DriveVersion } from '../io/drive';
 import type { TreeDoc } from '../model/types';
 import type { MediaBlobs, PreviousTree, TreeInfo } from '../storage/idb';
 
@@ -23,7 +23,9 @@ export interface IncomingTree {
   /** The password that opened it. */
   password?: string;
   /** The Google Drive version it came from. */
-  drive?: DriveLink;
+  drive?: DriveVersion;
+  /** It came with original KK documents. */
+  originals?: boolean;
   report: OpenReport;
 }
 
@@ -69,6 +71,7 @@ export function OpenDialog(props: {
   onImportKk: () => void;
   getPrevious: () => Promise<PreviousTree | undefined>;
   onRestore: () => Promise<OpenReport>;
+  onBusy: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<OpenReport | null>(null);
@@ -92,6 +95,10 @@ export function OpenDialog(props: {
     return () => {
       cancelled = true;
     };
+  }, [busy]);
+  useEffect(() => {
+    props.onBusy(busy);
+    return () => props.onBusy(false);
   }, [busy]);
   const outcome = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -27,17 +27,25 @@ export class DriveError extends Error {
   }
 }
 
-/** The version of a Drive file that a tree on this device already contains. */
-export interface DriveLink {
+/** One version of a file in Drive. */
+export interface DriveVersion {
   id: string;
   revision: string;
 }
-export interface DriveBackup extends DriveLink {
+export interface DriveBackup extends DriveVersion {
   name: string;
   at: number;
   size: number;
   people: number;
   encrypted: boolean;
+}
+/** The version that a tree on this device already contains. */
+export interface DriveLink extends DriveVersion {
+  /** That version has a password, or original KK documents: saving again must not drop them unnoticed. */
+  encrypted?: boolean;
+  originals?: boolean;
+  /** A version someone saved just before it, which the tree does not contain yet. */
+  missed?: DriveBackup;
 }
 
 // ---- Sign-in ----------------------------------------------------------------------------
@@ -136,7 +144,7 @@ export const listBackups = async (tree?: string): Promise<DriveBackup[]> =>
   (await search(tree ? has('tree', tree) : has('sambungdulur', 'backup'))).map(asBackup);
 
 /** Exactly this version, also when a newer one has been saved in the meantime. */
-export async function download({ id, revision }: DriveLink): Promise<Uint8Array> {
+export async function download({ id, revision }: DriveVersion): Promise<Uint8Array> {
   const res = await call(`${API}/files/${id}/revisions/${encodeURIComponent(revision)}?alt=media`);
   try {
     return new Uint8Array(await res.arrayBuffer());
@@ -183,17 +191,18 @@ async function upload(job: BackupJob, id?: string): Promise<DriveFile> {
 
 export type SaveOutcome =
   /** `overtaken`: a version someone saved between our check and our upload. Drive still has it. */
-  | { kind: 'saved'; link: DriveLink; overtaken?: DriveBackup }
-  /** Drive has a version this device has not seen. Nothing was written. */
-  | { kind: 'conflict'; file: DriveBackup }
+  | { kind: 'saved'; link: DriveVersion; overtaken?: DriveBackup }
+  /** Drive has a version this tree does not contain. Nothing was written. `base`: what the tree contains once that is settled. */
+  | { kind: 'conflict'; file: DriveBackup; base: DriveVersion }
   /** The tree's file is not in this account: deleted, or another account. Nothing was written. */
   | { kind: 'gone' };
 
 /** `link`: the version this tree already contains; without one, any existing backup of the tree is a conflict. */
-export async function saveBackup(job: BackupJob, link?: DriveLink): Promise<SaveOutcome> {
+export async function saveBackup(job: BackupJob, link?: Pick<DriveLink, 'id' | 'revision' | 'missed'>): Promise<SaveOutcome> {
+  if (link?.missed) return { kind: 'conflict', file: link.missed, base: { id: link.id, revision: link.revision } };
   if (!link) {
     const [file] = await listBackups(job.tree);
-    if (file) return { kind: 'conflict', file };
+    if (file) return { kind: 'conflict', file, base: file };
     const made = await upload(job);
     return { kind: 'saved', link: { id: made.id, revision: made.headRevisionId } };
   }
@@ -202,7 +211,7 @@ export async function saveBackup(job: BackupJob, link?: DriveLink): Promise<Save
     throw e;
   });
   if (!now || now.trashed) return { kind: 'gone' };
-  if (now.headRevisionId !== link.revision) return { kind: 'conflict', file: asBackup(now) };
+  if (now.headRevisionId !== link.revision) return { kind: 'conflict', file: asBackup(now), base: asBackup(now) };
   const made = await upload(job, link.id);
   const saved = { kind: 'saved' as const, link: { id: made.id, revision: made.headRevisionId } };
   // Drive cannot refuse an upload when the file changed since we looked, so look back afterwards.

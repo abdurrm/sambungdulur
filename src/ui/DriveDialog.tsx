@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { account, DriveError, listBackups, loadGoogle, signIn, signOut, type DriveBackup, type DriveLink, type SaveOutcome } from '../io/drive';
+import { account, DriveError, listBackups, loadGoogle, signIn, signOut, type DriveBackup, type DriveVersion, type SaveOutcome } from '../io/drive';
 import { getLang, t } from '../i18n';
 import { PRIVACY_URL } from '../links';
 import { Modal } from './dialogs';
@@ -10,19 +10,21 @@ type Task =
   | { kind: 'open'; onPick: (file: DriveBackup) => void }
   | {
       kind: 'save';
+      /** This backup has a password. */
+      encrypted: boolean;
       /** `over`: the Drive version that may be replaced; null: this account has no file for the tree; undefined: what the tree itself says. */
-      save: (over?: DriveLink | null) => Promise<SaveOutcome>;
+      save: (over?: DriveVersion | null) => Promise<SaveOutcome>;
       /** Review that version first. `base`: the version the tree contains once it is merged. */
-      onMerge: (file: DriveBackup, base: DriveLink, ask: AskPassword) => Promise<void>;
+      onMerge: (file: DriveBackup, base: DriveVersion, ask: AskPassword) => Promise<void>;
       onSaved: () => void;
     };
-type Step = { kind: 'files'; files: DriveBackup[] } | Exclude<SaveOutcome, { kind: 'saved' }> | { kind: 'overtaken'; file: DriveBackup; base: DriveLink };
+type Step = { kind: 'files'; files: DriveBackup[] } | Exclude<SaveOutcome, { kind: 'saved' }> | { kind: 'overtaken'; file: DriveBackup; base: DriveVersion };
 
 const size = (bytes: number) => (bytes < 1e6 ? `${Math.ceil(bytes / 1e3)} KB` : `${(bytes / 1e6).toLocaleString(getLang(), { maximumFractionDigits: 1 })} MB`);
 const when = (at: number) => new Date(at).toLocaleString(getLang(), { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Signs in, then lists the backups in Google Drive or saves this tree there. Nothing is contacted before it opens. */
-export default function DriveDialog(props: { task: Task; onClose: () => void }) {
+export default function DriveDialog(props: { task: Task; onClose: () => void; onBusy?: (busy: boolean) => void }) {
   const { task } = props;
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(account);
@@ -30,6 +32,11 @@ export default function DriveDialog(props: { task: Task; onClose: () => void }) 
   const [error, setError] = useState('');
   const [step, setStep] = useState<Step | null>(null);
   const { ask, prompt } = usePasswordPrompt();
+  const { onBusy } = props;
+  useEffect(() => {
+    onBusy?.(busy);
+    return () => onBusy?.(false);
+  }, [busy]);
 
   const work = async (fn: () => Promise<Step | null>) => {
     setBusy(true);
@@ -44,7 +51,7 @@ export default function DriveDialog(props: { task: Task; onClose: () => void }) 
       setBusy(false);
     }
   };
-  const save = async (over?: DriveLink | null): Promise<Step | null> => {
+  const save = async (over?: DriveVersion | null): Promise<Step | null> => {
     if (task.kind !== 'save') return null;
     const outcome = await task.save(over);
     if (outcome.kind !== 'saved') return outcome;
@@ -58,7 +65,7 @@ export default function DriveDialog(props: { task: Task; onClose: () => void }) 
     setUser(account());
     return start();
   });
-  const merge = (file: DriveBackup, base: DriveLink) => work(async () => {
+  const merge = (file: DriveBackup, base: DriveVersion) => work(async () => {
     if (task.kind === 'save') await task.onMerge(file, base, ask);
     return null;
   });
@@ -113,6 +120,7 @@ export default function DriveDialog(props: { task: Task; onClose: () => void }) 
             <p>{t('drConflict')}</p>
             <ul className="tree-list"><li>{about(step.file)}</li></ul>
             <p className="note">{t('drConflictHelp')}</p>
+            {step.file.encrypted && task.kind === 'save' && !task.encrypted && <p className="warn-text" data-testid="drive-unlocked">{t('drReplacePlain')}</p>}
           </div>
         )}
         {step?.kind === 'gone' && <p data-testid="drive-gone">{t('drGone')}</p>}
@@ -134,8 +142,8 @@ export default function DriveDialog(props: { task: Task; onClose: () => void }) 
         {user && error && !step && <button className="btn primary" disabled={busy} onClick={() => void work(start)} data-testid="drive-retry">{t('drRetry')}</button>}
         {step?.kind === 'conflict' && (
           <>
-            <button className="btn danger" onClick={() => void work(() => save(step.file))} data-testid="drive-replace">{t('drReplace')}</button>
-            <button className="btn primary" onClick={() => void merge(step.file, step.file)} data-testid="drive-merge">{t('drMerge')}</button>
+            <button className="btn danger" onClick={() => void work(() => save(step.base))} data-testid="drive-replace">{t('drReplace')}</button>
+            <button className="btn primary" onClick={() => void merge(step.file, step.base)} data-testid="drive-merge">{t('drMerge')}</button>
           </>
         )}
         {step?.kind === 'gone' && <button className="btn primary" onClick={() => void work(() => save(null))} data-testid="drive-new">{t('drNew')}</button>}

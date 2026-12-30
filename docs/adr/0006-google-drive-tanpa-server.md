@@ -15,7 +15,9 @@ Sinkronisasi otomatis ditolak. Tanpa server, izin masuk hanya berlaku sekitar sa
 ## Konsekuensi
 
 - Setiap pohon mengingat versi Drive yang isinya sudah tercakup. Versi lain di Drive selalu ditanyakan: gabungkan, ganti, atau batal. Ingatan itu hilang bila pohon diganti atau dipulihkan, karena isinya belum tentu mencakup versi tersebut.
-- Drive tidak bisa menolak unggahan bila berkasnya baru saja berubah. Aplikasi memeriksa riwayat versi setelah mengunggah dan menawarkan penggabungan bila ada versi yang tertutup.
+- Drive tidak bisa menolak unggahan bila berkasnya baru saja berubah. Aplikasi memeriksa riwayat versi setelah mengunggah dan menawarkan penggabungan bila ada versi yang tertutup. Versi itu dicatat bersama pohon dan ditanyakan lagi pada simpan berikutnya sampai digabungkan atau diganti.
+- Penanda versi tidak pernah disimpan lebih dulu daripada isi pohonnya. Bila pohon gagal disimpan di peramban, penanda juga tidak disimpan, sehingga aplikasi lebih baik bertanya sekali terlalu sering daripada menimpa.
+- Penanda "bersandi" dan "memuat dokumen KK asli" melekat pada pohon dan ikut terbawa saat menggabungkan, supaya simpan berikutnya tidak menghilangkannya tanpa peringatan.
 - Sandi mengenkripsi seluruh berkas dengan AES-256-GCM dan kunci dari PBKDF2-SHA-256 (600.000 putaran). Sandi yang lupa tidak bisa dipulihkan, dan v1.2 ke bawah tidak bisa membuka berkas bersandi. Berkas tanpa sandi tetap `.sambung` versi 3.
 - Nama berkas, jumlah orang, dan kode pohon tetap terbaca di Drive walaupun Cadangan memakai sandi, supaya daftar cadangan bisa ditampilkan.
 - Client ID Google tertulis di kode sumber. Nilai itu memang publik; Google membatasi pemakaiannya ke alamat aplikasi. Hasil salinan (fork) di alamat lain memerlukan client ID sendiri.

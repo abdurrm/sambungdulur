@@ -302,6 +302,45 @@ describe('merging two copies', () => {
     expect(mergeTrees(r.doc, theirs, { sameMedia: new Map([['Kk', 'Kk']]) }).doc.kkSources!.k.claims).toHaveLength(1);
   });
 
+  it('brings a family card document that is only named here', () => {
+    const card = (available: boolean): TreeDoc => ({
+      ...base(),
+      kkSources: { k: { id: 'k', fileName: 'kk.pdf', anchorId: 'I1', importedAt: '', mediaId: 'K1', claims: [{ personId: 'I1', page: 1, row: 1, rowKey: 'r', fields: { nik: '1' } }] } },
+      media: { K1: { id: 'K1', fileName: 'kk.pdf', mime: 'application/pdf', sourcePath: '', available, document: true } },
+    });
+    const r = mergeTrees(card(false), card(true), { sameMedia: new Map([['K1', 'K1']]) });
+    expect(r.media).toEqual([{ from: 'K1', to: 'K1' }]);
+    expect(r.doc.media.K1.available).toBe(true);
+    expect(r.doc.kkSources!.k.mediaId).toBe('K1');
+    // Never the other way round: a document that is here stays.
+    expect(mergeTrees(card(true), card(false), { sameMedia: new Map([['K1', 'K1']]) }).doc.media.K1.available).toBe(true);
+  });
+
+  it('takes the title, background and manual layout of the other tree only when asked', () => {
+    const picture = { kind: 'image' as const, mediaId: 'B1', width: 10, height: 10, average: '#fff', fit: 'cover' as const, fade: 0, blur: 0, fixed: true };
+    const grown = edit(base(), (d) => updatePerson(addSibling(d, 'I3').doc, 'I4', { givenName: 'Joko' }));
+    const theirs = {
+      ...grown, title: 'Judul baru', manual: { personDx: { I1: 40, I4: 15 }, familyDy: { F1: 20 } },
+      settings: { ...grown.settings, background: picture },
+      media: { B1: { id: 'B1', fileName: 'b.jpg', mime: 'image/jpeg', sourcePath: '', available: true, background: true } },
+    } as TreeDoc;
+    const other = edit(base(), (d) => addChild(d, 'I3', { kind: 'single' }).doc);
+    const mine: TreeDoc = { ...other, manual: { personDx: { I2: 7 }, familyDy: {} }, media: { B1: { ...theirs.media.B1, background: undefined, fileName: 'foto.jpg' } } };
+    const kept = mergeTrees(mine, theirs);
+    expect(kept).toMatchObject({ otherLook: true, media: [] });
+    expect(kept.doc).toMatchObject({ title: 'Keluarga', manual: mine.manual, settings: { background: mine.settings.background } });
+    const taken = mergeTrees(mine, theirs, { look: true });
+    const [joko] = named(taken.doc, 'Joko');
+    expect(joko).not.toBe('I4');
+    expect(taken.doc.title).toBe('Judul baru');
+    expect(taken.doc.manual).toEqual({ personDx: { I1: 40, [joko]: 15 }, familyDy: { F1: 20 } });
+    expect(taken.media).toEqual([{ from: 'B1', to: 'G1' }]);
+    expect(taken.doc.settings.background).toMatchObject({ kind: 'image', mediaId: 'G1' });
+    expect(taken.doc.media.G1).toMatchObject({ available: true, background: true });
+    expect(mergeTrees(taken.doc, theirs, { sameMedia: new Map([['B1', 'G1']]) }).otherLook).toBe(false);
+    expect(mergeTrees(base(), base()).otherLook).toBe(false);
+  });
+
   it('loses nothing after random edits on both sides', () => {
     for (let seed = 1; seed <= 150; seed++) {
       let state = seed;

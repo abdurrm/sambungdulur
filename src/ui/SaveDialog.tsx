@@ -19,6 +19,8 @@ export default function SaveDialog(props: {
   /** This session's password for the tree; the last backup had one (perhaps from an earlier session). */
   password: string;
   locked: boolean;
+  /** The last backup had the original KK documents. */
+  originals: boolean;
   onDownload: (options: SaveOptions) => void;
   onDrive: (options: SaveOptions) => void;
   onClose: () => void;
@@ -26,12 +28,12 @@ export default function SaveDialog(props: {
   const [protect, setProtect] = useState(props.locked);
   const [password, setPassword] = useState(props.password);
   const [again, setAgain] = useState(props.password);
-  const [originals, setOriginals] = useState(false);
+  const [originals, setOriginals] = useState(props.originals);
   const [problem, setProblem] = useState('');
   const submit = (go: (options: SaveOptions) => void) => {
     if (protect && password.length < MIN_PASSWORD) return setProblem(t('pwShort', { n: MIN_PASSWORD }));
     if (protect && password !== again) return setProblem(t('pwDifferent'));
-    go({ password: protect ? password : '', originals });
+    go({ password: protect ? password : '', originals: originals && props.hasOriginals });
   };
   const edit = (set: (v: string) => void) => (e: { target: { value: string } }) => {
     set(e.target.value);
@@ -46,6 +48,7 @@ export default function SaveDialog(props: {
           <label className="check"><input type="checkbox" checked={originals} onChange={(e) => setOriginals(e.target.checked)} data-testid="save-originals" />{t('kkSaveOriginals')}</label>
         </>
       )}
+      {props.hasOriginals && props.originals && !originals && <p className="warn-text" data-testid="save-originals-removed">{t('kkOriginalsRemoved')}</p>}
       <label className="check">
         <input type="checkbox" checked={protect} onChange={(e) => (setProtect(e.target.checked), setProblem(''))} data-testid="save-protect" />
         {t('pwProtect')}

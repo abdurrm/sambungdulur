@@ -311,7 +311,7 @@ Contoh: Anda dan kerabat mengubah salinan pohon yang sama. Buka pohon Anda, pili
 | 3 | **Isi yang berbeda**: isi di pohon Anda terpilih lebih dulu. Pilih isi yang lain bila lebih benar. |
 | 4 | **Gabungkan** menerapkan semuanya sekaligus. **Ctrl+Z** mengembalikan pohon seperti sebelum digabung. |
 
-Isi yang kosong di pohon Anda dilengkapi dari pohon lain. **Orang yang sudah Anda hapus tetapi masih ada di salinan lain muncul lagi sebagai orang baru**, jadi periksa bagian itu sebelum menggabungkan.
+Judul, latar, dan tata letak manual tetap milik Anda. Untuk salinan pohon yang sama, centang **Pakai judul, latar, dan tata letak manual** bila ingin memakai yang dari salinan itu. Isi yang kosong di pohon Anda dilengkapi dari pohon lain. **Orang yang sudah Anda hapus tetapi masih ada di salinan lain muncul lagi sebagai orang baru**, jadi periksa bagian itu sebelum menggabungkan.
 
 ### Orang yang tercatat dua kali
 
@@ -556,8 +556,10 @@ Saat pertama kali, tekan **Masuk ke Google** dan izinkan akses Google Drive. Apl
 **Bila perangkat lain sudah menyimpan versi baru,** aplikasi berhenti dan bertanya sebelum menimpanya:
 
 - **Gabungkan dulu** meninjau perbedaan keduanya, seperti [menggabungkan dua salinan](#menggabungkan-dua-salinan). Setelah itu simpan lagi.
-- **Ganti** menaruh pohon Anda sebagai versi terbaru. Google Drive biasanya menyimpan versi lama selama 30 hari.
-- **Batal** tidak mengubah apa pun.
+- **Ganti** menaruh pohon Anda sebagai versi terbaru. Bila versi di Drive memakai sandi dan simpanan Anda tidak, aplikasi memperingatkan dulu. Google Drive biasanya menyimpan versi lama selama 30 hari.
+- **Batal** tidak mengubah apa pun. Pertanyaan yang sama muncul lagi saat Anda menyimpan berikutnya.
+
+**Pilihan cadangan diingat.** Bila cadangan sebelumnya memakai sandi atau memuat dokumen KK asli, kotak itu sudah tercentang saat Anda menyimpan lagi. Aplikasi memperingatkan bila Anda menghapus centangnya.
 
 Tidak ada penyimpanan otomatis ke Drive: selalu tekan **Simpan** sebelum pindah perangkat.
 

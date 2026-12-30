@@ -1,6 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { t } from '../i18n';
+import { useBackToClose } from './backToClose';
 import { Modal } from './dialogs';
+import { useViewport } from './viewport';
 
 /** The user closed a question. Not an error: whoever asked just stops. */
 export class Cancelled extends Error {}
@@ -11,6 +13,8 @@ export type AskPassword = (file: string, wrong: boolean) => Promise<string>;
 export function usePasswordPrompt(): { ask: AskPassword; prompt: ReactNode } {
   const [asking, setAsking] = useState<{ file: string; wrong: boolean; answer: (password: string) => void; cancel: () => void } | null>(null);
   const [password, setPassword] = useState('');
+  const narrow = useViewport().layout === 'narrow';
+  useBackToClose(!!asking && narrow, () => asking?.cancel());
   const ask: AskPassword = (file, wrong) =>
     new Promise((resolve, reject) => {
       setPassword('');

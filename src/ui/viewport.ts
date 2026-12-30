@@ -50,17 +50,15 @@ function subscribe(onChange: () => void): () => void {
   lists.forEach((l) => l.addEventListener('change', handler));
   // Orientation changes on some browsers only fire resize before the media lists settle.
   window.addEventListener('resize', handler);
+  handler(); // it may have changed before anyone listened
   return () => {
     lists.forEach((l) => l.removeEventListener('change', handler));
     window.removeEventListener('resize', handler);
   };
 }
 
-/** Current viewport outside React (event handlers, initial state). */
-export function getViewport(): Viewport {
-  snapshot = read();
-  return snapshot;
-}
+/** Current viewport outside React (event handlers, initial state). Leaves the snapshot alone: a new object there re-renders the app. */
+export const getViewport = read;
 
 /** Re-renders when the width class or pointer kind changes (resize, rotation, docking a keyboard). */
 export function useViewport(): Viewport {
