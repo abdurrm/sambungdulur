@@ -82,7 +82,7 @@ tests/unit    Vitest        tests/e2e    Playwright        tests/fixtures  data 
 ## Dokumentasi dan video
 
 - Panduan ada di `docs/PANDUAN.md`. Screenshot dibuat otomatis oleh `npm run docs`, jadi ubah skripnya (`scripts/make-docs.mjs`) alih-alih menyunting gambar.
-- Video demo dibuat oleh `scripts/video/` (naskah di `scenes.json`, suara lewat `tts.ps1`, perekaman di `record.mjs`). Lihat `docs/video/README.md`.
+- Video demo dibuat oleh `scripts/video/` (naskah di `scenes.json`, jeda dan waktu narasi di `prepare-elevenlabs.mjs`, perekaman di `record.mjs`). Lihat `docs/video/README.md`.
 
 ## Melaporkan bug
 

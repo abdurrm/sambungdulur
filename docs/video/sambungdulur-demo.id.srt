@@ -1,128 +1,147 @@
 1
-00:00:01,589 --> 00:00:10,399
+00:00:02,222 --> 00:00:09,442
 Menyusun silsilah keluarga seharusnya tidak perlu akun, tidak perlu server, dan tidak perlu mengunggah data pribadi.
 
 2
-00:00:10,449 --> 00:00:17,121
+00:00:10,593 --> 00:00:16,072
 Itulah SambungDulur: pembuat pohon keluarga yang berjalan sepenuhnya di perangkat Anda.
 
 3
-00:00:18,224 --> 00:00:19,968
+00:00:17,222 --> 00:00:18,902
 Layarnya sederhana.
 
 4
-00:00:20,018 --> 00:00:25,350
-Di kiri ada panel untuk mengubah data orang yang dipilih.
+00:00:18,952 --> 00:00:23,685
+Klik sebuah kartu, dan panel untuk mengubah datanya terbuka di sampingnya.
 
 5
-00:00:25,400 --> 00:00:31,675
+00:00:23,735 --> 00:00:29,432
 Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan.
 
 6
-00:00:31,725 --> 00:00:40,834
-Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan ungu putus-putus untuk lainnya.
+00:00:29,482 --> 00:00:36,830
+Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan hijau putus-putus untuk lainnya.
 
 7
-00:00:41,946 --> 00:00:49,013
+00:00:39,082 --> 00:00:44,619
 Pilih seseorang, tekan Ubah data, isi nama dan tanggal lahir, lalu simpan.
 
 8
-00:00:49,063 --> 00:00:51,225
+00:00:45,421 --> 00:00:46,906
 Kartu langsung berubah.
 
 9
-00:00:51,275 --> 00:00:58,438
+00:00:47,197 --> 00:00:52,757
 Untuk menumbuhkan pohon, tambahkan orang tua, saudara, pasangan, atau anak.
 
 10
-00:00:58,488 --> 00:01:08,632
+00:00:53,559 --> 00:01:00,721
 Saat menambah anak, Anda memilih: bersama pasangan yang ada, dengan pasangan baru, atau orang tua tunggal.
 
 11
-00:01:09,737 --> 00:01:14,064
+00:01:05,780 --> 00:01:09,065
 Foto bisa dipotong dan dipasang dalam lingkaran.
 
 12
-00:01:14,114 --> 00:01:17,803
+00:01:09,124 --> 00:01:11,631
 Fotonya disimpan hanya di perangkat Anda.
 
 13
-00:01:18,915 --> 00:01:21,218
+00:01:14,690 --> 00:01:16,439
 Sudah punya berkas silsilah?
 
 14
-00:01:21,268 --> 00:01:26,511
+00:01:16,489 --> 00:01:20,993
 Buka file GEDCOM, atau cadangan MyHeritage Family Tree Builder.
 
 15
-00:01:26,561 --> 00:01:35,921
-Aplikasi membacanya di browser, tidak mengunggah apa pun, dan tag yang tidak ditampilkan tetap dipertahankan.
+00:01:21,052 --> 00:01:27,878
+Aplikasi membacanya di browser, tidak mengunggah apa pun, dan bagian yang tidak ditampilkan tetap dipertahankan.
 
 16
-00:01:35,971 --> 00:01:39,871
+00:01:28,540 --> 00:01:31,430
 Hanya bagian yang Anda ubah yang ditulis ulang.
 
 17
-00:01:40,982 --> 00:01:43,857
+00:01:32,093 --> 00:01:34,414
 Pohon besar tetap nyaman dilihat.
 
 18
-00:01:43,907 --> 00:01:51,390
+00:01:34,868 --> 00:01:39,836
 Atur berapa generasi leluhur dan keturunan yang ditampilkan di sekitar orang pilihan.
 
 19
-00:01:51,440 --> 00:01:53,252
+00:01:40,394 --> 00:01:41,891
 Butuh orang tertentu?
 
 20
-00:01:53,302 --> 00:02:01,317
+00:01:42,449 --> 00:01:49,763
 Tekan Ctrl+F, ketik sebagian nama, tahun, atau tempat, lalu lompat langsung ke kartunya.
 
 21
-00:02:02,430 --> 00:02:10,889
+00:01:50,321 --> 00:01:57,831
 Tampilan bisa disesuaikan: format tanggal, ukuran huruf, kolom kartu, bingkai, dan tema gelap.
 
 22
-00:02:10,939 --> 00:02:19,036
+00:01:58,064 --> 00:02:04,298
 Untuk penyesuaian halus, gunakan tata letak manual dan geser kartu atau garis sesuka Anda.
 
 23
-00:02:20,997 --> 00:02:28,956
+00:02:07,531 --> 00:02:13,277
 Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya.
 
 24
-00:02:29,006 --> 00:02:32,108
+00:02:13,510 --> 00:02:16,179
 Ekspor ke GEDCOM untuk program lain.
 
 25
-00:02:32,158 --> 00:02:38,839
+00:02:17,330 --> 00:02:23,552
 Ekspor gambar PNG dalam tiga tingkat rincian: ringkas, normal, atau rinci.
 
 26
-00:02:38,889 --> 00:02:45,996
+00:02:23,785 --> 00:02:29,496
 Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama.
 
 27
-00:02:47,109 --> 00:02:51,596
-Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris.
+00:02:31,787 --> 00:02:34,155
+Mau melanjutkan di perangkat lain?
 
 28
-00:02:51,646 --> 00:02:59,779
-Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet.
+00:02:34,330 --> 00:02:39,959
+Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya.
 
 29
-00:03:02,247 --> 00:03:03,518
-SambungDulur.
+00:02:40,135 --> 00:02:42,235
+Cadangan bisa dilindungi sandi.
 
 30
-00:03:03,568 --> 00:03:05,877
-Tanpa akun, tanpa unggah.
+00:02:42,410 --> 00:02:46,240
+Dan bila kerabat mengubah salinannya, gabungkan keduanya.
 
 31
-00:03:05,927 --> 00:03:10,595
-Panduan lengkap dan kode sumbernya ada di GitHub.
+00:02:46,416 --> 00:02:49,584
+Setiap perbedaan bisa Anda tinjau dulu.
 
 32
-00:03:10,645 --> 00:03:17,861
-Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.
+00:02:53,887 --> 00:02:57,973
+Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris.
 
+33
+00:02:58,148 --> 00:03:04,312
+Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet.
+
+34
+00:03:11,987 --> 00:03:13,086
+SambungDulur.
+
+35
+00:03:13,136 --> 00:03:15,411
+Tanpa akun, tanpa unggah.
+
+36
+00:03:15,586 --> 00:03:18,987
+Panduan lengkap dan kode sumbernya ada di GitHub.
+
+37
+00:03:19,162 --> 00:03:24,374
+Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.

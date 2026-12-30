@@ -1,6 +1,6 @@
 # Narasi Video: "SambungDulur dalam 3 Menit"
 
-> **Video sudah dibuat:** [`video/sambungdulur-demo.mp4`](video/sambungdulur-demo.mp4) (3 menit 20 detik, suara Microsoft Andika). Naskah yang dipakai pada video final ada di [`../scripts/video/scenes.json`](../scripts/video/scenes.json); dokumen ini adalah rancangan awal dan penjelasan adegannya. Cara membuat ulang: [video/README.md](video/README.md).
+> **Video sudah dibuat:** [`video/sambungdulur-demo.mp4`](video/sambungdulur-demo.mp4) (3 menit 26 detik, suara ElevenLabs Vivan). Audio sumber dan subtitle bertimestamp tersedia di folder [`video/`](video/). Naskah yang dipakai pada video final ada di [`../scripts/video/scenes.json`](../scripts/video/scenes.json); dokumen ini adalah rancangan adegan. Cara membuat ulang: [video/README.md](video/README.md).
 
 **Durasi:** sekitar 3 menit di layar. Narasi ±290 kata (≈2 menit bicara pada 145 kata/menit); sisanya jeda untuk memperlihatkan aksi di layar.
 **Bahasa:** Indonesia, nada hangat dan lugas
@@ -14,13 +14,14 @@
 | # | Waktu | Visual (apa yang tampil / dilakukan) | Narasi |
 |---|---|---|---|
 | 1 | 0:00 – 0:15 | Pohon awal tiga orang, `01-ikhtisar`. Sorot nama aplikasi dan penanda **luring**. | "Menyusun silsilah keluarga seharusnya tidak perlu akun, tidak perlu server, dan tidak perlu mengunggah data pribadi. Itulah SambungDulur: pembuat pohon keluarga yang berjalan sepenuhnya di perangkat Anda." |
-| 2 | 0:15 – 0:35 | Sorot satu per satu: panel kiri, tombol Buka/Simpan/Ekspor, kontrol generasi, kontrol kanvas (penanda 1–10 pada `01-ikhtisar`). | "Layarnya sederhana. Di kiri ada panel untuk mengubah data orang yang dipilih. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan ungu putus-putus untuk lainnya." |
+| 2 | 0:15 – 0:35 | Sorot satu per satu: panel di samping kartu, tombol Buka/Simpan/Ekspor, kontrol generasi, kontrol kanvas (penanda 1–10 pada `01-ikhtisar`). | "Layarnya sederhana. Klik sebuah kartu, dan panel untuk mengubah datanya terbuka di sampingnya. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan hijau putus-putus untuk lainnya." |
 | 3 | 0:35 – 1:00 | `02-ubah-data` → `04-hasil-ubah`: klik **Ubah data**, isi nama, tanggal lahir, jenis kelamin, **Simpan**. Lanjut `05-tambah-kerabat` → `06-dialog-anak` → `07-anak-ditambah`: **Tambah pasangan**, **Tambah anak**. | "Pilih seseorang, tekan Ubah data, isi nama dan tanggal lahir, lalu simpan. Kartu langsung berubah. Untuk menumbuhkan pohon, tambahkan orang tua, saudara, pasangan, atau anak. Saat menambah anak, Anda memilih: bersama pasangan yang ada, dengan pasangan baru, atau orang tua tunggal." |
 | 4 | 1:00 – 1:10 | `08-potong-foto` → `09-foto-terpasang`: unggah, geser, **Pakai foto**; foto masuk ke cincin. | "Foto bisa dipotong dan dipasang dalam lingkaran. Fotonya disimpan hanya di perangkat Anda." |
 | 5 | 1:10 – 1:35 | `11-dialog-buka` → `12-laporan-impor` → `13-pohon-lengkap`: **Buka**, pilih `keluarga-contoh.ged`, laporan impor, pohon 14 orang tampil. | "Sudah punya berkas silsilah? Buka file GEDCOM, atau cadangan MyHeritage Family Tree Builder. Aplikasi membacanya di browser, tidak mengunggah apa pun, dan tag yang tidak ditampilkan tetap dipertahankan. Hanya bagian yang Anda ubah yang ditulis ulang." |
 | 6 | 1:35 – 2:00 | `14-kontrol-generasi`: atur ▲1 ▼1, penghitung **7/14**. Lalu `15-pencarian` → `16-hasil-cari`: ketik "naura", Enter. | "Pohon besar tetap nyaman dilihat. Atur berapa generasi leluhur dan keturunan yang ditampilkan di sekitar orang pilihan. Butuh orang tertentu? Tekan Ctrl+F, ketik sebagian nama, tahun, atau tempat, lalu lompat langsung ke kartunya." |
 | 7 | 2:00 – 2:15 | `17-pengaturan-pohon` → `18-tema-gelap` → `20-mode-manual`: ganti format tanggal, tema gelap, seret pegangan ↔. | "Tampilan bisa disesuaikan: format tanggal, ukuran huruf, kolom kartu, bingkai, dan tema gelap. Untuk penyesuaian halus, gunakan tata letak manual dan geser kartu atau garis sesuka Anda." |
 | 8 | 2:15 – 2:45 | `22-simpan-selesai`, `21-dialog-ekspor`, lalu tampilkan `ekspor-compact`, `ekspor-normal`, `ekspor-detailed` berurutan (transisi geser), terakhir cuplikan `contoh-dokumen-silsilah.txt`. | "Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya. Ekspor ke GEDCOM untuk program lain. Ekspor gambar PNG dalam tiga tingkat rincian: ringkas, normal, atau rinci. Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama." |
+| 8b | – | **Simpan → Simpan ke Google Drive** (hanya diperlihatkan, tidak masuk akun), centang **Lindungi dengan sandi**, lalu **Buka → Gabungkan file** dan tinjau perbedaannya. | "Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu." |
 | 9 | 2:45 – 3:05 | `23-bahasa-jawa`, `24-mobile-pohon`, `25-mobile-editor`. Tunjukkan tombol **Pasang** dan tulisan **luring**. | "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet." |
 | 10 | 3:05 – 3:15 | Kembali ke `13-pohon-lengkap`, teks penutup + alamat. | "SambungDulur. Sambung dulur, tanpa akun, tanpa unggah. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga." |
 
@@ -32,7 +33,7 @@
 
 Menyusun silsilah keluarga seharusnya tidak perlu akun, tidak perlu server, dan tidak perlu mengunggah data pribadi. Itulah SambungDulur: pembuat pohon keluarga yang berjalan sepenuhnya di perangkat Anda.
 
-Layarnya sederhana. Di kiri ada panel untuk mengubah data orang yang dipilih. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan ungu putus-putus untuk lainnya.
+Layarnya sederhana. Klik sebuah kartu, dan panel untuk mengubah datanya terbuka di sampingnya. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan hijau putus-putus untuk lainnya.
 
 Pilih seseorang, tekan Ubah data, isi nama dan tanggal lahir, lalu simpan. Kartu langsung berubah. Untuk menumbuhkan pohon, tambahkan orang tua, saudara, pasangan, atau anak. Saat menambah anak, Anda memilih: bersama pasangan yang ada, dengan pasangan baru, atau orang tua tunggal.
 
@@ -45,6 +46,8 @@ Pohon besar tetap nyaman dilihat. Atur berapa generasi leluhur dan keturunan yan
 Tampilan bisa disesuaikan: format tanggal, ukuran huruf, kolom kartu, bingkai, dan tema gelap. Untuk penyesuaian halus, gunakan tata letak manual dan geser kartu atau garis sesuka Anda.
 
 Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya. Ekspor ke GEDCOM untuk program lain. Ekspor gambar PNG dalam tiga tingkat rincian: ringkas, normal, atau rinci. Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama.
+
+Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu.
 
 Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet.
 
