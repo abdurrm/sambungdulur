@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import fs from 'node:fs';
+import { strToU8, zipSync } from 'fflate';
 
 // The operating system hands files to an installed app through `launchQueue`. A test cannot open the app
 // from a file manager, so it plays the operating system's part.
@@ -19,7 +20,7 @@ async function start(page: Page) {
       value: { setConsumer(next: typeof consumer) { consumer = next; waiting.splice(0).forEach((x) => next!(x)); } },
     });
     window.openOutside = (files, targetURL = location.href) => {
-      const launch = { targetURL, files: files.map((f) => ({ getFile: async () => { if (f.broken) throw new DOMException('gone', 'NotFoundError'); return new File([f.text], f.name); } })) };
+      const launch = { targetURL, files: files.map((f) => ({ getFile: async () => { if (f.broken) throw new DOMException('gone', 'NotFoundError'); return new File([f.text], f.name, { lastModified: 1 }); } })) };
       if (consumer) consumer(launch);
       else waiting.push(launch);
     };
@@ -51,7 +52,7 @@ test('a file opened from outside does not interrupt other work', async ({ page }
   await page.getByTestId('btn-save').click();
   await expect(page.getByTestId('save-dialog')).toBeVisible();
   await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
-  await expect(page.getByText('Berkas dibuka setelah jendela ini ditutup.').first()).toBeVisible();
+  await expect(page.getByText('Berkas dibuka setelah Anda selesai di sini.').first()).toBeVisible();
   await expect(page.getByTestId('save-dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('open-report')).toBeVisible();
@@ -92,4 +93,79 @@ test('the invitation link that started the app is asked about once', async ({ pa
   // The same link once more is a new request.
   await launch();
   await expect(message).toBeVisible();
+});
+
+// Chrome on computers hands the last launch over again when the page is reloaded.
+test('a reload does not open the same file again', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
+  await page.addInitScript((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await page.reload();
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('open-dialog')).toHaveCount(0);
+  // Opened by hand once more, it is a new request.
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByTestId('known-dialog')).toBeVisible();
+});
+
+test('a second file waits for the question about the first one', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByTestId('known-dialog')).toBeVisible();
+  await page.evaluate(() => window.openOutside([{ name: 'bukan.ged', text: 'bukan silsilah' }]));
+  await expect(page.getByText('Berkas dibuka setelah Anda selesai di sini.').first()).toBeVisible();
+  await expect(page.getByTestId('known-dialog')).toBeVisible();
+  await page.getByTestId('known-cancel').click();
+  await page.getByTestId('open-close').click();
+  await expect(page.getByTestId('open-error')).toContainText('bukan.ged');
+});
+
+test('a file waits for an invitation, and for cards that are being moved', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  const invitation = `/#bersama=${'a'.repeat(33)}.${'b'.repeat(22)}`;
+  await page.evaluate((link) => window.openOutside([], location.origin + link), invitation);
+  await expect(page.getByTestId('helper-dialog')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByText('Berkas dibuka setelah Anda selesai di sini.').first()).toBeVisible();
+  await expect(page.getByTestId('helper-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
+
+  await page.evaluate(() => localStorage.setItem('sambungdulur.manualInfoSeen', '1'));
+  await page.getByTestId('btn-manual').click();
+  await page.evaluate(() => window.openOutside([{ name: 'bukan.ged', text: 'bukan silsilah' }]));
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId('open-dialog')).toHaveCount(0);
+  await page.getByTestId('btn-manual').click();
+  await expect(page.getByTestId('open-error')).toContainText('bukan.ged');
+});
+
+test('a link to another page of the site can still be opened', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.evaluate(() => window.openOutside([], location.origin + '/privasi.html'));
+  await expect(page.getByTestId('toast')).toContainText('halaman lain');
+  await page.getByTestId('toast').getByRole('button', { name: 'Buka' }).click();
+  await expect(page).toHaveURL(/privasi\.html$/);
+});
+
+test('one unreadable file does not keep the others from opening; an archive without people is refused', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'hilang.ged', text: '', broken: true }, { name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByText('Berkas tidak bisa dibaca.').first()).toBeVisible();
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  const buffer = Buffer.from(zipSync({ 'kosong.ged': strToU8('0 HEAD\n0 TRLR\n') }));
+  await page.getByTestId('open-file-input').setInputFiles({ name: 'kosong.zip', mimeType: 'application/zip', buffer });
+  await expect(page.getByTestId('open-error')).toContainText('kosong.zip');
+  await expect(page.getByTestId('tree-row')).toHaveCount(1);
 });

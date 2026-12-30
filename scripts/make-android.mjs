@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const BUBBLEWRAP = '1.28.1';
+const [BUBBLEWRAP, BEFORE] = ['1.28.1', '2026-12-30'];
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'build/android');
 const tools = path.join(out, 'tools');
@@ -31,7 +31,8 @@ for (const file of [keystore, password]) if (!fs.existsSync(file)) fail(`Missing
 // Not a dependency of the app: 270 packages that only this script needs.
 fs.mkdirSync(tools, { recursive: true });
 fs.writeFileSync(path.join(tools, 'package.json'), '{ "private": true }\n');
-run(process.execPath, [env('npm_execpath'), 'install', '--ignore-scripts', '--no-audit', '--no-fund', `@bubblewrap/core@${BUBBLEWRAP}`], tools);
+// Fixed in time, dependencies included: this runs on the computer that has the signing key.
+run(process.execPath, [env('npm_execpath'), 'install', '--ignore-scripts', `--before=${BEFORE}`, '--no-audit', '--no-fund', `@bubblewrap/core@${BUBBLEWRAP}`], tools);
 const { TwaGenerator, TwaManifest, ConsoleLog } = createRequire(path.join(tools, 'package.json'))('@bubblewrap/core');
 
 const twa = await TwaManifest.fromFile(path.join(root, 'android/twa-manifest.json'));
@@ -40,6 +41,12 @@ if (problem) fail(problem);
 fs.rmSync(project, { recursive: true, force: true });
 fs.mkdirSync(project, { recursive: true });
 await new TwaGenerator().createTwaProject(project, twa, new ConsoleLog('bubblewrap'));
+// Only links to the app itself, which includes invitations; the site's other pages stay in the browser.
+const xml = path.join(project, 'app/src/main/AndroidManifest.xml');
+const before = fs.readFileSync(xml, 'utf8');
+const after = before.replace(/(android:scheme="https"\s+android:host="@string\/hostName")/, '$1 android:path="/"');
+if (after === before) fail('The link filter was not found in AndroidManifest.xml.');
+fs.writeFileSync(xml, after);
 fs.writeFileSync(path.join(project, 'local.properties'), `sdk.dir=${sdk.replaceAll('\\', '/')}\n`);
 
 run(jdk('java'), ['-classpath', 'gradle/wrapper/gradle-wrapper.jar', 'org.gradle.wrapper.GradleWrapperMain', '--no-daemon', 'assembleRelease', 'bundleRelease'], project);

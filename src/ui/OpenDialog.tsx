@@ -78,6 +78,8 @@ export function OpenDialog(props: {
   getPrevious: () => Promise<PreviousTree | undefined>;
   onRestore: () => Promise<OpenReport>;
   onBusy: (busy: boolean) => void;
+  /** A question, a second window or a link that was typed in: nothing else may take this window's place. */
+  onAsks: (asks: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [report, setReport] = useState<OpenReport | null>(null);
@@ -107,6 +109,11 @@ export function OpenDialog(props: {
     props.onBusy(busy);
     return () => props.onBusy(false);
   }, [busy]);
+  const asks = !!known || !!deleting || drive || !!link.trim();
+  useEffect(() => {
+    props.onAsks(asks);
+    return () => props.onAsks(false);
+  }, [asks]);
   const outcome = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (report || error) outcome.current?.scrollIntoView({ block: 'nearest' });

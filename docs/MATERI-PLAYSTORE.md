@@ -30,7 +30,7 @@ Rancangan untuk disalin ke Play Console. Gambar ada di [`android/store/`](../and
 > CADANGAN DAN BERBAGI
 > • Simpan cadangan sebagai file, atau ke Google Drive milik Anda sendiri. Sandi bisa ditambahkan.
 > • Undang kerabat untuk melengkapi silsilah. Isian mereka Anda tinjau dulu sebelum masuk ke pohon Anda.
-> • Gabungkan dua silsilah tanpa membuat orang ganda.
+> • Gabungkan dua silsilah dan periksa orang yang kemungkinan sama.
 >
 > BUKA DAN EKSPOR
 > • Buka file GEDCOM dan cadangan MyHeritage Family Tree Builder.
@@ -58,7 +58,8 @@ Semua jenis di bawah: **dikumpulkan, pilihan (tidak wajib), tujuan "App function
 | Nama | Nama orang di silsilah; nama akun Google di salinan bersama |
 | Alamat email | Alamat kerabat yang diundang dikirim ke Google; email akun dibaca untuk ditampilkan |
 | Political or religious beliefs | Kolom agama |
-| Other info | Tanggal lahir, jenis kelamin, NIK |
+| User IDs | NIK, karena nomor itu menunjuk ke satu orang |
+| Other info | Tanggal lahir, jenis kelamin |
 | Foto | Foto orang di silsilah |
 | Files and docs | Dokumen KK asli, bila pengguna memilih menyertakannya |
 | Other user-generated content | Biografi dan catatan |
