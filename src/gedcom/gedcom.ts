@@ -221,8 +221,12 @@ function fillFromSource(doc: TreeDoc): TreeDoc {
   const sameFamily = (f: Family, rec: GedNode) => members(rec).some((x) => f.partners.includes(x) || f.children.includes(x));
   const samePerson = (id: string, was: Extracted, rec: GedNode) => {
     const p = doc.persons[id];
-    return (['givenName', 'surnameAtBirth', 'surnameNow', 'birthDate', 'birthPlace', 'deathDate'] as const).some((k) => was[k] && was[k] === p[k]) ||
-      rec.children.some((c) => ['FAMC', 'FAMS'].includes(c.tag) && [...(doc.families[ptr(c.value) ?? '']?.partners ?? []), ...(doc.families[ptr(c.value) ?? '']?.children ?? [])].includes(id));
+    const known = (['givenName', 'surnameAtBirth', 'surnameNow', 'birthDate', 'birthPlace', 'deathDate'] as const).filter((k) => was[k]);
+    const links = rec.children.filter((c) => ['FAMC', 'FAMS'].includes(c.tag));
+    // A record that says nothing else cannot be told apart: keep its data.
+    if (!known.length && !links.length) return true;
+    return known.some((k) => was[k] === p[k]) ||
+      links.some((c) => [...(doc.families[ptr(c.value) ?? '']?.partners ?? []), ...(doc.families[ptr(c.value) ?? '']?.children ?? [])].includes(id));
   };
   const persons = { ...doc.persons };
   for (const id of doc.order) {

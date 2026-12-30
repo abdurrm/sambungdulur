@@ -550,6 +550,12 @@ export default function App() {
     if (!formDirty()) next();
     else setDialog({ kind: 'unsaved', next });
   };
+  /** Opening, merging or changing trees replaces the data under the form, so this asks on every screen size. */
+  const openTrees = () => {
+    const next = () => setDialog({ kind: 'open' });
+    if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next });
+    else next();
+  };
   /** Runs one person action; shared by the editor panel and the card menus. */
   const doAction = (action: PersonActionId, id: string, opts: { focus?: boolean } = {}) => {
     if (!(action === 'edit' && id === selectedId) && formDirty()) {
@@ -980,7 +986,8 @@ export default function App() {
       case 'export':
         if (overlay) return true;
         setPopover(null);
-        whenClean(() => setDialog({ kind: cmd }));
+        if (cmd === 'open') openTrees();
+        else setDialog({ kind: cmd });
         return true;
       case 'settings':
         if (overlay) return true;
@@ -1162,7 +1169,7 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={() => whenClean(() => setDialog({ kind: 'open' }))} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+          <button className="tool-btn keep-label" onClick={openTrees} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
             <Icon id="open" /> <span className="label">{t('open')}</span>
           </button>
           <button

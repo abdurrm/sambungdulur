@@ -142,6 +142,12 @@ describe('a tree from v1.1', () => {
     expect(doc.persons.I1.deathPlace).toBeUndefined();
     expect(doc.families.F1.marriageDate).toBeUndefined();
   });
+  it('keeps a place of death that is all a record has', () => {
+    const d = importGedcom(ged('0 @I1@ INDI\n1 DEAT\n2 PLAC Kediri\n')).doc;
+    delete d.uid;
+    delete d.persons.I1.deathPlace;
+    expect(upgradeTree(d).persons.I1.deathPlace).toBe('Kediri');
+  });
   it('still opens when the source cannot be read', () => {
     expect(upgradeTree({ ...old(), gedcomSource: 5 as unknown as string }).persons.I1.uid).toBeTruthy();
   });

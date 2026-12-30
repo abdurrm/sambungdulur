@@ -212,17 +212,24 @@ test('"different people" is remembered, and a repeated NIK is reported when a GE
   await expect(page.getByTestId('duplicates-none')).toBeVisible();
 });
 
-test('an unsaved edit is settled before the tree can change underneath it', async ({ page }) => {
-  await start(page);
-  await pick(page, 'Budi');
-  await page.getByTestId('edit-person').click();
-  await page.getByTestId('f-given').fill('Budiman');
-  await page.getByTestId('btn-open').click();
-  await expect(page.getByTestId('open-dialog')).toHaveCount(0);
-  await page.getByTestId('unsaved-save').click();
-  await expect(page.getByTestId('open-dialog')).toBeVisible();
-  await expect(card(page, 'Budiman')).toHaveCount(1);
-});
+for (const [where, width] of [['on a desktop', 1400], ['on a tablet', 1000], ['on a phone @mobile', 390]] as const) {
+  test(`an unsaved edit is settled before the tree can change underneath it, ${where}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 });
+    await start(page);
+    await pick(page, 'Budi');
+    for (const [answer, name] of [['discard', 'Budi Contoh'], ['save', 'Budiman']] as const) {
+      await page.getByTestId('edit-person').click();
+      await page.getByTestId('f-given').fill('Budiman');
+      await page.getByTestId('btn-open').click();
+      await expect(page.getByTestId('open-dialog')).toHaveCount(0);
+      await page.getByTestId(`unsaved-${answer}`).click();
+      await expect(page.getByTestId('open-dialog')).toBeVisible();
+      await expect(card(page, name)).toHaveCount(1);
+      await page.getByTestId('open-close').click();
+      await expect(page.getByTestId('edit-form')).toHaveCount(0);
+    }
+  });
+}
 
 test('place of death, marriage date and divorce are edited, shown and exported', async ({ page }) => {
   await start(page);
