@@ -109,7 +109,8 @@ export function OpenDialog(props: {
     props.onBusy(busy);
     return () => props.onBusy(false);
   }, [busy]);
-  const asks = !!known || !!deleting || drive || !!link.trim();
+  const [unread, setUnread] = useState(!!props.file);
+  const asks = unread || !!known || !!deleting || drive || !!link.trim();
   useEffect(() => {
     props.onAsks(asks);
     return () => props.onAsks(false);
@@ -140,7 +141,7 @@ export function OpenDialog(props: {
   useEffect(() => {
     if (!props.file || openedOutside.current) return;
     openedOutside.current = true;
-    void openFile(props.file);
+    void openFile(props.file).then(() => setUnread(false));
   }, []);
   const openDrive = (file: DriveBackup) => {
     setDrive(false);

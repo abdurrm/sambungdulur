@@ -169,3 +169,49 @@ test('one unreadable file does not keep the others from opening; an archive with
   await expect(page.getByTestId('open-error')).toContainText('kosong.zip');
   await expect(page.getByTestId('tree-row')).toHaveCount(1);
 });
+
+test('two files opened in the same moment are both read', async ({ page }) => {
+  await start(page);
+  await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  await page.evaluate((text) => {
+    window.openOutside([{ name: 'keluarga.ged', text }]);
+    window.openOutside([{ name: 'bukan.ged', text: 'bukan silsilah' }]);
+  }, ged);
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
+  await expect(page.getByTestId('open-error')).toContainText('bukan.ged');
+  await page.getByTestId('open-close').click();
+  // Nothing is left waiting, and the next file opens at once.
+  await expect(page.getByTestId('open-dialog')).toHaveCount(0);
+  await page.evaluate(() => window.openOutside([{ name: 'lain.ged', text: 'bukan silsilah' }]));
+  await expect(page.getByTestId('open-error')).toContainText('lain.ged');
+});
+
+test('a file waits for an invitation that waits for unsaved data', async ({ page }) => {
+  await start(page);
+  await page.locator('g.person').first().locator('.card-bg').click({ force: true });
+  await page.getByTestId('edit-person').click();
+  await page.getByTestId('f-given').fill('Berubah');
+  await page.evaluate((link) => window.openOutside([], location.origin + link), `/#bersama=${'a'.repeat(33)}.${'b'.repeat(22)}`);
+  await expect(page.getByTestId('unsaved-dialog')).toBeVisible();
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await expect(page.getByText('Berkas dibuka setelah Anda selesai di sini.').first()).toBeVisible();
+  await page.getByTestId('unsaved-save').click();
+  await expect(page.getByTestId('helper-dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('open-report')).toBeVisible();
+});
+
+test('a file whose question about unsaved data is cancelled does not hold up the next one', async ({ page }) => {
+  await start(page);
+  await page.locator('g.person').first().locator('.card-bg').click({ force: true });
+  await page.getByTestId('edit-person').click();
+  await page.getByTestId('f-given').fill('Berubah');
+  await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
+  await page.getByTestId('unsaved-dialog').waitFor();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('unsaved-dialog')).toHaveCount(0);
+  await page.evaluate(() => window.openOutside([{ name: 'bukan.ged', text: 'bukan silsilah' }]));
+  await page.getByTestId('unsaved-save').click();
+  await expect(page.getByTestId('open-error')).toContainText('bukan.ged');
+});

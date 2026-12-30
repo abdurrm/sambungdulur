@@ -475,16 +475,19 @@ export default function App() {
   dialogRef.current = dialog;
   /** The Open window has a question or a second window on top. */
   const dialogAsks = useRef(false);
+  /** An invitation is on its way to its window. */
+  const invitationRuns = useRef(false);
   const manualRef = useRef(manualMode);
   manualRef.current = manualMode;
   /** Something from outside may open now. Not over other work: a send that is running, a card being read, a question. */
   const roomFor = (...kinds: string[]) =>
-    readyRef.current && !manualRef.current && !dialogBusy.current && !dialogAsks.current && ['none', 'message', 'open', ...kinds].includes(dialogRef.current?.kind ?? 'none');
+    readyRef.current && !manualRef.current && !dialogBusy.current && !dialogAsks.current && !invitationRuns.current && ['none', 'message', 'open', ...kinds].includes(dialogRef.current?.kind ?? 'none');
   const filesLater = useRef<File[]>([]);
   const launchKey = useRef('');
   const openOutsideRef = useRef<(file: File) => void>(() => undefined);
   const openNextFile = () => {
     const next = filesLater.current.shift()!;
+    dialogAsks.current = true; // until the Open window has read it
     if (!filesLater.current.length) sessionStorage.setItem(LAUNCH_KEY, launchKey.current);
     openOutsideRef.current(next);
   };
@@ -492,7 +495,8 @@ export default function App() {
   // What had to wait, one at a time.
   useEffect(() => {
     // A tab that another one has taken over does not open it: that would store this tab's older tree.
-    if (dialog || manualMode || !readyRef.current) return;
+    if (dialog || manualMode || !readyRef.current || invitationRuns.current) return;
+    dialogAsks.current = false;
     const next = invitationLater.current;
     if (next) {
       invitationLater.current = null;
@@ -1054,7 +1058,13 @@ export default function App() {
       if (known?.share?.role === 'owner') setDialog({ kind: 'message', title: t('shTitle'), text: t('shOwnLink') });
       else setDialog(known ? null : { kind: 'join', invitation });
     };
-    const go = () => void next().catch((e) => notify(e instanceof Error ? e.message : String(e), { kind: 'error' })).finally(() => setHandled((n) => n + 1));
+    const go = () => {
+      invitationRuns.current = true;
+      void next().catch((e) => notify(e instanceof Error ? e.message : String(e), { kind: 'error' })).finally(() => {
+        invitationRuns.current = false;
+        setHandled((n) => n + 1);
+      });
+    };
     if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next: go });
     else go();
   };
