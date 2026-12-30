@@ -230,9 +230,13 @@ test('exports leave NIK out unless chosen; the backup keeps it and says so', asy
   const full = await exported('sambung', true);
   expect(full.name).toBe('alpha.sambung');
   expect(full.text).toContain(NIK);
-  const [backup] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+  // The notice goes away by itself, so watch for it while the download runs.
+  const [backup] = await Promise.all([
+    page.waitForEvent('download'),
+    expect(page.getByTestId('toast').filter({ hasText: 'contains NIK' })).toBeVisible(),
+    page.getByTestId('btn-save').click(),
+  ]);
   expect(strFromU8(unzipSync(fs.readFileSync((await backup.path())!))['tree.json'])).toContain(NIK);
-  await expect(page.getByTestId('toast').filter({ hasText: 'contains NIK' })).toBeVisible();
 });
 
 test('the reminder and the restore option fit a phone @mobile', async ({ page }) => {

@@ -836,12 +836,13 @@ test('card buttons stay easy to tap from 50 % to 200 % zoom @mobile', async ({ p
   // Down to about 50 %.
   for (let i = 0; i < 10 && (await zoomPct()) > 52; i++) await page.getByTestId('btn-zoom-out').tap();
   expect(await zoomPct()).toBeLessThanOrEqual(52);
-  const atHalf = await hitSizes();
-  expect(atHalf.length).toBeGreaterThan(0);
-  for (const w of atHalf) expect(w).toBeGreaterThanOrEqual(43.5);
+  // Zooming is animated: the size counts once it has settled. (No buttons at all gives Infinity.)
+  const smallest = async () => Math.min(...(await hitSizes()));
+  expect((await hitSizes()).length).toBeGreaterThan(0);
+  await expect.poll(smallest).toBeGreaterThanOrEqual(43.5);
   // Up to 200 %.
   for (let i = 0; i < 20 && (await zoomPct()) < 200; i++) await page.getByTestId('btn-zoom-in').tap();
-  for (const w of await hitSizes()) expect(w).toBeGreaterThanOrEqual(43.5);
+  await expect.poll(smallest).toBeGreaterThanOrEqual(43.5);
 });
 
 test('generation control is one tap away on phones @mobile', async ({ page }) => {
@@ -1954,12 +1955,14 @@ test('phones: zoom buttons and view info sit right above the sheet bar, with no 
   })).toBe('48px');
   const sheet = page.getByTestId('sidebar');
   await expect(sheet).toHaveAttribute('data-snap', 'bar');
-  const top = (await stableBox(page.getByTestId('sheet-drag'))).y;
+  // The sheet slides into place, so the gap counts once it has settled.
   for (const id of ['view-info', 'btn-zoom-out']) {
-    const b = (await page.getByTestId(id).boundingBox())!;
-    const gap = top - (b.y + b.height);
-    expect(gap, id).toBeGreaterThanOrEqual(4);
-    expect(gap, id).toBeLessThanOrEqual(20);
+    await expect(async () => {
+      const b = (await page.getByTestId(id).boundingBox())!;
+      const gap = (await stableBox(page.getByTestId('sheet-drag'))).y - (b.y + b.height);
+      expect(gap, id).toBeGreaterThanOrEqual(4);
+      expect(gap, id).toBeLessThanOrEqual(20);
+    }).toPass({ timeout: 15_000 });
   }
   // The safe-area inset is not added on top of the sheet bar.
   expect(await page.locator('.view-info').evaluate((e) => getComputedStyle(e).bottom)).toBe('68px');
