@@ -654,6 +654,8 @@ const jv: Record<Key, string> = {
   shStopped: 'Anggone mbagi wis mandheg.',
   shGone: 'Salinan bareng ora ana ing akun Google iki: wis dibusak, utawa ana ing akun liya.',
   shForgetMsg: 'Yen sampeyan mlebu nganggo akun liya, batalna banjur pilih “Enggo akun liya”. Miwiti maneh ateges nglalekake salinan bareng iki: sampeyan ora bisa mriksa utawa mandhegake saka kene maneh, lan NIK sing wis dikirim sedulur ora bisa diwaca maneh.',
+  openOutsideLater: 'Berkas dibukak sawise jendhela iki ditutup.',
+  openOutsideFailed: 'Berkas ora bisa diwaca. Bukak maneh, utawa nganggo Bukak ing aplikasi.',
   shLater: 'Undhangan dibukak sawise jendhela iki ditutup.',
   shForget: 'Wiwiti maneh',
   shReviewTitle: 'Priksa isiane sedulur',

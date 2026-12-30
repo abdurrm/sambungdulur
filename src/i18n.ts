@@ -675,6 +675,8 @@ const en = {
   shStopped: 'Sharing has stopped.',
   shGone: 'The shared copy is not in this Google account: it was deleted, or it belongs to another account.',
   shForgetMsg: 'If you are signed in with another account, cancel and choose “Use another account”. Starting again forgets this shared copy: you can no longer review or stop it from here, and NIK that relatives already sent can no longer be read.',
+  openOutsideLater: 'The file opens when this window is closed.',
+  openOutsideFailed: 'The file could not be read. Open it again, or use Open in the app.',
   shLater: 'The invitation opens when this window is closed.',
   shForget: 'Start again',
   shReviewTitle: 'Review what relatives filled in',

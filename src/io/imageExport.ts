@@ -123,6 +123,9 @@ export async function rasterize(svg: string, width: number, height: number, scal
   }
 }
 
+/** For .sambung and .ged files: with a type Android knows, it would add that type's ending (`x.sambung.zip`, `x.ged.txt`). */
+export const PLAIN_FILE = 'application/octet-stream';
+
 export function downloadBlob(blob: Blob, fileName: string) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);

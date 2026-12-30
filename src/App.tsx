@@ -16,7 +16,7 @@ import { importFtbZip } from './ftb/importFtb';
 import type { DriveBackup, DriveLink, DriveVersion, SaveOutcome } from './io/drive';
 import { decrypt, encrypt, isEncrypted, WrongPassword } from './io/encrypted';
 import { buildSambung, isSambung, parseSambung, readExtra } from './io/sambungFile';
-import { downloadBlob, safeFileName } from './io/imageExport';
+import { downloadBlob, PLAIN_FILE, safeFileName } from './io/imageExport';
 import * as store from './storage/idb';
 import { onWriterFlush, startWriterLock, subscribeWriter, takeOverWriter, writerRole } from './storage/writerLock';
 import { BACKUP_REMINDER_MS, backupDue } from './model/backup';
@@ -132,7 +132,7 @@ type Dialog =
   | { kind: 'manualInfo' }
   | { kind: 'crop'; file: Blob; personId: string }
   | { kind: 'export' }
-  | { kind: 'open' }
+  | { kind: 'open'; file?: File; nr?: number }
   | { kind: 'share' }
   | { kind: 'join'; invitation: Invitation }
   | { kind: 'duplicates' }
@@ -467,6 +467,7 @@ export default function App() {
 
   // ---- Invitation links ----------------------------------------------------------------
   const openInvitationRef = useRef<(invitation: Invitation) => void>(() => undefined);
+  const openLinkRef = useRef<(link: string) => void>(() => undefined);
   const invitationLater = useRef<Invitation | null>(null);
   const dialogRef = useRef(dialog);
   dialogRef.current = dialog;
@@ -479,10 +480,8 @@ export default function App() {
   }, [dialog]);
   useEffect(() => {
     if (!canWrite) return;
-    const check = () => {
-      if (!location.hash.startsWith('#bersama=')) return;
-      const found = readInvitation(location.hash);
-      history.replaceState(history.state, '', location.pathname + location.search);
+    const open = (link: string) => {
+      const found = readInvitation(link);
       // Not over other work: a send that is running, a card being read, a photo being cropped.
       if (found && (dialogBusy.current || !['none', 'message', 'open', 'join'].includes(dialogRef.current?.kind ?? 'none'))) {
         invitationLater.current = found;
@@ -490,9 +489,48 @@ export default function App() {
       } else if (found) openInvitationRef.current(found);
       else setDialog({ kind: 'message', title: t('shJoinTitle'), text: t('shBadLink') });
     };
+    openLinkRef.current = open;
+    const check = () => {
+      const { hash } = location;
+      if (!hash.startsWith('#bersama=')) return;
+      history.replaceState(history.state, '', location.pathname + location.search);
+      open(hash);
+    };
     check();
     window.addEventListener('hashchange', check);
     return () => window.removeEventListener('hashchange', check);
+  }, [canWrite]);
+  // ---- Files and links opened from outside the installed app ---------------------------
+  // The manifest asks for "focus-existing": the running app gets them here instead of being loaded again,
+  // which would warn about leaving the page.
+  const openOutsideRef = useRef<(file: File) => void>(() => undefined);
+  const filesLater = useRef<File[]>([]);
+  const launched = useRef(false);
+  useEffect(() => {
+    if (dialog || !readyRef.current) return;
+    const next = filesLater.current.shift();
+    if (next) openOutsideRef.current(next);
+  }, [dialog, canWrite]);
+  useEffect(() => {
+    if (!canWrite || !window.launchQueue) return;
+    window.launchQueue.setConsumer(async ({ files, targetURL }) => {
+      // The first launch can be the one that loaded this page; its address has been read already.
+      const again = launched.current || targetURL !== performance.getEntriesByType('navigation')[0]?.name;
+      launched.current = true;
+      if (!files?.length) {
+        const hash = targetURL ? new URL(targetURL).hash : '';
+        if (again && hash.startsWith('#bersama=')) openLinkRef.current(hash);
+        return;
+      }
+      try {
+        filesLater.current.push(...(await Promise.all(files.map((f) => f.getFile()))));
+      } catch {
+        return notify(t('openOutsideFailed'), { kind: 'error' });
+      }
+      // Not over other work, like invitations.
+      if (!readyRef.current || dialogBusy.current || !['none', 'message', 'open', 'join'].includes(dialogRef.current?.kind ?? 'none')) return notify(t('openOutsideLater'));
+      openOutsideRef.current(filesLater.current.shift()!);
+    });
   }, [canWrite]);
   /** The owner's link. Has the fingerprint of the key, so it takes a moment to make. */
   const ownFile = share?.role === 'owner' ? share.file : '';
@@ -645,11 +683,12 @@ export default function App() {
     else setDialog({ kind: 'unsaved', next });
   };
   /** Opening, merging or changing trees replaces the data under the form, so this asks on every screen size. */
-  const openTrees = () => {
-    const next = () => setDialog({ kind: 'open' });
+  const openTrees = (file?: File) => {
+    const next = () => setDialog({ kind: 'open', file, nr: Date.now() });
     if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next });
     else next();
   };
+  openOutsideRef.current = openTrees;
   /** Runs one person action; shared by the editor panel and the card menus. */
   const doAction = (action: PersonActionId, id: string, opts: { focus?: boolean } = {}) => {
     if (!(action === 'edit' && id === selectedId) && formDirty()) {
@@ -777,7 +816,7 @@ export default function App() {
     protect(options.password);
     try {
       const bytes = await packBackup(options);
-      downloadBlob(new Blob([bytes as BlobPart], { type: options.password ? 'application/octet-stream' : 'application/zip' }), backupName);
+      downloadBlob(new Blob([bytes as BlobPart], { type: PLAIN_FILE }), backupName);
       backedUp(doc, shown, options);
       const saved = t('toastSaved', { file: backupName, n: doc.order.length });
       notify(hasIdentityNumbers(doc) && !options.password ? `${saved}. ${t('backupHasNik')}` : saved);
@@ -1149,6 +1188,7 @@ export default function App() {
       const charset = /\n1 CHAR (\S+)/.exec(text)?.[1] ?? 'unspecified';
       if (/ANSEL/i.test(charset)) throw new Error(t('errAnsel'));
       const { doc: d, stats } = importGedcom(text, title);
+      if (!stats.individuals) throw new Error(t('errUnsupported', { file: file.name }));
       const missing = Object.keys(d.media).length;
       return incoming(d, new Map(), false, {
         title: t('rImported', { file: file.name }),
@@ -1471,7 +1511,7 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={openTrees} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+          <button className="tool-btn keep-label" onClick={() => openTrees()} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
             <Icon id="open" /> <span className="label">{t('open')}</span>
           </button>
           <button
@@ -1918,6 +1958,8 @@ export default function App() {
       )}
       {dialog?.kind === 'open' && (
         <OpenDialog
+          key={dialog.nr}
+          file={dialog.file}
           missingMedia={missingMedia}
           onClose={() => setDialog(null)}
           current={doc.uid!}

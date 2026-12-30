@@ -58,6 +58,8 @@ function Choice(props: { icon: IconId; tone?: 'accent' | 'male' | 'sogan'; title
 export function OpenDialog(props: {
   /** Tree on screen. */
   current: string;
+  /** A file to open right away: it was opened from outside the app. */
+  file?: File;
   getTrees: () => Promise<TreeInfo[]>;
   onReadFile: (file: File, ask: AskPassword) => Promise<IncomingTree>;
   /** Show it as a tree of its own; one with the same id is replaced and kept as the recovery copy. */
@@ -127,6 +129,12 @@ export function OpenDialog(props: {
     setKnown({ tree, here });
   };
   const openFile = (file: File) => wrap(async () => offer(await props.onReadFile(file, ask)));
+  const openedOutside = useRef(false);
+  useEffect(() => {
+    if (!props.file || openedOutside.current) return;
+    openedOutside.current = true;
+    void openFile(props.file);
+  }, []);
   const openDrive = (file: DriveBackup) => {
     setDrive(false);
     void wrap(async () => offer({ ...(await props.onReadFile(new File([(await download(file)) as BlobPart], file.name), ask)), drive: { id: file.id, revision: file.revision } }));

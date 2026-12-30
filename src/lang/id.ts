@@ -654,6 +654,8 @@ const id: Record<Key, string> = {
   shStopped: 'Berbagi sudah dihentikan.',
   shGone: 'Salinan bersama tidak ada di akun Google ini: sudah dihapus, atau berada di akun lain.',
   shForgetMsg: 'Bila Anda masuk dengan akun lain, batalkan lalu pilih “Pakai akun lain”. Memulai lagi berarti melupakan salinan bersama ini: Anda tidak bisa lagi meninjau atau menghentikannya dari sini, dan NIK yang sudah dikirim kerabat tidak bisa dibaca lagi.',
+  openOutsideLater: 'Berkas dibuka setelah jendela ini ditutup.',
+  openOutsideFailed: 'Berkas tidak bisa dibaca. Buka sekali lagi, atau pakai Buka di aplikasi.',
   shLater: 'Undangan dibuka setelah jendela ini ditutup.',
   shForget: 'Mulai lagi',
   shReviewTitle: 'Tinjau isian kerabat',
