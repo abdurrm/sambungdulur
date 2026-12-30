@@ -2,7 +2,7 @@
 
 > **Video sudah dibuat:** [`video/sambungdulur-demo.mp4`](video/sambungdulur-demo.mp4) (4 menit 4 detik, suara ElevenLabs Vivan). Audio sumber dan subtitle bertimestamp tersedia di folder [`video/`](video/). Naskah yang dipakai pada video final ada di [`../scripts/video/scenes.json`](../scripts/video/scenes.json); dokumen ini adalah rancangan adegan. Cara membuat ulang: [video/README.md](video/README.md).
 
-**Durasi:** sekitar 4 menit di layar. Narasi ±290 kata (≈2 menit bicara pada 145 kata/menit); sisanya jeda untuk memperlihatkan aksi di layar.
+**Durasi:** sekitar 4 menit di layar. Narasi ±390 kata (≈3,5 menit bicara); sisanya jeda untuk memperlihatkan aksi di layar.
 **Bahasa:** Indonesia, nada hangat dan lugas
 **Bahan visual:** screenshot pada `docs/img/` (nomor di kolom *Visual*), atau rekaman layar dengan langkah yang sama di data contoh `docs/demo/keluarga-contoh.ged`
 **Aturan:** gunakan hanya data fiktif keluarga Santoso. Jangan merekam berkas keluarga asli.
@@ -26,7 +26,7 @@
 | 9 | 2:45 – 3:05 | Ganti bahasa di pengaturan, lalu bingkai ponsel: sorot tombol bagikan, buka menu **Generasi**, kurangi leluhur, ketuk kartu. | "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Di ponsel, tombol bagikan ada di bilah atas, dan jumlah generasi diatur lewat satu menu yang jelas. Aplikasi bisa dipasang, sehingga tetap berjalan tanpa internet." |
 | 10 | 3:05 – 3:15 | Kembali ke `13-pohon-lengkap`, teks penutup + alamat. | "SambungDulur. Mulai tanpa akun, dan data tetap di tangan Anda. Panduan lengkap dan kode sumbernya ada di GitHub. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga." |
 
-> Narasi ±290 kata. Waktu pada kolom pertama sudah memperhitungkan jeda demo (1–3 detik antar aksi). Bila durasi harus lebih pendek, pangkas adegan 7 menjadi satu kalimat.
+> Narasi ±390 kata. Waktu pada kolom pertama sudah memperhitungkan jeda demo (1–3 detik antar aksi). Bila durasi harus lebih pendek, pangkas adegan 7 menjadi satu kalimat.
 
 ---
 
