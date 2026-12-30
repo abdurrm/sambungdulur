@@ -7,7 +7,7 @@ Diperbarui 30 Desember 2026. Rilis terakhir: v1.1.0. Kotak kosong berarti belum 
 | Versi | Isi | Status |
 |---|---|---|
 | v1.0.1 | Pasangan lama, impor KK, ekspor cabang | Rilis |
-| **v1.1** | Data aman | Rilis; pindah alamat belum |
+| **v1.1** | Data aman | Rilis |
 | v1.2 | Fondasi gabung | Belum |
 | v1.3 | Google Drive | Belum |
 | v1.4 | Lengkapi bersama | Belum |
@@ -28,7 +28,7 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan 
 - [x] Cadangan memuat NIK dengan peringatan; salinan berbagi dan GEDCOM tanpa NIK kecuali dipilih.
 - [x] Masukan dikirim lewat Google Form, tanpa akun GitHub.
 - [x] Tes browser berjalan sebelum deploy.
-- [ ] Aplikasi pindah ke `sambungdulur.abdurrm.my.id` ([ADR 0003](adr/0003-alamat-permanen-domain-sendiri.md)).
+- [x] Aplikasi pindah ke `sambungdulur.abdurrm.my.id` ([ADR 0003](adr/0003-alamat-permanen-domain-sendiri.md)).
 
 **Selesai bila** kegagalan di tengah pembukaan berkas tidak mengubah pohon lama, dan tidak ada ekspor untuk orang lain yang memuat NIK tanpa dipilih.
 
