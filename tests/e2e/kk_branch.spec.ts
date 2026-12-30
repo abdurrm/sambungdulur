@@ -3,17 +3,18 @@ import fs from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
 import { kkPdf, kkTree } from '../fixtures/kkFixture';
 import AxeBuilder from '@axe-core/playwright';
+import { openTool } from './tools';
 
 async function start(page: Page) {
   await page.addInitScript(() => { localStorage.setItem('sambungdulur.lang','en'); localStorage.setItem('sambungdulur.onboarded','1'); });
   await page.goto('/'); await expect(page.getByTestId('tree-canvas')).toBeVisible();
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles({name:'fictitious.ged',mimeType:'text/plain',buffer:Buffer.from(kkTree)});
   await expect(page.getByTestId('open-report')).toBeVisible(); await page.getByTestId('open-close').click();
   await page.locator('g.person').filter({hasText:'Root Demo'}).first().click();
 }
 async function openKk(page: Page) {
-  await page.getByTestId('btn-open').click(); await page.getByTestId('open-import-kk').click();
+  await openTool(page, 'btn-open'); await page.getByTestId('open-import-kk').click();
   await expect(page.getByTestId('kk-dialog')).toBeVisible();
 }
 
@@ -22,14 +23,14 @@ test('existing relatives can marry without duplicate identities; descendant expo
   await page.getByTestId('add-partner').click(); await page.getByTestId('partner-existing').check();
   await page.getByTestId('partner-person').selectOption('I4'); await page.getByTestId('add-partner-submit').click();
   await expect(page.locator('g.person')).toHaveCount(4);
-  await page.getByTestId('btn-export').click(); await page.getByTestId('export-kind-txt').click();
+  await openTool(page, 'btn-export'); await page.getByTestId('export-kind-txt').click();
   await page.getByTestId('export-scope-branch').click(); await page.getByTestId('export-branch-root').selectOption('I1');
   await expect(page.getByTestId('export-branch-count')).toContainText('1 people');
   const [download] = await Promise.all([page.waitForEvent('download'),page.getByTestId('export-run').click()]);
   const text = fs.readFileSync((await download.path())!,'utf8');
   expect(text).toContain('Root Demo'); expect(text).not.toContain('Father Demo'); expect(text).not.toContain('Mother Demo'); expect(text).not.toContain('Sibling Demo');
   for (const kind of ['ged','svg','png','jpeg']) {
-    await page.getByTestId('btn-export').click(); await page.getByTestId(`export-kind-${kind}`).click();
+    await openTool(page, 'btn-export'); await page.getByTestId(`export-kind-${kind}`).click();
     await page.getByTestId('export-scope-branch').click(); await page.getByTestId('export-branch-root').selectOption('I1');
     const [file] = await Promise.all([page.waitForEvent('download'),page.getByTestId('export-run').click()]);
     const bytes = fs.readFileSync((await file.path())!);
@@ -37,7 +38,7 @@ test('existing relatives can marry without duplicate identities; descendant expo
     else if (kind === 'png') expect([...bytes.subarray(0,4)]).toEqual([137,80,78,71]);
     else expect([...bytes.subarray(0,2)]).toEqual([255,216]);
   }
-  await page.getByTestId('btn-export').click(); await page.getByTestId('export-kind-sambung').click(); await page.getByTestId('export-scope-branch').click();
+  await openTool(page, 'btn-export'); await page.getByTestId('export-kind-sambung').click(); await page.getByTestId('export-scope-branch').click();
   await page.getByTestId('export-branch-root').selectOption('I1'); await page.getByTestId('export-branch-partners').check();
   const [copy] = await Promise.all([page.waitForEvent('download'),page.getByTestId('export-run').click()]);
   const archive = unzipSync(fs.readFileSync((await copy.path())!));
@@ -145,7 +146,7 @@ test('KK review and branch export fit touch screens and have no serious accessib
   const violations = (await new AxeBuilder({page}).include('[data-testid="kk-dialog"]').analyze()).violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(violations).toEqual([]);
   await page.getByTestId('kk-dialog').getByRole('button',{name:'Close',exact:true}).first().click();
-  await page.getByTestId('btn-export').click(); await page.getByTestId('export-scope-branch').click();
+  await openTool(page, 'btn-export'); await page.getByTestId('export-scope-branch').click();
   await expect(page.getByTestId('export-branch-count')).toContainText('Root Demo');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth+1)).toBe(true);
 });

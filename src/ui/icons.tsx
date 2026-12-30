@@ -26,7 +26,7 @@ import { SlidersHorizontal } from '@phosphor-icons/react/dist/csr/SlidersHorizon
 import { Trash } from '@phosphor-icons/react/dist/csr/Trash';
 import { UserPlus } from '@phosphor-icons/react/dist/csr/UserPlus';
 import { Users } from '@phosphor-icons/react/dist/csr/Users';
-import { UsersThree } from '@phosphor-icons/react/dist/csr/UsersThree';
+import { ShareNetwork } from '@phosphor-icons/react/dist/csr/ShareNetwork';
 import { X } from '@phosphor-icons/react/dist/csr/X';
 import type { PersonActionId } from '../model/personActions';
 import type { Command } from './shortcuts';
@@ -74,7 +74,7 @@ const ICONS = {
   themeLight: deferred('Sun'),
   help: Question,
   feedback: ChatCircleDots,
-  share: UsersThree,
+  share: ShareNetwork,
   install: deferred('MonitorArrowUp'),
   more: DotsThree,
   shortcuts: deferred('Keyboard'),

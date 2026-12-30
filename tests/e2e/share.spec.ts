@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import fs from 'node:fs';
 import { FakeDrive, type Account } from './fakeDrive';
+import { openTool } from './tools';
 
 const OWNER: Account = { email: 'pemilik@example.com', name: 'Ibu Contoh' };
 const ANI: Account = { email: 'ani@example.com', name: 'Ani Contoh' };
@@ -24,7 +25,7 @@ async function open(browser: Browser, drive: FakeDrive, who: Account, url = '/',
     localStorage.setItem('sambungdulur.onboarded', '1');
   });
   await page.goto(url);
-  await expect(page.getByTestId('btn-open')).toBeVisible();
+  await expect(page.getByTestId('btn-save')).toBeVisible();
   return page;
 }
 async function select(page: Page, name: string) {
@@ -49,7 +50,7 @@ async function profession(page: Page, name: string) {
 }
 async function ownerStarts(browser: Browser, drive: FakeDrive, invited: Account[], choose?: (page: Page) => Promise<void>) {
   const page = await open(browser, drive, OWNER);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles({ name: 'keluarga.ged', mimeType: 'text/plain', buffer: Buffer.from(FAMILY) });
   await expect(page.getByTestId('open-report')).toBeVisible();
   await page.getByTestId('open-close').click();
@@ -270,7 +271,7 @@ test('invitation links: only this file, the right key, and your own or a known o
   await ani.getByTestId('helper-close').click();
   // Somebody put another key in the file (or changed the link): nothing opens.
   const other = link.replace(/\.(.)/, (_, c) => `.${c === 'A' ? 'B' : 'A'}`);
-  await ani.getByTestId('btn-open').click();
+  await openTool(ani, 'btn-open');
   await ani.getByTestId('open-link').fill('https://contoh.example/');
   await ani.getByTestId('open-link-go').click();
   await expect(ani.getByTestId('open-error')).toBeVisible();
@@ -300,7 +301,7 @@ test('a backup goes on with sharing on another device; a relative can keep the t
   const { page: owner, link } = await ownerStarts(browser, drive, [ANI]);
   const backup = await download(owner, () => owner.getByTestId('btn-save').click());
   const laptop = await open(browser, drive, OWNER);
-  await laptop.getByTestId('btn-open').click();
+  await openTool(laptop, 'btn-open');
   await laptop.getByTestId('open-file-input').setInputFiles({ name: 'cadangan.sambung', mimeType: 'application/zip', buffer: backup });
   await laptop.getByTestId('open-close').click();
   await laptop.getByTestId('btn-share').click();
@@ -308,7 +309,7 @@ test('a backup goes on with sharing on another device; a relative can keep the t
   await expect(laptop.getByTestId('share-people')).toContainText(ANI.name);
   await expect(laptop.getByTestId('share-link')).toHaveValue(new RegExp(link.slice(2)));
   // A copy for others does not have the key.
-  await owner.getByTestId('btn-export').click();
+  await openTool(owner, 'btn-export');
   await expect(owner.getByTestId('export-dialog')).toBeVisible();
 
   const ani = await join(browser, drive, ANI, link);
@@ -318,7 +319,7 @@ test('a backup goes on with sharing on another device; a relative can keep the t
   expect(inside(own)).toContain('"helper"');
   // Opened elsewhere, it still says that this was not sent.
   const tablet = await open(browser, drive, ANI);
-  await tablet.getByTestId('btn-open').click();
+  await openTool(tablet, 'btn-open');
   await tablet.getByTestId('open-file-input').setInputFiles({ name: 'isian.sambung', mimeType: 'application/zip', buffer: own });
   await tablet.getByTestId('open-close').click();
   await expect(tablet.getByTestId('status-chip')).toContainText('not sent');
@@ -327,14 +328,14 @@ test('a backup goes on with sharing on another device; a relative can keep the t
   await ani.getByTestId('helper-own-tree').click();
   await expect(ani.getByTestId('share-banner')).toHaveCount(0);
   await expect(ani.getByTestId('btn-share')).toBeVisible();
-  await ani.getByTestId('btn-open').click();
+  await openTool(ani, 'btn-open');
   await expect(ani.getByTestId('tree-row')).toHaveCount(2);
 });
 
 test('the way to the shared copy is not lost: an older file, another account, the bin', async ({ browser }) => {
   const drive = new FakeDrive([OWNER, ANI, BAYU]);
   const owner = await open(browser, drive, OWNER);
-  await owner.getByTestId('btn-open').click();
+  await openTool(owner, 'btn-open');
   await owner.getByTestId('open-file-input').setInputFiles({ name: 'keluarga.ged', mimeType: 'text/plain', buffer: Buffer.from(FAMILY) });
   await owner.getByTestId('open-close').click();
   await owner.getByTestId('btn-save').click();
@@ -351,7 +352,7 @@ test('the way to the shared copy is not lost: an older file, another account, th
   await owner.getByTestId('share-close').click();
 
   // The backup from before sharing takes the place of the tree.
-  await owner.getByTestId('btn-open').click();
+  await openTool(owner, 'btn-open');
   await owner.getByTestId('open-file-input').setInputFiles({ name: 'lama.sambung', mimeType: 'application/zip', buffer: old });
   await owner.getByTestId('known-replace').click();
   await owner.getByTestId('open-close').click();
@@ -382,7 +383,7 @@ test('an invitation link does not interrupt other work, and signing in does not 
   const drive = new FakeDrive([OWNER, ANI, BAYU]);
   const { link } = await ownerStarts(browser, drive, [ANI]);
   const ani = await open(browser, drive, ANI);
-  await ani.getByTestId('btn-export').click();
+  await openTool(ani, 'btn-export');
   await ani.evaluate((l) => (location.hash = l.slice(2)), link);
   await expect(ani.getByTestId('export-dialog')).toBeVisible();
   await expect(ani.getByTestId('toast')).toContainText('when you are done here');
@@ -504,7 +505,7 @@ test('the owner is told when an answer would share somebody from outside the bra
 
 test('a stored tree that cannot be drawn does not lock the other trees away', async ({ browser }) => {
   const page = await open(browser, new FakeDrive(), OWNER);
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles({ name: 'keluarga.ged', mimeType: 'text/plain', buffer: Buffer.from(FAMILY) });
   await page.getByTestId('open-close').click();
   await expect(card(page, 'Dewi')).toBeVisible();
@@ -531,8 +532,8 @@ test('a stored tree that cannot be drawn does not lock the other trees away', as
   const [saved] = await Promise.all([page.waitForEvent('download'), page.getByTestId('crash-save').click()]);
   expect(inside(fs.readFileSync(await saved.path()))).toContain('Dewi');
   await page.getByTestId('crash-new').click();
-  await expect(page.getByTestId('btn-open')).toBeVisible();
-  await page.getByTestId('btn-open').click();
+  await expect(page.getByTestId('btn-save')).toBeVisible();
+  await openTool(page, 'btn-open');
   await expect(page.getByTestId('open-dialog')).toContainText('keluarga');
 });
 

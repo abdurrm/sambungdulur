@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openTool } from './tools';
 
 test('KK import keeps its icon and separates title from description @mobile', async ({ page }) => {
   await page.addInitScript(() => {
@@ -6,7 +7,7 @@ test('KK import keeps its icon and separates title from description @mobile', as
     localStorage.setItem('sambungdulur.onboarded', '1');
   });
   await page.goto('/');
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   const choice = page.getByTestId('open-import-kk');
   for (const width of [320, 390, 435]) {
     await page.setViewportSize({ width, height: 844 });

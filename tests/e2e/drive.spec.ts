@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import fs from 'node:fs';
 import { FakeDrive } from './fakeDrive';
+import { openTool } from './tools';
 
 const NIK = '0000000000000001';
 const person = (id: string, name: string, extra = '') => `0 @${id}@ INDI\n1 NAME ${name} /Contoh/\n1 SEX M\n${extra}`;
@@ -17,7 +18,7 @@ async function launch(page: Page, drive?: FakeDrive) {
     localStorage.setItem('sambungdulur.onboarded', '1');
   });
   await page.goto('/');
-  await expect(page.getByTestId('btn-open')).toBeVisible();
+  await expect(page.getByTestId('btn-save')).toBeVisible();
 }
 async function start(page: Page, drive?: FakeDrive, text = FAMILY) {
   await launch(page, drive);
@@ -26,7 +27,7 @@ async function start(page: Page, drive?: FakeDrive, text = FAMILY) {
   await page.getByTestId('open-close').click();
 }
 async function openFile(page: Page, name: string, content: string | Buffer) {
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-file-input').setInputFiles(file(name, content));
 }
 /** Reloads and waits until the tree stops moving: while it does, React can miss a click on a checkbox. */
@@ -118,7 +119,7 @@ test('two devices: a newer Drive version is noticed, merged and saved without lo
 
   const other = await browser.newPage();
   await launch(other, drive);
-  await other.getByTestId('btn-open').click();
+  await openTool(other, 'btn-open');
   await other.getByTestId('open-drive').click();
   await other.getByTestId('drive-signin').click();
   await expect(other.getByTestId('drive-account')).toContainText('contoh@example.com');
@@ -286,7 +287,7 @@ test('failures say what to do and leave the tree marked as not backed up', async
   await expect(page.getByTestId('status-chip')).not.toHaveClass(/dirty/);
 
   // Signing out: the next visit asks for the account again.
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-drive').click();
   await expect(page.getByTestId('drive-file')).toHaveCount(1);
   await page.getByTestId('drive-signout').click();
@@ -306,7 +307,7 @@ test('the privacy and about pages explain Google Drive and work offline', async 
   await expect(page.getByRole('link', { name: 'Kebijakan privasi' })).toHaveAttribute('href', 'privasi.html');
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
   await page.goto('/');
-  await expect(page.getByTestId('btn-open')).toBeVisible();
+  await expect(page.getByTestId('btn-save')).toBeVisible();
 });
 
 test('a password protects the file; wrong and forgotten passwords are handled', async ({ page }) => {
@@ -370,7 +371,7 @@ test('an encrypted backup in Drive hides its content and opens on another device
 
   const other = await browser.newPage();
   await launch(other, drive);
-  await other.getByTestId('btn-open').click();
+  await openTool(other, 'btn-open');
   await other.getByTestId('open-drive').click();
   await other.getByTestId('drive-signin').click();
   await expect(other.getByTestId('drive-file')).toContainText('with password');
@@ -495,7 +496,7 @@ test('merging another Drive version does not settle the one that was overtaken',
   await page.getByTestId('drive-close').click();
   // The newest version in Drive is this device's own; the overtaken one is only in the history.
   drive.addVersion(backup, altered(backup.versions[2].bytes, renamed('Dewa', 'Dewa Selatan')));
-  await page.getByTestId('btn-open').click();
+  await openTool(page, 'btn-open');
   await page.getByTestId('open-drive').click();
   await page.getByTestId('drive-pick').click();
   await page.getByTestId('known-merge').click();
@@ -660,7 +661,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByTestId('drive-conflict')).toBeVisible();
     await check('drive-dialog');
     await page.getByTestId('drive-close').click();
-    await page.getByTestId('btn-open').click();
+    await openTool(page, 'btn-open');
     await page.getByTestId('open-drive').click();
     await expect(page.getByTestId('drive-files')).toBeVisible();
     await check('drive-dialog');

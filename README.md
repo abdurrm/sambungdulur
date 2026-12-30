@@ -15,7 +15,7 @@
 
 ## Gambaran umum
 
-**Versi 1.5.0** menyiapkan aplikasi Android dan membuka file silsilah langsung dari pengelola file. Lihat [catatan rilis](docs/RELEASE-v1.5.0.md) serta [roadmap](docs/ROADMAP.md).
+**Versi 1.5.1** merapikan tampilan di ponsel: judul pohon terbaca, tombol bagikan langsung terlihat, dan menu generasi lebih jelas. Lihat [catatan rilis](docs/RELEASE-v1.5.1.md) serta [roadmap](docs/ROADMAP.md).
 
 | | |
 |---|---|

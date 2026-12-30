@@ -1,6 +1,6 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.5.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.5.1. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
