@@ -19,7 +19,8 @@ Tambahan fase 1 (implementasi lokal, bukan bukti perilaku situs pembanding):
 | Pembaruan kerabat | Pilih identitas, kolom, dan relasi; konflik mempertahankan nilai lama secara bawaan; impor dapat diurungkan | Unit + browser untuk pembaruan saudara, sumber, cadangan, dan undo |
 | Ekspor Bani/cabang keturunan | Proyeksi tertutup lintas format, pasangan opsional, NIK/KK asli opsional, sumber GEDCOM penuh dibuang dari salinan cabang | Unit untuk relasi/identitas/media; browser untuk teks dan `.sambung` |
 | Google/Drive, kolaborasi, discovery | Roadmap fase 2–4 | Belum diimplementasikan |
-| Feedback pengguna | Form pratinjau, draf issue baru, salin komentar issue lama; konfirmasi publik, tanpa lampiran otomatis | Unit untuk URL/isi/nomor issue; browser desktop/ponsel dan clipboard |
+| Masukan pengguna | Form di aplikasi membuka Google Form yang sudah terisi; tanpa akun dan tanpa lampiran otomatis | Unit untuk alamat, teks panjang, dan pilihan; browser desktop/ponsel dan papan klip |
+| Data aman | Konfirmasi saat membuka, satu salinan pohon sebelumnya, penggantian atomik, satu tab penulis, pengingat cadangan, ekspor tanpa NIK | Unit (`share_backup`) + browser (`data_safety`), termasuk kegagalan di tengah pembukaan dan dua tab |
 
 | ID | Fitur | Observed | Implemented | Tested | Bukti / catatan |
 |---|---|---|---|---|---|

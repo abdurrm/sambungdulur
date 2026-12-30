@@ -46,6 +46,9 @@ export default function TooltipLayer() {
       if (el && el.matches(':focus-visible')) show(el);
     };
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && current && hide();
+    // This layer loads after the first view: the mouse may already rest on a tool.
+    const resting = [...document.querySelectorAll<HTMLElement>('[data-tip]:hover')].pop();
+    if (resting) show(resting);
     document.addEventListener('pointerover', onOver);
     document.addEventListener('pointerdown', hide, true);
     document.addEventListener('focusin', onFocus);

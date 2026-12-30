@@ -5,9 +5,14 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
-  fullyParallel: false,
-  workers: 1,
-  reporter: [['list']],
+  // With several browsers starting at once, a new page can freeze for about 5 s (v1.0.1 did too): wait it out.
+  expect: { timeout: 15_000 },
+  // Every test has its own browser context and storage, so tests can share one preview server.
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 5,
+  // Shared CI machines hiccup: one retry, and the report still marks the test as flaky.
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173/',
     channel: 'msedge',

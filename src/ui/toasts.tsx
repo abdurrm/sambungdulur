@@ -9,7 +9,7 @@ export function notify(text: string, opts: { kind?: 'info' | 'error'; action?: {
     description: text,
     type: opts.kind ?? 'info',
     priority: opts.kind === 'error' ? 'high' : 'low',
-    timeout: opts.action ? 8000 : opts.kind === 'error' ? 6000 : 3200,
+    timeout: opts.action ? 8000 : Math.max(opts.kind === 'error' ? 6000 : 3200, text.length * 70), // long enough to read
     actionProps: opts.action
       ? ({
           children: opts.action.label,

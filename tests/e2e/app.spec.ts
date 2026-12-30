@@ -18,6 +18,8 @@ async function fresh(page: Page, lang: 'en' | 'id' | 'jv' | null = 'en', opts: {
   }
   await page.goto('/');
   await expect(page.getByTestId('tree-canvas')).toBeVisible();
+  // The tree glides to the centre when it opens; a click during that can miss its card.
+  await stableBox(page.locator('g.person').first());
 }
 
 async function setLangViaSettings(page: Page, lang: string) {
@@ -836,12 +838,13 @@ test('card buttons stay easy to tap from 50 % to 200 % zoom @mobile', async ({ p
   // Down to about 50 %.
   for (let i = 0; i < 10 && (await zoomPct()) > 52; i++) await page.getByTestId('btn-zoom-out').tap();
   expect(await zoomPct()).toBeLessThanOrEqual(52);
-  const atHalf = await hitSizes();
-  expect(atHalf.length).toBeGreaterThan(0);
-  for (const w of atHalf) expect(w).toBeGreaterThanOrEqual(43.5);
+  // Zooming is animated: the size counts once it has settled. (No buttons at all gives Infinity.)
+  const smallest = async () => Math.min(...(await hitSizes()));
+  expect((await hitSizes()).length).toBeGreaterThan(0);
+  await expect.poll(smallest).toBeGreaterThanOrEqual(43.5);
   // Up to 200 %.
   for (let i = 0; i < 20 && (await zoomPct()) < 200; i++) await page.getByTestId('btn-zoom-in').tap();
-  for (const w of await hitSizes()) expect(w).toBeGreaterThanOrEqual(43.5);
+  await expect.poll(smallest).toBeGreaterThanOrEqual(43.5);
 });
 
 test('generation control is one tap away on phones @mobile', async ({ page }) => {
@@ -962,7 +965,12 @@ test('undo and redo: Ctrl+Z, Ctrl+Shift+Z and the "Undo" toast after deleting', 
 test('opening a file starts a fresh undo history', async ({ page }) => {
   await fresh(page);
   await page.getByTestId('add-sibling').click();
-  await importFile(page, fixture);
+  // The new sibling is in no file yet, so opening another tree asks first.
+  await page.getByTestId('btn-open').click();
+  await page.getByTestId('open-file-input').setInputFiles(fixture);
+  await page.getByTestId('confirm-ok').click();
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
   await expect(page.getByTestId('view-info')).toContainText('4/4 shown');
   await page.getByTestId('tree-canvas').focus();
   await page.keyboard.press('Control+z');
@@ -1292,6 +1300,7 @@ test('file and view shortcuts: Ctrl+O, Ctrl+E, Ctrl+K, Ctrl+comma, Ctrl+Shift+L,
   await page.keyboard.press('Control+,');
   await expect(page.getByTestId('settings-menu')).toBeVisible();
   await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-menu')).toHaveCount(0);
 
   await canvas.focus();
   await page.keyboard.press('Control+Shift+L');
@@ -1949,12 +1958,14 @@ test('phones: zoom buttons and view info sit right above the sheet bar, with no 
   })).toBe('48px');
   const sheet = page.getByTestId('sidebar');
   await expect(sheet).toHaveAttribute('data-snap', 'bar');
-  const top = (await stableBox(page.getByTestId('sheet-drag'))).y;
+  // The sheet slides into place, so the gap counts once it has settled.
   for (const id of ['view-info', 'btn-zoom-out']) {
-    const b = (await page.getByTestId(id).boundingBox())!;
-    const gap = top - (b.y + b.height);
-    expect(gap, id).toBeGreaterThanOrEqual(4);
-    expect(gap, id).toBeLessThanOrEqual(20);
+    await expect(async () => {
+      const b = (await page.getByTestId(id).boundingBox())!;
+      const gap = (await stableBox(page.getByTestId('sheet-drag'))).y - (b.y + b.height);
+      expect(gap, id).toBeGreaterThanOrEqual(4);
+      expect(gap, id).toBeLessThanOrEqual(20);
+    }).toPass({ timeout: 15_000 });
   }
   // The safe-area inset is not added on top of the sheet bar.
   expect(await page.locator('.view-info').evaluate((e) => getComputedStyle(e).bottom)).toBe('68px');

@@ -265,6 +265,8 @@ Tekan **Buka**.
 | 2 | **Tautkan folder foto…** | GEDCOM hanya menyimpan *lokasi* foto. Pilih folder fotonya (mis. `*_Photos`) dan foto dicocokkan lewat nama file. Tersedia juga *Tautkan file foto satu per satu* untuk browser tanpa pemilih folder. |
 | 3 | **Mulai pohon baru** | Kembali ke pohon awal tiga orang. |
 
+**Pohon lama tidak hilang.** Bila pohon yang sedang terbuka punya perubahan yang belum disimpan ke file, aplikasi bertanya dulu sebelum menggantinya. Satu salinan pohon sebelumnya beserta fotonya selalu disimpan di browser: pilih **Buka → Pulihkan pohon sebelumnya** untuk mengembalikannya. Pohon yang sedang tampil lalu menggantikan tempatnya, jadi pemulihan juga bisa dibalik. Hanya satu salinan yang disimpan; untuk menyimpan beberapa pohon, pakai file `.sambung`.
+
 Pilih `keluarga-contoh.ged` (ada di `docs/demo`). Aplikasi menampilkan **laporan impor**:
 
 ![Laporan impor](img/12-laporan-impor.png)
@@ -484,7 +486,11 @@ Tekan **Simpan** (atau **Ctrl+S**). Browser mengunduh `<judul>.sambung`, berisi 
 | 1 | Penanda status: *tersimpan* berarti tidak ada perubahan yang belum ditulis ke file. Bila tertulis *● ada perubahan belum disimpan ke file*, browser akan memperingatkan sebelum Anda menutup tab. |
 | 2 | Pemberitahuan singkat di bawah layar. |
 
-> Salinan kerja juga disimpan otomatis di browser (IndexedDB), sehingga reload atau menutup browser tidak menghilangkan pekerjaan. Itu **bukan** pengganti file: bersihkan data situs, dan salinannya hilang. Simpan `.sambung` secara berkala.
+> Salinan kerja juga disimpan otomatis di browser (IndexedDB), sehingga reload atau menutup browser tidak menghilangkan pekerjaan. Itu **bukan** pengganti file: bersihkan data situs, dan salinannya hilang. Simpan `.sambung` secara berkala. Bila perubahan sudah lebih dari seminggu belum disimpan ke file, aplikasi menampilkan pengingat **Simpan cadangan pohon Anda**.
+
+**Cadangan memuat NIK.** File dari **Simpan** adalah cadangan lengkap untuk Anda sendiri. Untuk kerabat, pakai **Ekspor**: hasilnya tidak memuat NIK, rujukan KK, dan dokumen KK asli kecuali Anda mencentangnya. Catatan bebas dan foto tetap ikut, jadi periksa dulu sebelum berbagi.
+
+**Satu tab untuk mengubah.** Bila pohon dibuka di dua tab, tab kedua menampilkan *Pohon ini sedang dibuka di tab lain*. Tekan **Ubah di sini** untuk pindah; perubahan di tab pertama tetap tersimpan.
 
 ### Ekspor
 
@@ -521,7 +527,7 @@ Ketiganya adalah ekspor `Seluruh keluarga yang terhubung` dari pohon contoh.
 
 #### GEDCOM dan dokumen teks
 
-- Bila pohon berasal dari GEDCOM, ekspor **menulis ulang hanya orang dan keluarga yang Anda ubah**. Selebihnya identik byte-per-byte dengan file asal, termasuk tag yang tidak ditampilkan aplikasi.
+- Bila pohon berasal dari GEDCOM, ekspor **menulis ulang hanya orang dan keluarga yang Anda ubah**. Selebihnya identik byte-per-byte dengan file asal, termasuk tag yang tidak ditampilkan aplikasi. Kecualinya baris NIK (`_NIK`, `IDNO`, `SSN`): dibuang kecuali Anda memilih menyertakannya.
 - Contoh hasil: [`demo/contoh-ekspor.ged`](demo/contoh-ekspor.ged) dan [`demo/contoh-dokumen-silsilah.txt`](demo/contoh-dokumen-silsilah.txt).
 
 ---
@@ -605,6 +611,8 @@ Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi *
 | Ekspor PNG gagal pada pohon sangat besar | Batas kanvas browser. Kurangi generasi atau ekspor **SVG**. |
 | Karakter GEDCOM tampak rusak | Berkas bukan UTF-8. Aplikasi membaca sebagai Windows-1252 dan memberi peringatan. Ekspor ulang sebagai UTF-8 dari program asal. |
 | Pekerjaan/fakta tidak tampil di kartu | Ukuran huruf **Besar** menyembunyikannya, atau kolomnya dimatikan di Pengaturan pohon. |
+| Salah membuka file dan pohon lama terganti | **Buka → Pulihkan pohon sebelumnya**. |
+| Muncul *Pohon ini sedang dibuka di tab lain* | Tekan **Ubah di sini**, atau tutup tab yang lain. |
 | Data hilang setelah membersihkan data situs | Salinan kerja ada di penyimpanan browser. Selalu simpan `.sambung` atau ekspor GEDCOM sebagai cadangan. |
 
 **Batasan yang perlu diketahui**

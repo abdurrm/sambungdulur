@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { zipSync, strToU8 } from 'fflate';
 import type { TreeDoc } from '../model/types';
 import type { Density } from '../layout/metrics';
@@ -8,6 +8,7 @@ import { buildExportSvg, downloadBlob, rasterize, safeFileName, type ImageBackgr
 import { Modal } from './dialogs';
 import { t, type Key } from '../i18n';
 import { exportBranch } from '../model/exportBranch';
+import { shareCopy } from '../model/shareCopy';
 import { buildSambung } from '../io/sambungFile';
 import { PersonPicker } from './PersonPicker';
 
@@ -49,9 +50,19 @@ export function ExportDialog(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const branch = scope === 'branch';
-  const doc = branch ? exportBranch(props.doc, rootId, { partners: includePartners, privateData: includePrivate }) : props.doc;
+  // Exports are for other people: identity numbers and KK originals leave the project only when chosen.
+  const doc = useMemo(
+    () =>
+      branch
+        ? exportBranch(props.doc, rootId, { partners: includePartners, privateData: includePrivate })
+        : includePrivate
+          ? props.doc
+          : shareCopy(props.doc),
+    [branch, props.doc, rootId, includePartners, includePrivate],
+  );
   const exportFocus = branch ? rootId : props.focusId;
-  const base = safeFileName(doc.title);
+  // A copy without private data must not be mistaken for (or overwrite) the full backup of the same tree.
+  const base = safeFileName(doc.title) + (kind === 'sambung' && !branch && !includePrivate ? `-${t('shareSuffix')}` : '');
   const up = branch ? 0 : scope === 'all' ? -1 : doc.settings.ancestorGenerations;
   const down = branch || scope === 'all' ? -1 : doc.settings.descendantGenerations;
   const gen = (v: number) => (v < 0 ? t('all') : String(v));
@@ -171,11 +182,12 @@ export function ExportDialog(props: {
       {branch && <>
         <PersonPicker doc={props.doc} value={rootId} onChange={(id) => id && setRootId(id)} label={t('branchRoot')} testId="export-branch-root" />
         <label className="check"><input type="checkbox" checked={includePartners} onChange={(e) => setIncludePartners(e.target.checked)} data-testid="export-branch-partners" />{t('branchPartners')}</label>
-        <label className="check"><input type="checkbox" checked={includePrivate} onChange={(e) => setIncludePrivate(e.target.checked)} data-testid="export-branch-private" />{t('branchPrivate')}</label>
-        <p className="note">{t('branchPrivateHelp')}</p>
         <p role="status" data-testid="export-branch-count">{doc.title} · {t('people', { n: doc.order.length })}</p>
       </>}
-      {!branch && kind === 'sambung' && <label className="check"><input type="checkbox" checked={includePrivate} onChange={(e) => setIncludePrivate(e.target.checked)} />{t('kkSaveOriginals')}</label>}
+      {(branch || kind === 'ged' || kind === 'sambung') && <>
+        <label className="check"><input type="checkbox" checked={includePrivate} onChange={(e) => setIncludePrivate(e.target.checked)} data-testid="export-private" />{t('branchPrivate')}</label>
+        <p className="note">{t(branch ? 'branchPrivateHelp' : 'sharePrivateHelp')}</p>
+      </>}
       {image && (
         <>
           <div className="field">

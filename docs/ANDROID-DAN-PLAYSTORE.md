@@ -51,7 +51,7 @@ Daftar di [Google Play Console](https://play.google.com/console/signup), pilih a
 ### 3. Siapkan materi dan kebijakan aplikasi
 
 - Nama, deskripsi singkat/lengkap, kategori, email dukungan, ikon toko 512×512, feature graphic 1024×500, serta screenshot ponsel memakai keluarga fiktif.
-- Publikasikan halaman kebijakan privasi yang dapat diakses umum dan sesuai perilaku aplikasi: keluarga/KK/OCR diproses lokal; feedback dikirim pengguna lewat GitHub; jelaskan penyimpanan, ekspor, penghapusan, dan kontak pengembang.
+- Publikasikan halaman kebijakan privasi yang dapat diakses umum dan sesuai perilaku aplikasi: keluarga/KK/OCR diproses lokal; masukan dikirim pengguna lewat Google Form; jelaskan penyimpanan, ekspor, penghapusan, dan kontak pengembang.
 - Lengkapi App content: Data safety, rating konten, target audiens, deklarasi iklan, dan akses aplikasi. Aplikasi saat ini tidak membutuhkan login.
 - Isi Data safety berdasarkan audit paket final, dependensi, hosting, dan alur feedback. Jangan otomatis menjawab “tidak mengumpulkan data” hanya karena penyimpanan silsilah lokal. Tambahan Google login/Drive pada fase berikutnya harus diikuti pembaruan deklarasi.
 
