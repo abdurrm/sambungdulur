@@ -28,6 +28,15 @@ async function start(page: Page) {
   await page.goto('/');
 }
 
+/** The tree glides to the centre when it opens; a click during that can miss its card. */
+async function editFirst(page: Page) {
+  await expect(async () => {
+    await page.locator('g.person').first().locator('.card-bg').click({ force: true });
+    await expect(page.getByTestId('edit-person')).toBeVisible({ timeout: 1500 });
+  }).toPass();
+  await page.getByTestId('edit-person').click();
+}
+
 test('a file opened from outside is read in the Open window', async ({ page }) => {
   await start(page);
   await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
@@ -189,8 +198,7 @@ test('two files opened in the same moment are both read', async ({ page }) => {
 
 test('a file waits for an invitation that waits for unsaved data', async ({ page }) => {
   await start(page);
-  await page.locator('g.person').first().locator('.card-bg').click({ force: true });
-  await page.getByTestId('edit-person').click();
+  await editFirst(page);
   await page.getByTestId('f-given').fill('Berubah');
   await page.evaluate((link) => window.openOutside([], location.origin + link), `/#bersama=${'a'.repeat(33)}.${'b'.repeat(22)}`);
   await expect(page.getByTestId('unsaved-dialog')).toBeVisible();
@@ -204,8 +212,7 @@ test('a file waits for an invitation that waits for unsaved data', async ({ page
 
 test('a file whose question about unsaved data is cancelled does not hold up the next one', async ({ page }) => {
   await start(page);
-  await page.locator('g.person').first().locator('.card-bg').click({ force: true });
-  await page.getByTestId('edit-person').click();
+  await editFirst(page);
   await page.getByTestId('f-given').fill('Berubah');
   await page.evaluate((text) => window.openOutside([{ name: 'keluarga.ged', text }]), ged);
   await page.getByTestId('unsaved-dialog').waitFor();
