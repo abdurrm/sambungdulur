@@ -45,10 +45,10 @@ const pauses = [
   { before: '03-ubah-tambah', seconds: 2 },
   { before: '04-foto', seconds: 5 },
   { before: '05-impor', seconds: 3 },
-  { before: '08-simpan-ekspor', seconds: 3 },
+  { before: '08-simpan-ekspor', seconds: 7 },
   { before: '08b-drive-gabung', seconds: 2 },
   { before: '09-bahasa-ponsel', seconds: 4 },
-  { before: '10-penutup', seconds: 7.5 },
+  { before: '10-penutup', seconds: 6 },
 ].map((pause) => {
   const scene = sceneTiming.find((s) => s.id === pause.before);
   if (!scene) throw new Error(`Unknown pause scene: ${pause.before}`);
@@ -66,6 +66,14 @@ for (const scene of sceneTiming) {
 }
 
 const duration = transcript.spoken_duration_secs ?? words.at(-1)?.end ?? 0;
+// The word timings must describe this exact MP3. A copy with pauses already added is longer,
+// and would put pauses inside sentences and cut off the ending.
+const audioDuration = Number(execFileSync('ffprobe', [
+  '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(TMP, 'elevenlabs-narration.mp3'),
+]).toString().trim());
+if (Math.abs(audioDuration - duration) > 0.5) {
+  throw new Error(`The narration is ${audioDuration.toFixed(2)}s but its transcript describes ${duration.toFixed(2)}s. Transcribe this MP3 again.`);
+}
 const filters = [];
 const segments = [];
 let cursor = 0;

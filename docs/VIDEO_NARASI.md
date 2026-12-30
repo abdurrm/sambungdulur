@@ -1,6 +1,6 @@
 # Narasi Video: "SambungDulur dalam 3 Menit"
 
-> **Video sudah dibuat:** [`video/sambungdulur-demo.mp4`](video/sambungdulur-demo.mp4) (3 menit 26 detik, suara ElevenLabs Vivan). Audio sumber dan subtitle bertimestamp tersedia di folder [`video/`](video/). Naskah yang dipakai pada video final ada di [`../scripts/video/scenes.json`](../scripts/video/scenes.json); dokumen ini adalah rancangan adegan. Cara membuat ulang: [video/README.md](video/README.md).
+> **Video sudah dibuat:** [`video/sambungdulur-demo.mp4`](video/sambungdulur-demo.mp4) (3 menit 28 detik, suara ElevenLabs Vivan). Audio sumber dan subtitle bertimestamp tersedia di folder [`video/`](video/). Naskah yang dipakai pada video final ada di [`../scripts/video/scenes.json`](../scripts/video/scenes.json); dokumen ini adalah rancangan adegan. Cara membuat ulang: [video/README.md](video/README.md).
 
 **Durasi:** sekitar 3 menit di layar. Narasi ±290 kata (≈2 menit bicara pada 145 kata/menit); sisanya jeda untuk memperlihatkan aksi di layar.
 **Bahasa:** Indonesia, nada hangat dan lugas
@@ -23,7 +23,7 @@
 | 8 | 2:15 – 2:45 | `22-simpan-selesai`, `21-dialog-ekspor`, lalu tampilkan `ekspor-compact`, `ekspor-normal`, `ekspor-detailed` berurutan (transisi geser), terakhir cuplikan `contoh-dokumen-silsilah.txt`. | "Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya. Ekspor ke GEDCOM untuk program lain. Ekspor gambar PNG dalam tiga tingkat rincian: ringkas, normal, atau rinci. Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama." |
 | 8b | – | **Simpan → Simpan ke Google Drive** (hanya diperlihatkan, tidak masuk akun), centang **Lindungi dengan sandi**, lalu **Buka → Gabungkan file** dan tinjau perbedaannya. | "Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu." |
 | 9 | 2:45 – 3:05 | `23-bahasa-jawa`, `24-mobile-pohon`, `25-mobile-editor`. Tunjukkan tombol **Pasang** dan tulisan **luring**. | "Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet." |
-| 10 | 3:05 – 3:15 | Kembali ke `13-pohon-lengkap`, teks penutup + alamat. | "SambungDulur. Sambung dulur, tanpa akun, tanpa unggah. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga." |
+| 10 | 3:05 – 3:15 | Kembali ke `13-pohon-lengkap`, teks penutup + alamat. | "SambungDulur. Tanpa akun, tanpa unggah. Panduan lengkap dan kode sumbernya ada di GitHub. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga." |
 
 > Narasi ±290 kata. Waktu pada kolom pertama sudah memperhitungkan jeda demo (1–3 detik antar aksi). Bila durasi harus lebih pendek, pangkas adegan 7 menjadi satu kalimat.
 
@@ -51,7 +51,7 @@ Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda se
 
 Tersedia dalam Bahasa Indonesia, Jawa, dan Inggris. Nyaman di ponsel, dan bisa dipasang sebagai aplikasi sehingga tetap berjalan tanpa internet.
 
-SambungDulur. Sambung dulur, tanpa akun, tanpa unggah. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.
+SambungDulur. Tanpa akun, tanpa unggah. Panduan lengkap dan kode sumbernya ada di GitHub. Simpan cadangan Anda secara berkala, dan mulailah menyusun silsilah keluarga.
 
 ---
 

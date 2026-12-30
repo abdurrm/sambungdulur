@@ -1,7 +1,7 @@
 // Records the demo video: drives the real app (production build on :4173) with Edge,
 // pacing every action to the narration sentences, then muxes the ElevenLabs narration.
 //
-//   node scripts/video/record.mjs            full recording + mux  -> docs/video/*
+//   node scripts/video/record.mjs            full recording + mux  -> temp/video (SRT: docs/video)
 //   DRY=1 node scripts/video/record.mjs      fast selector check, no recording
 //
 // Needs: temp/video/elevenlabs-narration-padded.mp3 and audio-timing.json.

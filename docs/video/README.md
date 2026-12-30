@@ -2,7 +2,7 @@
 
 [![Tonton video demo](poster.jpg)](sambungdulur-demo.mp4)
 
-**[▶ Tonton `sambungdulur-demo.mp4`](sambungdulur-demo.mp4)** (3 menit 26 detik, 1080p, ±13 MB, bahasa Indonesia). Subtitle tersedia di dalam video dan sebagai berkas terpisah: [`sambungdulur-demo.id.srt`](sambungdulur-demo.id.srt).
+**[▶ Tonton `sambungdulur-demo.mp4`](sambungdulur-demo.mp4)** (3 menit 28 detik, 1080p, ±13 MB, bahasa Indonesia). Subtitle tersedia di dalam video dan sebagai berkas terpisah: [`sambungdulur-demo.id.srt`](sambungdulur-demo.id.srt).
 
 Video merekam **aplikasi sungguhan (v1.3.0)** dengan data fiktif keluarga Santoso. Narasi memakai suara **Vivan** (suara pria Indonesia dari ElevenLabs), dengan jeda alami antar kalimat serta jeda tambahan untuk adegan manual, ekspor, ponsel, dan penutup. Audio sumber: [`sambungdulur-demo.narasi.id.mp3`](sambungdulur-demo.narasi.id.mp3). Timestamp subtitle berasal dari transkripsi kata ElevenLabs Scribe: [`sambungdulur-demo.words.json`](sambungdulur-demo.words.json).
 
@@ -30,6 +30,8 @@ Pakai MP3 narasi dan data kata yang sudah disimpan di folder ini, jadi sintesis 
 
 - `temp/video/elevenlabs-narration.mp3`
 - `temp/video/elevenlabs-transcript.json`
+
+Salin juga keduanya ke `docs/video/sambungdulur-demo.narasi.id.mp3` dan `docs/video/sambungdulur-demo.words.json`. Transkrip harus dibuat dari MP3 yang sama persis, tanpa jeda tambahan; `prepare-elevenlabs.mjs` menolak pasangan yang panjangnya berbeda.
 
 Di PowerShell, dari direktori proyek:
 
