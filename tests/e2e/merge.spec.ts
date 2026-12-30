@@ -36,7 +36,8 @@ async function editPerson(page: Page, name: string, fill: () => Promise<void>) {
   await expect(page.getByTestId('edit-form')).toHaveCount(0);
 }
 async function save(page: Page): Promise<Buffer> {
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('btn-save').click()]);
+  await page.getByTestId('btn-save').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
   return fs.readFileSync((await dl.path())!);
 }
 const serious = async (page: Page, inside: string) =>

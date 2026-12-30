@@ -317,7 +317,8 @@ test('a week of unsaved changes brings a backup reminder that can be snoozed or 
   await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
   await setBackupTimes(page, { snoozedUntil: 1 });
   await page.reload();
-  const [saved] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup-save').click()]);
+  await page.getByTestId('backup-save').click();
+  const [saved] = await Promise.all([page.waitForEvent('download'), page.getByTestId('save-download').click()]);
   expect(saved.suggestedFilename()).toBe('edited.sambung');
   await expect(page.getByTestId('backup-reminder')).toHaveCount(0);
   await page.reload();
@@ -395,11 +396,13 @@ test('exports leave NIK out unless chosen; the backup keeps it and says so', asy
   const full = await exported('sambung', true);
   expect(full.name).toBe('alpha.sambung');
   expect(full.text).toContain(NIK);
+  await page.getByTestId('btn-save').click();
+  await expect(page.getByTestId('save-nik')).toBeVisible();
   // The notice goes away by itself, so watch for it while the download runs.
   const [backup] = await Promise.all([
     page.waitForEvent('download'),
     expect(page.getByTestId('toast').filter({ hasText: 'contains NIK' })).toBeVisible(),
-    page.getByTestId('btn-save').click(),
+    page.getByTestId('save-download').click(),
   ]);
   expect(strFromU8(unzipSync(fs.readFileSync((await backup.path())!))['tree.json'])).toContain(NIK);
 });

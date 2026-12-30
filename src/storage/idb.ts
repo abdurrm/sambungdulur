@@ -1,6 +1,6 @@
 /**
  * Local persistence in IndexedDB: several trees with their photos survive reloads and browser restarts, and
- * never leave the device.
+ * leave the device only when the user saves a file or saves to their Google Drive.
  *
  *   docs   tree uid -> TreeDoc
  *   trees  tree uid -> TreeInfo (what the list shows, without reading whole trees)
@@ -10,6 +10,7 @@
  * Version 1 (up to v1.1) had one tree: kv "current", and media under their bare ids.
  */
 import { upgradeTree } from '../gedcom/gedcom';
+import type { DriveLink } from '../io/drive';
 import { newUid } from '../model/ids';
 import type { TreeDoc } from '../model/types';
 
@@ -23,6 +24,10 @@ export interface BackupState {
   unsavedSince?: number;
   /** No reminder before this time. */
   snoozedUntil?: number;
+  /** The Google Drive version this tree contains. Gone when the tree is replaced: the new content may not contain it. */
+  drive?: DriveLink;
+  /** The last backup had a password (never the password itself). */
+  locked?: boolean;
 }
 
 export interface TreeInfo extends BackupState {
@@ -41,16 +46,17 @@ export interface StoredTree {
 export interface PreviousTree {
   doc: TreeDoc;
   dirty: boolean;
+  locked?: boolean;
   at: number;
 }
 
 export type MediaBlobs = Map<string, Blob>;
 
 const infoOf = (doc: TreeDoc, state: BackupState, openedAt = Date.now()): TreeInfo => ({
-  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty,
+  uid: doc.uid!, title: doc.title, people: doc.order.length, openedAt, dirty: state.dirty, drive: state.drive, locked: state.locked,
   ...(state.dirty ? { unsavedSince: state.unsavedSince ?? Date.now(), snoozedUntil: state.snoozedUntil } : {}),
 });
-const stateOf = ({ dirty, unsavedSince, snoozedUntil }: TreeInfo): BackupState => ({ dirty, unsavedSince, snoozedUntil });
+const stateOf = ({ uid: _uid, title: _title, people: _people, openedAt: _openedAt, ...state }: TreeInfo): BackupState => state;
 
 /** v1.1 kept these outside the database. */
 const OLD_KEYS = { dirty: 'sambungdulur.dirty', since: 'sambungdulur.unsavedSince', snooze: 'sambungdulur.backupSnooze' };
@@ -189,7 +195,7 @@ function keepAsPrevious(s: Stores, uid: string, after: () => void) {
   then(s.docs.get(uid), (doc) => then(s.trees.get(uid), (info: TreeInfo | undefined) => {
     if (!doc) return after();
     s.media.delete(range(PREV));
-    s.kv.put({ doc, dirty: !!info?.dirty, at: Date.now() } satisfies PreviousTree, 'previous');
+    s.kv.put({ doc, dirty: !!info?.dirty, locked: info?.locked, at: Date.now() } satisfies PreviousTree, 'previous');
     moveMedia(s.media, uid, PREV, after);
   }));
 }
@@ -274,7 +280,7 @@ export async function restorePrevious(leaving?: string): Promise<StoredTree | un
   return write<StoredTree>((s, done) => then(s.kv.get('previous'), (previous: PreviousTree | undefined) => {
     if (!previous) return;
     const uid = previous.doc.uid!;
-    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty } };
+    const back: StoredTree = { doc: previous.doc, state: { dirty: previous.dirty, locked: previous.locked } };
     const spare = `${PREV}2`;
     moveMedia(s.media, PREV, spare, () => {
       s.kv.delete('previous');

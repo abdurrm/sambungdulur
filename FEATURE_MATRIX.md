@@ -18,12 +18,14 @@ Tambahan fase 1 (implementasi lokal, bukan bukti perilaku situs pembanding):
 | Impor KK dengan orang acuan | PDF berteks, OCR lokal untuk scan, rotasi/praproses, draf anggota dan nama orang tua | Unit + browser dengan dokumen fiktif; pembacaan lokal empat lampiran, tanpa menerapkan data pribadi |
 | Pembaruan kerabat | Pilih identitas, kolom, dan relasi; konflik mempertahankan nilai lama secara bawaan; impor dapat diurungkan | Unit + browser untuk pembaruan saudara, sumber, cadangan, dan undo |
 | Ekspor Bani/cabang keturunan | Proyeksi tertutup lintas format, pasangan opsional, NIK/KK asli opsional, sumber GEDCOM penuh dibuang dari salinan cabang | Unit untuk relasi/identitas/media; browser untuk teks dan `.sambung` |
-| Google/Drive, kolaborasi, discovery | Roadmap fase 2–4 | Belum diimplementasikan |
+| Kolaborasi, discovery | Roadmap fase 2–4 | Belum diimplementasikan |
 | Masukan pengguna | Form di aplikasi membuka Google Form yang sudah terisi; tanpa akun dan tanpa lampiran otomatis | Unit untuk alamat, teks panjang, dan pilihan; browser desktop/ponsel dan papan klip |
 | Beberapa pohon | Daftar pohon di menu Buka; pohon yang sudah ada: gabung, ganti, atau terpisah; penyimpanan v1.1 dipindahkan otomatis | Browser (`data_safety`, `merge`), termasuk pemindahan data v1.1 |
 | Gabung salinan dan orang ganda | ID tetap, saran kecocokan, peninjauan per kolom, satu langkah urungkan | Unit (`merge`, termasuk uji acak tanpa kehilangan data) + browser desktop/ponsel (`merge`) |
 | Tempat wafat, tanggal nikah, perceraian | Diedit di aplikasi, dibaca dan ditulis di GEDCOM | Unit (`gedcom`) + browser (`merge`) |
 | Data aman | Satu salinan pohon yang diganti atau dihapus, penggantian atomik, satu tab penulis, pengingat cadangan, ekspor tanpa NIK | Unit (`share_backup`) + browser (`data_safety`), termasuk kegagalan di tengah pembukaan dan dua tab |
+| Google Drive | Simpan/buka Cadangan dengan izin `drive.file`, deteksi versi lebih baru dan simpan bersamaan, tanpa server | Browser (`drive`) terhadap Drive tiruan, termasuk dua perangkat, kegagalan, dan luring |
+| Sandi Cadangan | AES-256-GCM + PBKDF2 untuk file dan Drive; peringatan NIK/KK | Unit (`encrypted`) + browser (`drive`) |
 
 | ID | Fitur | Observed | Implemented | Tested | Bukti / catatan |
 |---|---|---|---|---|---|

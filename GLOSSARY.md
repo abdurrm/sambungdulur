@@ -37,11 +37,11 @@ Identitas seseorang untuk mengakses layanan aplikasi; berbeda dari orang yang di
 _Hindari_: Orang dalam silsilah sebagai sinonim akun pengguna.
 
 **Pemilik proyek**:
-Pengguna yang memiliki proyek silsilah dan, dalam rencana penyimpanan Google Drive, menjadi pemilik berkas proyek tersebut.
+Pengguna yang memiliki proyek silsilah, termasuk Cadangan yang disimpannya di Google Drive.
 _Hindari_: Kepala keluarga untuk menyebut pemilik proyek.
 
 **Cadangan**:
-Berkas berisi seluruh proyek, termasuk NIK, yang disimpan pemilik proyek untuk memulihkan silsilahnya sendiri.
+Berkas berisi seluruh proyek, termasuk NIK, yang disimpan pemilik proyek sebagai file atau di Google Drive miliknya untuk memulihkan atau melanjutkan silsilahnya sendiri.
 _Hindari_: Salinan berbagi; ekspor untuk menyebut cadangan.
 
 **Salinan berbagi**:

@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import type { DateFormat, FontSize, TreeSettings } from '../model/types';
 import type { CanvasBackground } from '../model/background';
 import { LANGS, t, type Lang } from '../i18n';
-import { REPO_URL } from '../links';
+import { ABOUT_URL, PRIVACY_URL, REPO_URL } from '../links';
 import { stepGeneration } from '../model/generations';
 
 // The background section (colour swatches, picker) loads with the popover, not with the first view.
@@ -142,6 +142,8 @@ export function SettingsMenu(props: {
       {large && <p className="note">{t('largeNote')}</p>}
       <div className="actions" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 8, gap: 8 }}>
         <a className="note" style={{ color: 'var(--info)' }} href={REPO_URL} target="_blank" rel="noopener noreferrer" data-testid="link-source">{t('sourceCode')}</a>
+        <a className="note" style={{ color: 'var(--info)' }} href={ABOUT_URL} target="_blank" rel="noopener noreferrer" data-testid="link-about">{t('about')}</a>
+        <a className="note" style={{ color: 'var(--info)' }} href={PRIVACY_URL} target="_blank" rel="noopener noreferrer" data-testid="link-privacy">{t('privacy')}</a>
         <button className="btn" style={{ width: 'auto' }} onClick={props.onClose}>{t('close')}</button>
       </div>
     </div>

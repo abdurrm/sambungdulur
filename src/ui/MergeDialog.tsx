@@ -6,6 +6,7 @@ import {
 } from '../model/merge';
 import { displayName, parentsOf } from '../model/relations';
 import { findSameMedia } from '../io/sameMedia';
+import type { DriveLink } from '../io/drive';
 import type { MediaBlobs } from '../storage/idb';
 import { getLang, t, type Key } from '../i18n';
 import { Modal } from './dialogs';
@@ -13,6 +14,8 @@ import { Modal } from './dialogs';
 export interface MergeSource {
   doc: TreeDoc;
   media: MediaBlobs;
+  /** The Google Drive version the tree contains once this copy is merged into it. */
+  drive?: DriveLink;
 }
 
 const LABEL: Record<MergeItem['what'], Key> = {
@@ -236,7 +239,7 @@ export default function MergeDialog(props: {
       {error && <p className="error-text" role="alert">{error}</p>}
       <div className="actions">
         <button className="btn ghost" onClick={props.onClose} disabled={busy} data-testid="merge-cancel">{t('cancel')}</button>
-        <button className="btn primary" onClick={() => void apply()} disabled={busy || !result || undecided > 0 || nothing} data-testid="merge-apply">{t('mgApply')}</button>
+        <button className="btn primary" onClick={() => void apply()} disabled={busy || !result || undecided > 0 || (nothing && !theirs?.drive /* applying also records that this version has been seen */)} data-testid="merge-apply">{t('mgApply')}</button>
       </div>
     </Modal>
   );

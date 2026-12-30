@@ -36,7 +36,7 @@ Panduan ini membawa Anda dari layar pertama sampai mengekspor pohon keluarga. Se
 | **Lokal** | `npm install`, lalu `npm run dev` dan buka `http://127.0.0.1:5173`. Untuk hasil build: `npm run build` lalu `npm run preview`. |
 | **Pasang sebagai aplikasi** | Klik **Pasang** di toolbar (atau menu browser *Install app*). Di iPhone/iPad: Safari → Bagikan → *Add to Home Screen*. |
 
-Tidak ada login. Data Anda **tidak dikirim ke mana pun**: semuanya tersimpan di browser dan baru menjadi file bila Anda menekan **Simpan** atau **Ekspor**.
+Tidak perlu login. Data Anda tersimpan di browser dan baru keluar dari sana bila Anda menekan **Simpan** atau **Ekspor**. Menyimpan ke Google Drive adalah pilihan.
 
 ---
 
@@ -50,7 +50,7 @@ Aplikasi dibuka dengan pohon awal tiga orang (saya, ayah, ibu) dan "Saya" sudah 
 |---|---|---|
 | 1 | **Pop-up penyunting** | Terbuka di samping kartu orang terpilih dan berisi datanya, tombol **Ubah data**, **Tambah kerabat**, dan **Hapus orang**. Tombol yang tidak bisa dipakai menuliskan alasannya (mis. *Orang tua sudah ada*). Kanvas tetap bisa diklik dan digeser selama pop-up terbuka. Pop-up bisa **disematkan** menjadi panel tetap di kanan (bagian 3). Di tablet penyunting menjadi laci di kiri; di ponsel menjadi lembar bawah (bagian 13). |
 | 2 | **Buka** | Membuka/mengimpor `.sambung`, `.ged`, atau `.zip`; berpindah pohon, menggabungkan, dan menautkan folder foto. |
-| 3 | **Simpan** (Ctrl+S) | Mengunduh file `.sambung` yang bisa dibuka ulang. |
+| 3 | **Simpan** (Ctrl+S) | Menyimpan cadangan sebagai file `.sambung` atau ke Google Drive. Ctrl+S langsung mengunduh. |
 | 4 | **Ekspor** | PNG, JPEG, SVG, GEDCOM, dan dokumen silsilah teks. |
 | 5 | **Cari** (Ctrl+F) | Mencari orang berdasarkan nama, tahun, tempat, pekerjaan, atau ID. |
 | 6 | **Generasi ▲/▼** | Berapa generasi leluhur (▲) dan keturunan (▼) yang ditampilkan. |
@@ -264,10 +264,11 @@ Tekan **Buka**.
 | No | Pilihan | Untuk |
 |---|---|---|
 | 1 | **Buka file…** | `.sambung` (simpanan aplikasi ini), `.ged` (GEDCOM 5.5/5.5.1, UTF-8), `.zip` cadangan MyHeritage Family Tree Builder (berisi `Database/*.ftb`), atau `.zip` berisi `.ged` dan foto. |
-| 2 | **Gabungkan file ke pohon ini…** | Menyatukan salinan lain pohon Anda, atau pohon milik kerabat (lihat di bawah). |
-| 3 | **Periksa orang ganda** | Mencari orang yang mungkin tercatat dua kali. |
-| 4 | **Tautkan folder foto…** | GEDCOM hanya menyimpan *lokasi* foto. Pilih folder fotonya (mis. `*_Photos`) dan foto dicocokkan lewat nama file. Tersedia juga *Tautkan file foto satu per satu* untuk browser tanpa pemilih folder. |
-| 5 | **Mulai pohon baru** | Membuat pohon awal tiga orang. Pohon lain tetap ada. |
+| 2 | **Buka dari Google Drive** | Cadangan yang Anda simpan di Google Drive (lihat [Google Drive dan sandi](#google-drive-dan-sandi)). |
+| 3 | **Gabungkan file ke pohon ini…** | Menyatukan salinan lain pohon Anda, atau pohon milik kerabat (lihat di bawah). |
+| 4 | **Periksa orang ganda** | Mencari orang yang mungkin tercatat dua kali. |
+| 5 | **Tautkan folder foto…** | GEDCOM hanya menyimpan *lokasi* foto. Pilih folder fotonya (mis. `*_Photos`) dan foto dicocokkan lewat nama file. Tersedia juga *Tautkan file foto satu per satu* untuk browser tanpa pemilih folder. |
+| 6 | **Mulai pohon baru** | Membuat pohon awal tiga orang. Pohon lain tetap ada. |
 
 **Setiap berkas menjadi pohon tersendiri.** Pohon yang sedang tampil tidak diganti. Bila pohon di berkas itu sudah ada di perangkat ini, aplikasi bertanya: **Gabungkan**, **Ganti yang ada di perangkat ini**, atau **Simpan keduanya sebagai pohon terpisah**.
 
@@ -513,7 +514,7 @@ Tombol **M** menyalakan atau mematikan mode ini saat fokus di pohon. Pop-up peny
 
 ### Simpan: format yang bisa dibuka ulang
 
-Tekan **Simpan** (atau **Ctrl+S**). Browser mengunduh `<judul>.sambung`, berisi pohon, pengaturan, tata letak manual, foto, dan GEDCOM sumber (bila pohon berasal dari GEDCOM). Buka kembali lewat **Buka → Buka file…**: hasilnya persis seperti saat disimpan.
+Tekan **Simpan**, lalu **Unduh file** (atau langsung **Ctrl+S**). Browser mengunduh `<judul>.sambung`, berisi pohon, pengaturan, tata letak manual, foto, dan GEDCOM sumber (bila pohon berasal dari GEDCOM). Buka kembali lewat **Buka → Buka file…**: hasilnya persis seperti saat disimpan.
 
 ![Setelah menyimpan](img/22-simpan-selesai.png)
 
@@ -527,6 +528,38 @@ Tekan **Simpan** (atau **Ctrl+S**). Browser mengunduh `<judul>.sambung`, berisi 
 **Cadangan memuat NIK.** File dari **Simpan** adalah cadangan lengkap untuk Anda sendiri. Untuk kerabat, pakai **Ekspor**: hasilnya tidak memuat NIK, rujukan KK, dan dokumen KK asli kecuali Anda mencentangnya. Catatan bebas dan foto tetap ikut, jadi periksa dulu sebelum berbagi.
 
 **Satu tab untuk mengubah.** Bila pohon dibuka di dua tab, tab kedua menampilkan *Pohon ini sedang dibuka di tab lain*. Tekan **Ubah di sini** untuk pindah; perubahan di tab pertama tetap tersimpan.
+
+### Google Drive dan sandi
+
+Tekan **Simpan** untuk memilih tempat cadangan dan melindunginya dengan sandi.
+
+![Dialog Simpan cadangan](img/40-simpan-cadangan.png)
+
+| No. | Bagian | Penjelasan |
+|---|---|---|
+| 1 | **Lindungi dengan sandi** | Isi cadangan dienkripsi di perangkat Anda. Sandi yang lupa **tidak bisa dipulihkan**. |
+| 2 | **Simpan ke Google Drive** | Menyimpan ke folder **SambungDulur** di Drive milik Anda. |
+| 3 | **Unduh file** | Mengunduh `<judul>.sambung`. |
+
+Saat pertama kali, tekan **Masuk ke Google** dan izinkan akses Google Drive. Aplikasi hanya bisa melihat berkas yang dibuatnya sendiri. Google meminta masuk lagi setelah sekitar satu jam.
+
+**Melanjutkan di perangkat lain:** buka SambungDulur di sana, pilih **Buka → Buka dari Google Drive**, masuk dengan akun yang sama, lalu tekan **Buka** pada cadangannya.
+
+![Daftar cadangan di Google Drive](img/41-buka-google-drive.png)
+
+| No. | Bagian | Penjelasan |
+|---|---|---|
+| 1 | Cadangan | Judul, waktu disimpan, jumlah orang, ukuran, dan tanda **bersandi**. |
+| 2 | **Buka** | Mengunduh dan membuka cadangan itu. |
+| 3 | Akun | **Pakai akun lain** atau **Keluar**, misalnya di komputer bersama. |
+
+**Bila perangkat lain sudah menyimpan versi baru,** aplikasi berhenti dan bertanya sebelum menimpanya:
+
+- **Gabungkan dulu** meninjau perbedaan keduanya, seperti [menggabungkan dua salinan](#menggabungkan-dua-salinan). Setelah itu simpan lagi.
+- **Ganti** menaruh pohon Anda sebagai versi terbaru. Google Drive biasanya menyimpan versi lama selama 30 hari.
+- **Batal** tidak mengubah apa pun.
+
+Tidak ada penyimpanan otomatis ke Drive: selalu tekan **Simpan** sebelum pindah perangkat.
 
 ### Ekspor
 
@@ -650,6 +683,8 @@ Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi *
 | Salah mengganti atau menghapus pohon | **Buka → Pulihkan pohon sebelumnya**. |
 | Satu orang muncul dua kali | **Buka → Periksa orang ganda** (bagian 7). |
 | Muncul *Pohon ini sedang dibuka di tab lain* | Tekan **Ubah di sini**, atau tutup tab yang lain. |
+| Jendela masuk Google tidak muncul | Izinkan pop-up untuk situs ini, lalu coba lagi. Pemblokir iklan juga bisa menahan `accounts.google.com`. |
+| Cadangan tidak ada di daftar Google Drive | Periksa akun yang tertulis di jendela itu. Daftar hanya memuat cadangan yang disimpan lewat aplikasi ini. |
 | Data hilang setelah membersihkan data situs | Salinan kerja ada di penyimpanan browser. Selalu simpan `.sambung` atau ekspor GEDCOM sebagai cadangan. |
 
 **Batasan yang perlu diketahui**

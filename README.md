@@ -1,6 +1,6 @@
 # SambungDulur
 
-**SambungDulur** adalah aplikasi pohon keluarga (silsilah) yang berjalan **sepenuhnya di perangkat Anda**: tanpa login, tanpa server, tanpa unggah data. Aplikasi ini mereplikasi perilaku editor di [family-tree-builder.com](https://family-tree-builder.com/) lalu memperluasnya untuk berkas silsilah nyata — GEDCOM dan cadangan MyHeritage Family Tree Builder — dengan tampilan diagram bergaya *archify*, kontrol jumlah generasi, pencarian, ekspor ke beberapa format, dan dukungan PWA (bisa dipasang dan dipakai offline).
+**SambungDulur** adalah aplikasi pohon keluarga (silsilah) yang berjalan **di perangkat Anda**: tanpa server dan tanpa akun. Bila mau, cadangannya bisa disimpan di Google Drive milik Anda sendiri. Aplikasi ini mereplikasi perilaku editor di [family-tree-builder.com](https://family-tree-builder.com/) lalu memperluasnya untuk berkas silsilah nyata — GEDCOM dan cadangan MyHeritage Family Tree Builder — dengan tampilan diagram bergaya *archify*, kontrol jumlah generasi, pencarian, ekspor ke beberapa format, dan dukungan PWA (bisa dipasang dan dipakai offline).
 
 > "Sambung dulur" (Jawa): menyambung tali persaudaraan.
 
@@ -15,18 +15,18 @@
 
 ## Gambaran umum
 
-**Versi 1.2.0** menampung beberapa pohon di satu perangkat dan menggabungkan salinan yang diubah terpisah, dengan setiap perbedaan ditinjau lebih dulu. Orang yang mungkin tercatat dua kali disarankan, tidak pernah digabung otomatis. Lihat [catatan rilis](docs/RELEASE-v1.2.0.md) serta [roadmap](docs/ROADMAP.md).
+**Versi 1.3.0** menyimpan cadangan ke Google Drive milik pengguna dan membukanya di perangkat lain. Versi yang lebih baru di Drive tidak pernah ditimpa diam-diam, dan cadangan bisa dilindungi sandi. Lihat [catatan rilis](docs/RELEASE-v1.3.0.md) serta [roadmap](docs/ROADMAP.md).
 
 | | |
 |---|---|
 | Jenis | Aplikasi web statis (React + TypeScript + Vite), Progressive Web App |
 | Data | Disimpan di browser (IndexedDB); file dibaca/ditulis lewat pemilih file |
-| Jaringan | Tidak diperlukan setelah halaman pertama kali dimuat (service worker) |
+| Jaringan | Tidak diperlukan setelah halaman pertama kali dimuat (service worker), kecuali saat memakai Google Drive |
 | Bahasa UI | Indonesia (default), Jawa, Inggris |
 | Format masuk | `.sambung`, `.ged` (GEDCOM 5.5/5.5.1 UTF-8), `.zip` cadangan MyHeritage FTB (hanya-baca), `.zip` berisi GEDCOM + foto; impor KK PDF/JPEG/PNG ke proyek aktif |
 | Format keluar | `.sambung`, GEDCOM `.ged` / ZIP + foto, PNG (Ringkas/Normal/Rinci), JPEG, SVG, dokumen silsilah `.txt` |
 
-Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang dipakai adalah memuat aplikasi itu sendiri.
+Data keluarga tidak dikirim ke mana pun kecuali Anda memilih **Simpan ke Google Drive**. Berkasnya dikirim langsung dari peramban ke Drive milik Anda, dan skrip Google baru dimuat setelah jendela Google Drive dibuka. Rinciannya ada di [kebijakan privasi](https://sambungdulur.abdurrm.my.id/privasi.html) dan [ADR 0006](docs/adr/0006-google-drive-tanpa-server.md).
 
 ## Fitur
 
@@ -43,6 +43,8 @@ Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang d
 
 ### Peningkatan
 - **Beberapa pohon**: berkas yang dibuka menjadi pohon tersendiri dalam daftar di menu **Buka**. Bila pohonnya sudah ada di perangkat, aplikasi menawarkan gabung, ganti, atau simpan terpisah.
+- **Google Drive**: **Simpan → Simpan ke Google Drive** dan **Buka → Buka dari Google Drive**, dengan izin yang hanya mencakup berkas buatan aplikasi. Bila di Drive ada versi yang belum ada di perangkat, aplikasi menawarkan gabung, ganti, atau batal.
+- **Sandi cadangan**: cadangan yang diunduh maupun yang di Drive bisa dienkripsi dengan sandi (AES-256-GCM). Sandi yang lupa tidak bisa dipulihkan.
 - **Gabung salinan dan orang ganda**: orang yang sama dikenali lewat ID tetap, selebihnya disarankan dari NIK, nama, orang tua, dan tanggal lahir. Isi yang kosong dilengkapi, isi yang berbeda dipilih per kolom, dan hasilnya bisa diurungkan.
 - **Data aman**: pohon yang diganti atau dihapus disimpan satu salinan beserta fotonya, yang bisa dipulihkan dari menu **Buka**. Penggantian pohon berjalan utuh atau tidak sama sekali. Hanya satu tab yang bisa mengubah pohon pada satu waktu, dan perubahan yang lebih dari seminggu belum disimpan ke berkas memunculkan pengingat cadangan.
 - **Cadangan dan salinan berbagi**: **Simpan** menghasilkan cadangan lengkap untuk diri sendiri, termasuk NIK. Hasil **Ekspor** tidak memuat NIK, rujukan KK, dan dokumen KK asli kecuali dipilih. Catatan bebas dan foto tetap ikut.
