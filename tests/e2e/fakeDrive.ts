@@ -14,8 +14,11 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
  * and does not list it.
  */
 export class FakeDrive {
-  /** `people`: accounts Google knows by name, whether or not they ever opened the app. */
-  constructor(private people: Account[] = []) {}
+  private people: Account[];
+  /** `people`: accounts Google knows by name, whether or not they ever opened the app. (Written out: scripts/make-docs.mjs loads this file with Node.) */
+  constructor(people: Account[] = []) {
+    this.people = people;
+  }
   files: StoredFile[] = [];
   requests: string[] = [];
   /** What Google would send by email. */

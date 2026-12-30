@@ -1,6 +1,6 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.3.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.4.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
@@ -10,7 +10,7 @@ Diperbarui 30 Desember 2026. Rilis terakhir: v1.3.0. Kotak kosong berarti belum 
 | **v1.1** | Data aman | Rilis |
 | **v1.2** | Fondasi gabung | Rilis |
 | **v1.3** | Google Drive | Rilis |
-| v1.4 | Lengkapi bersama | Belum |
+| **v1.4** | Lengkapi bersama | Rilis |
 | v1.5 | Android | Belum |
 | v1.6 | Pohon terhubung | Belum |
 
@@ -58,14 +58,16 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan 
 
 ## v1.4 — Lengkapi bersama
 
-- [ ] Pemilik membuat salinan berbagi di Drive untuk satu cabang atau seluruh pohon.
-- [ ] Kontributor langsung mengedit berkas bersama itu: mengisi, mengoreksi, dan menambah orang atau hubungan.
-- [ ] Pemilik meninjau perbedaannya sebelum pohon utama berubah. Orang yang dihapus di salinan hanya tampil sebagai catatan.
-- [ ] Perubahan bersamaan dari dua kontributor tidak saling menimpa.
-- [ ] NIK yang diketik kontributor dienkripsi untuk pemilik dan dicocokkan di perangkat pemilik ([ADR 0004](adr/0004-pohon-terhubung-dan-kunci-per-pemilik.md)).
-- [ ] Penerima bisa menyalinnya menjadi pohon miliknya sendiri, lalu membagikannya kembali bila mau.
+- [x] Pemilik membuat salinan bersama di Drive untuk satu cabang atau seluruh pohon.
+- [x] Kontributor langsung mengedit berkas bersama itu: mengisi, mengoreksi, dan menambah orang atau hubungan.
+- [x] Pemilik meninjau perbedaannya sebelum pohon utama berubah. Orang yang dihapus di salinan hanya tampil sebagai catatan.
+- [x] Perubahan bersamaan dari dua kontributor tidak saling menimpa ([ADR 0007](adr/0007-salinan-bersama-di-drive.md)).
+- [x] NIK yang diketik kontributor dienkripsi untuk pemilik dan dicocokkan di perangkat pemilik ([ADR 0004](adr/0004-pohon-terhubung-dan-kunci-per-pemilik.md)).
+- [x] Penerima bisa menyalinnya menjadi pohon miliknya sendiri, lalu membagikannya kembali bila mau.
 
 Drive memberi aplikasi akses per pengguna dan per berkas, sehingga kontributor perlu memilih berkas bersama itu satu kali saat pertama membuka.
+
+- [ ] Dicoba 3–5 kerabat dengan keluarga sungguhan.
 
 **Selesai bila** 3–5 kerabat melengkapi data tanpa dibantu.
 
