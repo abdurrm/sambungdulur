@@ -49,7 +49,7 @@ Aplikasi dibuka dengan pohon awal tiga orang (saya, ayah, ibu) dan "Saya" sudah 
 | No | Bagian | Fungsi |
 |---|---|---|
 | 1 | **Pop-up penyunting** | Terbuka di samping kartu orang terpilih dan berisi datanya, tombol **Ubah data**, **Tambah kerabat**, dan **Hapus orang**. Tombol yang tidak bisa dipakai menuliskan alasannya (mis. *Orang tua sudah ada*). Kanvas tetap bisa diklik dan digeser selama pop-up terbuka. Pop-up bisa **disematkan** menjadi panel tetap di kanan (bagian 3). Di tablet penyunting menjadi laci di kiri; di ponsel menjadi lembar bawah (bagian 13). |
-| 2 | **Buka** | Membuka/mengimpor `.sambung`, `.ged`, atau `.zip`; menautkan folder foto. |
+| 2 | **Buka** | Membuka/mengimpor `.sambung`, `.ged`, atau `.zip`; berpindah pohon, menggabungkan, dan menautkan folder foto. |
 | 3 | **Simpan** (Ctrl+S) | Mengunduh file `.sambung` yang bisa dibuka ulang. |
 | 4 | **Ekspor** | PNG, JPEG, SVG, GEDCOM, dan dokumen silsilah teks. |
 | 5 | **Cari** (Ctrl+F) | Mencari orang berdasarkan nama, tahun, tempat, pekerjaan, atau ID. |
@@ -118,8 +118,10 @@ Bila Anda menutup penyunting atau memilih orang lain saat form berisi perubahan 
 | 3 | Ketik **Nama keluarga kini**. **Nama keluarga lahir** (di sebelahnya) diisi bila berbeda, misalnya nama gadis. |
 | 4 | Pilih **Jenis kelamin**: Perempuan, Laki-laki, atau Lainnya. Pilihan ini menentukan warna cincin foto. |
 | 5 | Pilih **Tanggal lahir** lewat Hari / Bulan / Tahun. Boleh sebagian, misalnya hanya tahun. Untuk tanggal perkiraan, pilih *Tanggal perkiraan atau rentang…* dan tulis format GEDCOM seperti `ABT 1950` atau `BET 1900 AND 1910`. |
-| 6 | Aktifkan **Telah wafat** untuk memunculkan isian **Tanggal wafat**. |
+| 6 | Aktifkan **Telah wafat** untuk memunculkan isian **Tanggal wafat** dan **Tempat wafat**. |
 | 7 | **Simpan** menerapkan perubahan. |
+
+Bila orang itu mempunyai pasangan, di bawahnya ada isian **tanggal nikah**, **bercerai**, dan **tanggal cerai** untuk setiap pasangan. Isian ini tersimpan pada hubungannya, jadi juga tampil di data pasangannya.
 
 ### Tab Biografi
 
@@ -262,10 +264,12 @@ Tekan **Buka**.
 | No | Pilihan | Untuk |
 |---|---|---|
 | 1 | **Buka file…** | `.sambung` (simpanan aplikasi ini), `.ged` (GEDCOM 5.5/5.5.1, UTF-8), `.zip` cadangan MyHeritage Family Tree Builder (berisi `Database/*.ftb`), atau `.zip` berisi `.ged` dan foto. |
-| 2 | **Tautkan folder foto…** | GEDCOM hanya menyimpan *lokasi* foto. Pilih folder fotonya (mis. `*_Photos`) dan foto dicocokkan lewat nama file. Tersedia juga *Tautkan file foto satu per satu* untuk browser tanpa pemilih folder. |
-| 3 | **Mulai pohon baru** | Kembali ke pohon awal tiga orang. |
+| 2 | **Gabungkan file ke pohon ini…** | Menyatukan salinan lain pohon Anda, atau pohon milik kerabat (lihat di bawah). |
+| 3 | **Periksa orang ganda** | Mencari orang yang mungkin tercatat dua kali. |
+| 4 | **Tautkan folder foto…** | GEDCOM hanya menyimpan *lokasi* foto. Pilih folder fotonya (mis. `*_Photos`) dan foto dicocokkan lewat nama file. Tersedia juga *Tautkan file foto satu per satu* untuk browser tanpa pemilih folder. |
+| 5 | **Mulai pohon baru** | Membuat pohon awal tiga orang. Pohon lain tetap ada. |
 
-**Pohon lama tidak hilang.** Bila pohon yang sedang terbuka punya perubahan yang belum disimpan ke file, aplikasi bertanya dulu sebelum menggantinya. Satu salinan pohon sebelumnya beserta fotonya selalu disimpan di browser: pilih **Buka → Pulihkan pohon sebelumnya** untuk mengembalikannya. Pohon yang sedang tampil lalu menggantikan tempatnya, jadi pemulihan juga bisa dibalik. Hanya satu salinan yang disimpan; untuk menyimpan beberapa pohon, pakai file `.sambung`.
+**Setiap berkas menjadi pohon tersendiri.** Pohon yang sedang tampil tidak diganti. Bila pohon di berkas itu sudah ada di perangkat ini, aplikasi bertanya: **Gabungkan**, **Ganti yang ada di perangkat ini**, atau **Simpan keduanya sebagai pohon terpisah**.
 
 Pilih `keluarga-contoh.ged` (ada di `docs/demo`). Aplikasi menampilkan **laporan impor**:
 
@@ -276,9 +280,41 @@ Pilih `keluarga-contoh.ged` (ada di `docs/demo`). Aplikasi menampilkan **laporan
 | 1 | Jumlah orang, keluarga, record lain yang disimpan apa adanya, dan jumlah foto yang dirujuk. Untuk cadangan MyHeritage `.zip`, laporan juga menyebut data yang **tidak** diimpor. |
 
 **Hal penting tentang berkas**
-- **GEDCOM dibuka secara lossless.** Tag yang tidak ditampilkan aplikasi (RESI, MARR, `_UID`, sumber, dll.) tetap ada dan ikut tertulis saat ekspor. Hanya bagian yang Anda ubah yang ditulis ulang.
+- **GEDCOM dibuka secara lossless.** Tag yang tidak ditampilkan aplikasi (RESI, `_UID`, sumber, dll.) tetap ada dan ikut tertulis saat ekspor. Hanya bagian yang Anda ubah yang ditulis ulang.
 - **`.ftb` hanya dibaca.** File MyHeritage tidak pernah diubah. Simpan hasil edit sebagai `.sambung` atau ekspor GEDCOM.
 - File ANSEL tidak didukung. Ekspor ulang dari program asal sebagai UTF-8.
+
+### Beberapa pohon di satu perangkat
+
+![Daftar pohon](img/38-daftar-pohon.png)
+
+| No | Aksi |
+|---|---|
+| 1 | Pohon yang sedang tampil. |
+| 2 | **Buka** berpindah ke pohon itu. Perubahan di pohon sebelumnya sudah tersimpan di browser. |
+| 3 | **Gabungkan ke pohon ini** menyatukannya ke pohon yang sedang tampil. |
+| 4 | Tombol hapus menghapus pohon dari perangkat, setelah konfirmasi. |
+
+Pohon terakhir yang diganti atau dihapus bisa dikembalikan lewat **Buka → Pulihkan pohon sebelumnya**. Hanya **satu** salinan yang disimpan, jadi simpan file `.sambung` untuk pohon yang penting.
+
+### Menggabungkan dua salinan
+
+Contoh: Anda dan kerabat mengubah salinan pohon yang sama. Buka pohon Anda, pilih **Buka → Gabungkan file ke pohon ini…**, lalu pilih file dari kerabat.
+
+![Tinjauan penggabungan](img/39-gabung.png)
+
+| No | Bagian |
+|---|---|
+| 1 | **Mungkin orang yang sama**: tentukan satu per satu. Orang yang dikenali dari salinan pohon yang sama tidak ditanyakan lagi. |
+| 2 | **Orang baru yang akan ditambahkan**. |
+| 3 | **Isi yang berbeda**: isi di pohon Anda terpilih lebih dulu. Pilih isi yang lain bila lebih benar. |
+| 4 | **Gabungkan** menerapkan semuanya sekaligus. **Ctrl+Z** mengembalikan pohon seperti sebelum digabung. |
+
+Isi yang kosong di pohon Anda dilengkapi dari pohon lain. **Orang yang sudah Anda hapus tetapi masih ada di salinan lain muncul lagi sebagai orang baru**, jadi periksa bagian itu sebelum menggabungkan.
+
+### Orang yang tercatat dua kali
+
+**Buka → Periksa orang ganda** menampilkan pasangan catatan yang mirip beserta alasannya: NIK sama, nama sama, orang tua sama, atau tanggal lahir sama. Tinjau untuk menggabungkan keduanya, atau nyatakan bahwa mereka orang yang berbeda supaya tidak disarankan lagi. Aplikasi tidak pernah menggabungkan sendiri.
 
 ---
 
@@ -611,12 +647,13 @@ Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi *
 | Ekspor PNG gagal pada pohon sangat besar | Batas kanvas browser. Kurangi generasi atau ekspor **SVG**. |
 | Karakter GEDCOM tampak rusak | Berkas bukan UTF-8. Aplikasi membaca sebagai Windows-1252 dan memberi peringatan. Ekspor ulang sebagai UTF-8 dari program asal. |
 | Pekerjaan/fakta tidak tampil di kartu | Ukuran huruf **Besar** menyembunyikannya, atau kolomnya dimatikan di Pengaturan pohon. |
-| Salah membuka file dan pohon lama terganti | **Buka → Pulihkan pohon sebelumnya**. |
+| Salah mengganti atau menghapus pohon | **Buka → Pulihkan pohon sebelumnya**. |
+| Satu orang muncul dua kali | **Buka → Periksa orang ganda** (bagian 7). |
 | Muncul *Pohon ini sedang dibuka di tab lain* | Tekan **Ubah di sini**, atau tutup tab yang lain. |
 | Data hilang setelah membersihkan data situs | Salinan kerja ada di penyimpanan browser. Selalu simpan `.sambung` atau ekspor GEDCOM sebagai cadangan. |
 
 **Batasan yang perlu diketahui**
-- Kolom GEDCOM yang bisa diedit: nama, jenis kelamin, kelahiran (tanggal/tempat), kematian, pekerjaan, catatan pertama, foto utama, dan relasi keluarga. Lainnya dipertahankan tetapi tidak bisa diedit.
+- Kolom GEDCOM yang bisa diedit: nama, jenis kelamin, kelahiran (tanggal/tempat), kematian (tanggal/tempat), tanggal nikah, perceraian, pekerjaan, catatan pertama, foto utama, dan relasi keluarga. Lainnya dipertahankan tetapi tidak bisa diedit.
 - Berkas MyHeritage `.ftb` hanya bisa **diimpor** (hanya-baca); fakta seperti tempat tinggal, pemakaman, dan pernikahan belum ikut diimpor.
 - Selengkapnya ada di bagian *Batasan format* pada [README](../README.md).
 

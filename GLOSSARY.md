@@ -56,6 +56,18 @@ _Hindari_: Kolaborator, editor, pemilik proyek.
 Isian, koreksi, serta orang atau hubungan baru dari kontributor yang belum menjadi data silsilah sebelum disetujui pemilik proyek.
 _Hindari_: Sinkronisasi, penggabungan otomatis.
 
+**Penggabungan salinan**:
+Menyatukan dua salinan silsilah, atau silsilah milik kerabat, ke dalam silsilah pengguna setelah setiap perbedaan ditinjau.
+_Hindari_: Sinkronisasi; pohon terhubung.
+
+**Duplikat**:
+Dua catatan dalam satu silsilah yang sudah dipastikan pengguna sebagai orang yang sama.
+_Hindari_: Kandidat kecocokan untuk yang belum dipastikan.
+
+**Salinan pemulihan**:
+Salinan silsilah terakhir yang diganti atau dihapus, disimpan otomatis di perangkat agar bisa dikembalikan.
+_Hindari_: Cadangan.
+
 **Pohon terhubung**:
 Dua silsilah atau lebih dengan pemilik berbeda yang menautkan orang yang sama atas persetujuan setiap pemilik; masing-masing tetap milik pemiliknya.
 _Hindari_: Penggabungan pohon, peleburan, sinkronisasi.

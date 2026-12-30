@@ -1,5 +1,15 @@
 # Laporan Pengujian — SambungDulur
 
+## v1.2.0 — pemeriksaan pra-rilis 30 Desember 2026
+
+- `npm test`: **135/135 lulus**. `tsc`: tanpa kesalahan.
+- `npx playwright test`: **95/95 lulus dalam satu run penuh** (sekitar 2 menit), Microsoft Edge desktop dan emulasi ponsel.
+- Uji acak atas 150 pasang salinan yang diubah terpisah: tidak ada orang, hubungan, atau isi yang hilang setelah digabung.
+- Pemindahan penyimpanan dari v1.1 diuji untuk pohon, foto, salinan pemulihan, status cadangan, dan keadaan saat tab v1.1 masih terbuka.
+- Pencocokan dan penggabungan pada 4.000 orang memakan sekitar 0,4 detik pada komputer pengembang (sebelum perbaikan: 6,5 detik).
+- Bug yang ditemukan saat uji lalu diperbaiki: foto pohon lama sempat tampil setelah pohon diambil alih tab lain, kartu pilihan di menu Buka terpotong di ponsel, dan laporan impor berada di bawah batas layar.
+- Belum diuji: ponsel fisik, dan browser selain Edge/Chromium.
+
 ## v1.1.0 — pemeriksaan pra-rilis 30 Desember 2026
 
 - `npm test`: **108/108 lulus**. `tsc`: tanpa kesalahan.

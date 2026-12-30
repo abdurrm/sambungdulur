@@ -1,6 +1,6 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.1.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.2.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
@@ -8,7 +8,7 @@ Diperbarui 30 Desember 2026. Rilis terakhir: v1.1.0. Kotak kosong berarti belum 
 |---|---|---|
 | v1.0.1 | Pasangan lama, impor KK, ekspor cabang | Rilis |
 | **v1.1** | Data aman | Rilis |
-| v1.2 | Fondasi gabung | Belum |
+| **v1.2** | Fondasi gabung | Rilis |
 | v1.3 | Google Drive | Belum |
 | v1.4 | Lengkapi bersama | Belum |
 | v1.5 | Android | Belum |
@@ -34,13 +34,13 @@ Membuka berkas, menutup tab, atau membagikan silsilah tidak boleh menghilangkan 
 
 ## v1.2 — Fondasi gabung
 
-- [ ] ID proyek dan ID orang yang unik lintas salinan, dengan migrasi untuk pohon dan berkas lama. Nomor GEDCOM asli tetap dipertahankan saat ekspor.
-- [ ] Waktu perubahan terakhir per orang dan hubungan.
-- [ ] Beberapa pohon dalam satu perangkat; membuka berkas tidak lagi mengganti pohon yang ada.
-- [ ] Saran kemungkinan duplikat. NIK sama menjadi petunjuk terkuat; bila kosong dipakai nama, orang tua, dan tanggal lahir.
-- [ ] Gabung duplikat dengan peninjauan per kolom dan hubungan, dan bisa diurungkan. Tidak pernah otomatis.
-- [ ] NIK ganda diperiksa saat impor GEDCOM.
-- [ ] Kolom tempat wafat, tanggal nikah, dan perceraian.
+- [x] ID proyek dan ID orang yang unik lintas salinan, dengan migrasi untuk pohon dan berkas lama. Nomor GEDCOM asli tetap dipertahankan saat ekspor ([ADR 0005](adr/0005-id-tetap-dan-penggabungan-ditinjau.md)).
+- [x] Waktu perubahan terakhir per orang dan hubungan.
+- [x] Beberapa pohon dalam satu perangkat; membuka berkas tidak lagi mengganti pohon yang ada.
+- [x] Saran kemungkinan duplikat. NIK sama menjadi petunjuk terkuat; bila kosong dipakai nama, orang tua, dan tanggal lahir.
+- [x] Gabung duplikat dengan peninjauan per kolom dan hubungan, dan bisa diurungkan. Tidak pernah otomatis.
+- [x] NIK ganda diperiksa saat impor GEDCOM.
+- [x] Kolom tempat wafat, tanggal nikah, dan perceraian.
 
 **Selesai bila** dua salinan pohon yang diubah terpisah bisa digabung tanpa ID bentrok dan tanpa kehilangan data.
 
