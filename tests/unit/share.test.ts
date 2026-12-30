@@ -148,6 +148,13 @@ describe('what others write to the file', () => {
     expect((await ani.join()).doc.order).toEqual(['I1', 'I2', 'I3', 'I4', 'I5']);
   });
 
+  it('can be read when a GEDCOM file had three partners in one family', async () => {
+    const doc = tree();
+    doc.families.F1 = { ...doc.families.F1, partners: ['I1', 'I2', 'I5'] };
+    const { ani } = await setup(undefined, doc);
+    expect(ani.doc.families.F1.partners).toEqual(['I1', 'I2']);
+  });
+
   it('is not overwritten when a newer app wrote it', async () => {
     const { drive, ani } = await setup();
     ani.doc = edit(ani.doc, (d) => updatePerson(d, named(d, 'Dewi'), { profession: 'Bidan' }));
@@ -172,6 +179,9 @@ describe('what others write to the file', () => {
     await craft(drive, (s) => Object.assign(s.info, { key: 'evil', owner: 'Somebody' }));
     await owner.publish();
     expect(drive.head().info).toMatchObject({ key: 'key', owner: 'Ibu' });
+    await craft(drive, (s) => (s.info.owner = 'Somebody'));
+    await owner.publish();
+    expect(drive.head().info.owner).toBe('Ibu');
   });
 });
 
@@ -228,7 +238,10 @@ describe('the shared copy', () => {
     await ani.send();
     expect(waiting(drive.head())).toEqual({ count: 1, names: ['Ani'] });
     const { doc } = await owner.review();
-    expect(mergeTrees(owner.doc, doc).items.map((x) => x.what)).toContain('partners');
+    const { items } = mergeTrees(owner.doc, doc, { review: true });
+    expect(items.map((x) => x.what)).toEqual(['partners', 'marriageDate']);
+    const without = mergeTrees(owner.doc, doc, { review: true, choices: { [items[1].key]: 'mine' } }).doc;
+    expect(Object.values(without.families).some((f) => f.marriageDate)).toBe(false);
     // A new person with a family of their own is still one thing.
     ani.doc = edit(ani.doc, (d) => addPartner(d, named(d, 'Joko')).doc);
     await ani.send();

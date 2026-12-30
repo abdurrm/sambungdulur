@@ -605,7 +605,7 @@ const id: Record<Key, string> = {
   shPhotoLeave: 'Tidak ditambahkan',
   shOutside: '{who} belum ada di salinan bersama. Setelah Anda memperbaruinya, kerabat bisa melihat semua isian tentang orang ini di sana, kecuali NIK dan KK.',
   crashTitle: 'Pohon ini tidak bisa ditampilkan',
-  crashText: 'Terjadi kesalahan saat menampilkannya. Tidak ada yang terhapus: pohon Anda masih tersimpan di browser ini. Muat ulang halaman dulu. Jika tidak membantu, simpan pohon ini sebagai file, lalu buka pohon lain.',
+  crashText: 'Terjadi kesalahan saat menampilkannya. Tidak ada yang terhapus: pohon Anda masih tersimpan di browser ini. Muat ulang halaman dulu. Jika tidak membantu, simpan pohon ini sebagai file, lalu buka pohon lain. File itu tidak bersandi dan memuat semuanya, termasuk NIK dan KK.',
   crashReload: 'Muat ulang',
   crashSave: 'Simpan pohon ini sebagai file',
   crashOpen: 'Buka “{title}”',

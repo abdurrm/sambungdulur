@@ -626,7 +626,7 @@ const en = {
   shPhotoLeave: 'Do not add',
   shOutside: '{who} is not in the shared copy yet. After you update it, relatives can see everything about this person there, except NIK and family cards.',
   crashTitle: 'This tree cannot be shown',
-  crashText: 'Something went wrong while showing it. Nothing has been deleted: your trees are still stored in this browser. Reload the page first. If that does not help, save this tree as a file and open another tree.',
+  crashText: 'Something went wrong while showing it. Nothing has been deleted: your trees are still stored in this browser. Reload the page first. If that does not help, save this tree as a file and open another tree. The file has no password and holds everything, NIK and family cards included.',
   crashReload: 'Reload',
   crashSave: 'Save this tree as a file',
   crashOpen: 'Open “{title}”',

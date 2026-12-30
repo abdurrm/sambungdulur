@@ -125,9 +125,9 @@ function checked(raw: TreeDoc): TreeDoc {
   };
   const [order, persons] = all<Person>(raw.order, raw.persons, (id, p) => record(id, p, PERSON_FIELDS) as Person);
   const [familyOrder, families] = all<Family>(raw.familyOrder, raw.families, (id, f) => {
-    const partners = [...new Set(list<string>(f?.partners))];
+    const partners = [...new Set(list<string>(f?.partners))].slice(0, 2); // a GEDCOM file can have more
     const children = [...new Set(list<string>(f?.children))];
-    if (partners.length > 2 || ![...partners, ...children].every((p) => Object.hasOwn(persons, p)) || partners.some((p) => children.includes(p))) throw refuse();
+    if (![...partners, ...children].every((p) => Object.hasOwn(persons, p)) || partners.some((p) => children.includes(p))) throw refuse();
     return { ...record(id, f, FAMILY_FIELDS), partners, children } as Family;
   });
   if (!order.length) throw refuse();
@@ -398,9 +398,9 @@ export function firstShared(copy: { doc: TreeDoc; media: Bytes }, owner: string,
  * `owner`: name and key as the owner has them, because relatives could have changed what the file says.
  */
 export function publish(file: SharedTree, copy: { doc: TreeDoc; media: Bytes }, owner: { owner: string; key: string }, reviewed?: { doc: TreeDoc; settled: string[] }): SharedTree {
-  const shared = file.info.key === owner.key ? file : { ...file, info: { ...file.info, ...owner } };
+  const shared = file.info.key === owner.key && file.info.owner === owner.owner ? file : { ...file, info: { ...file.info, ...owner } };
   const from = reviewed?.doc ?? shared.base;
-  if (!reviewed && !changesBetween(from, copy.doc).length && copy.doc.title === shared.base.title) return shared; // the same object as `file`, unless the key was wrong
+  if (!reviewed && !changesBetween(from, copy.doc).length && copy.doc.title === shared.base.title) return shared; // the same object as `file`, unless its key or name was wrong
   const next = combine(shared, from, copy, undefined, true);
   const settled = [...new Set([...next.info.settled, ...(reviewed?.settled ?? [])])].slice(-NEWEST);
   const gone = new Set(settled);

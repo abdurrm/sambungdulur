@@ -605,7 +605,7 @@ const jv: Record<Key, string> = {
   shPhotoLeave: 'Ora ditambahaké',
   shOutside: '{who} durung ana ing salinan bareng. Sawisé sampéyan nganyari, sedulur bisa ndeleng kabèh isian bab wong iki ing kana, kajaba NIK lan KK.',
   crashTitle: 'Wit iki ora bisa ditampilaké',
-  crashText: 'Ana kaluputan nalika nampilaké. Ora ana sing kabusak: wit sampéyan isih kasimpen ing browser iki. Muat ulang kaca iki dhisik. Yèn ora mbantu, simpen wit iki dadi file, banjur bukak wit liya.',
+  crashText: 'Ana kaluputan nalika nampilaké. Ora ana sing kabusak: wit sampéyan isih kasimpen ing browser iki. Muat ulang kaca iki dhisik. Yèn ora mbantu, simpen wit iki dadi file, banjur bukak wit liya. File kuwi tanpa sandhi lan ngemot kabèh, kalebu NIK lan KK.',
   crashReload: 'Muat ulang',
   crashSave: 'Simpen wit iki dadi file',
   crashOpen: 'Bukak “{title}”',

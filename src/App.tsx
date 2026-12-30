@@ -472,7 +472,8 @@ export default function App() {
   dialogRef.current = dialog;
   useEffect(() => {
     const next = invitationLater.current;
-    if (dialog || !next) return;
+    // A tab that another one has taken over does not open it: that would store this tab's older tree.
+    if (dialog || !next || !readyRef.current) return;
     invitationLater.current = null;
     openInvitationRef.current(next);
   }, [dialog]);

@@ -12,7 +12,7 @@ import { Icon } from './icons';
 import { useDrive } from './useDrive';
 
 type Owner = Extract<ShareState, { role: 'owner' }>;
-type State = { people: Access[]; anyone: boolean; count: number; names: string[] } | 'gone' | null;
+type State = { people: Access[]; anyone: boolean; count: number; names: string[]; unread?: true } | 'gone' | null;
 
 /** "Lengkapi bersama" for the owner: make the shared copy, invite relatives, review, bring it up to date, stop. */
 export default function ShareDialog(props: {
@@ -50,7 +50,10 @@ export default function ShareDialog(props: {
   const load = async (id = file) => {
     if (!id) return;
     if (!(await findShared(id))?.mine) return setState('gone');
-    const [now, { shared }] = await Promise.all([listAccess(id), look(remote(id))]);
+    // Also when the copy itself cannot be read: the owner can always take access away, and stop.
+    const now = await listAccess(id);
+    setState({ count: 0, names: [], unread: true, ...now });
+    const { shared } = await look(remote(id));
     setState({ ...now, ...waiting(shared) });
   };
   const started = useRef(false);
@@ -129,7 +132,7 @@ export default function ShareDialog(props: {
       {share && state === 'gone' && !busy && <p className="warn-text" data-testid="share-gone">{t('shGone')}</p>}
       {share && ready && (
         <fieldset className="share-manage" disabled={busy}>
-          <section>
+          {!ready.unread && <section>
             {!share.reviewed && <p data-testid="share-waiting">{ready.count ? t('shWaiting', { n: ready.count, names: ready.names.join(', ') || t('shSomeone') }) : t('shNoneWaiting')}</p>}
             {share.reviewed && <p className="warn-text" data-testid="share-unpublished">{t('shPublishReviewed')}</p>}
             <div className="share-actions">
@@ -137,7 +140,7 @@ export default function ShareDialog(props: {
               <button className={`btn${share.reviewed ? ' primary' : ''}`} onClick={() => run(async () => (await props.onPublish(), await load()), t('shPublished'))} data-testid="share-publish">{t('shPublish')}</button>
             </div>
             {!share.reviewed && <p className="note">{t('shPublishHelp')}</p>}
-          </section>
+          </section>}
           <section>
             <div className="section-label">{t('shPeople')}</div>
             {ready.people.length === 0 && !ready.anyone && <p className="note" data-testid="share-nobody">{t('shNobody')}</p>}

@@ -438,7 +438,6 @@ test('the review shows new people, extra photos and every answer, and a damaged 
   });
   await review(owner);
   const dialog = owner.getByTestId('merge-dialog');
-  await dialog.getByTestId('merge-new').locator('summary').click();
   await expect(dialog.getByTestId('merge-about')).toContainText('Malang');
   await expect(dialog.getByTestId('merge-about').locator('img')).toHaveCount(1);
   const born = dialog.getByTestId('merge-conflict').getByTestId('merge-item');
@@ -468,6 +467,20 @@ test('the review shows new people, extra photos and every answer, and a damaged 
   await owner.reload();
   await expect(card(owner, 'Rara')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('a copy that cannot be read can still be stopped', async ({ browser }) => {
+  const drive = new FakeDrive([OWNER, ANI]);
+  const { page: owner } = await ownerStarts(browser, drive, [ANI]);
+  write(drive, (_doc, info) => (info.v = 2));
+  await owner.getByTestId('btn-share').click();
+  await expect(owner.getByTestId('drive-error')).toContainText('newer version');
+  await expect(owner.getByTestId('share-people')).toContainText(ANI.name);
+  await expect(owner.getByTestId('share-review')).toHaveCount(0);
+  await owner.getByTestId('share-stop').click();
+  await owner.getByTestId('confirm-ok').click();
+  await expect(owner.getByTestId('share-dialog')).toHaveCount(0);
+  expect(drive.shared()).toEqual([]);
 });
 
 test('the owner is told when an answer would share somebody from outside the branch', async ({ browser }) => {

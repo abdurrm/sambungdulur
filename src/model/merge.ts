@@ -405,6 +405,11 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
       usedIds.add(id);
       target = { ...fb, id, partners, children: [] };
       if (target.uid && byUid.has(target.uid)) delete target.uid;
+      // Two people who were here already: what is said about their marriage is a proposal of its own.
+      if (opts.review && partners.length === 2 && !partners.some((p) => isNew.has(p))) for (const field of MARRIAGE_FIELDS) {
+        if (isEmpty(field, fb[field])) continue;
+        if (choose({ key: `${fbid} ${field}`, kind: 'fill', what: field, about: partners, mine: undefined, theirs: fb[field], theirsAt: fb.updatedAt }) === 'mine') delete target[field];
+      }
       doc.familyOrder.push(id);
       put(target);
     } else {

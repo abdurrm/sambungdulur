@@ -75,7 +75,7 @@ export default function MergeDialog(props: {
   const [ready, setReady] = useState<{ mine: MediaBlobs; same: Map<string, string> } | null>(null);
   const [look, setLook] = useState(false);
   const [drop, setDrop] = useState(false);
-  const [showNew, setShowNew] = useState(false);
+  const [showNew, setShowNew] = useState(!!review);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -357,7 +357,7 @@ export default function MergeDialog(props: {
           </fieldset>
         )}
         {result && matches && matches.others.length > 0 && (
-          <details className="mg-details" onToggle={(e) => setShowNew(e.currentTarget.open)} data-testid="merge-new">
+          <details className="mg-details" open={showNew} onToggle={(e) => setShowNew(e.currentTarget.open)} data-testid="merge-new">
             <summary>{t('mgNew', { n: matches.others.filter((id) => links[id]?.kind !== 'skip').length })}</summary>
             {showNew && matches.others.map((id) => (
               <div key={id}>
