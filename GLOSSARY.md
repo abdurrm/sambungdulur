@@ -39,3 +39,31 @@ _Hindari_: Orang dalam silsilah sebagai sinonim akun pengguna.
 **Pemilik proyek**:
 Pengguna yang memiliki proyek silsilah dan, dalam rencana penyimpanan Google Drive, menjadi pemilik berkas proyek tersebut.
 _Hindari_: Kepala keluarga untuk menyebut pemilik proyek.
+
+**Cadangan**:
+Berkas berisi seluruh proyek, termasuk NIK, yang disimpan pemilik proyek untuk memulihkan silsilahnya sendiri.
+_Hindari_: Salinan berbagi; ekspor untuk menyebut cadangan.
+
+**Salinan berbagi**:
+Salinan silsilah, penuh atau satu cabang, yang ditujukan bagi orang lain dan tidak memuat NIK kecuali pemilik proyek memilihnya.
+_Hindari_: Cadangan.
+
+**Kontributor**:
+Kerabat yang mengedit salinan berbagi untuk melengkapi silsilah milik orang lain, tanpa menjadi pemilik proyek itu.
+_Hindari_: Kolaborator, editor, pemilik proyek.
+
+**Usulan kontributor**:
+Isian, koreksi, serta orang atau hubungan baru dari kontributor yang belum menjadi data silsilah sebelum disetujui pemilik proyek.
+_Hindari_: Sinkronisasi, penggabungan otomatis.
+
+**Pohon terhubung**:
+Dua silsilah atau lebih dengan pemilik berbeda yang menautkan orang yang sama atas persetujuan setiap pemilik; masing-masing tetap milik pemiliknya.
+_Hindari_: Penggabungan pohon, peleburan, sinkronisasi.
+
+**Pohon besar**:
+Tampilan gabungan dari pohon-pohon terhubung, bukan silsilah tersendiri yang mempunyai pemilik.
+_Hindari_: Pohon induk, pohon pusat.
+
+**Undangan hubung**:
+Ajakan seorang pemilik proyek kepada pemilik lain yang dikenalnya untuk menjadikan silsilah mereka pohon terhubung.
+_Hindari_: Berbagi; undangan kontributor.
