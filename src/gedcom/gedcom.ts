@@ -1,5 +1,7 @@
 import type { Family, Gender, MediaItem, PersonFields, TreeDoc } from '../model/types';
 import { DEFAULT_SETTINGS } from '../model/types';
+import { ensureIds } from '../model/ids';
+import type { MarriageFields } from '../model/relations';
 import {
   child,
   childrenTagged,
@@ -65,6 +67,17 @@ interface Extracted extends Omit<PersonFields, 'photoId'> {
   photoPath: string;
 }
 
+const uidOf = (rec: GedNode): string | undefined => (child(rec, '_UID') ?? child(rec, 'UID'))?.value.trim() || undefined;
+
+/** Marriage and divorce of a FAM record; only what is there. */
+function extractMarriage(fam: GedNode): MarriageFields {
+  const marriageDate = child(child(fam, 'MARR'), 'DATE')?.value.trim();
+  const div = child(fam, 'DIV');
+  const divorced = !!div && div.value.trim().toUpperCase() !== 'N';
+  const divorceDate = divorced ? child(div, 'DATE')?.value.trim() : undefined;
+  return { ...(marriageDate ? { marriageDate } : {}), ...(divorced ? { divorced } : {}), ...(divorceDate ? { divorceDate } : {}) };
+}
+
 function noteText(indi: GedNode, notes: Map<string, GedNode>): string {
   const n = child(indi, 'NOTE');
   if (!n) return '';
@@ -87,6 +100,7 @@ export function extractPerson(indi: GedNode, notes: Map<string, GedNode>): Extra
     birthPlace: child(birt, 'PLAC')?.value.trim() ?? '',
     deceased: !!deat,
     deathDate: child(deat, 'DATE')?.value.trim() ?? '',
+    ...(child(deat, 'PLAC')?.value.trim() ? { deathPlace: child(deat, 'PLAC')!.value.trim() } : {}),
     profession: child(indi, 'OCCU')?.value.trim() ?? '',
     facts: noteText(indi, notes),
     photoPath: child(primaryObje(indi), 'FILE')?.value.trim() ?? '',
@@ -156,7 +170,7 @@ export function importGedcom(text: string, title = 'Imported tree'): { doc: Tree
     if (r.tag === 'INDI' && r.xref) {
       const { photoPath, ...fields } = extractPerson(r, notes);
       const photoId = photoPath ? mediaId(photoPath) : '';
-      doc.persons[r.xref] = { id: r.xref, ...fields, photoId };
+      doc.persons[r.xref] = { id: r.xref, uid: uidOf(r), ...fields, photoId };
       doc.order.push(r.xref);
       const extra = childrenTagged(r, 'OBJE')
         .map((o) => child(o, 'FILE')?.value.trim() ?? '')
@@ -175,7 +189,7 @@ export function importGedcom(text: string, title = 'Imported tree'): { doc: Tree
     const children = childrenTagged(r, 'CHIL')
       .map((n) => ptr(n.value))
       .filter((x): x is string => !!x && !!doc.persons[x]);
-    doc.families[r.xref] = { id: r.xref, partners, children };
+    doc.families[r.xref] = { id: r.xref, uid: uidOf(r), partners, children, ...extractMarriage(r) };
     doc.familyOrder.push(r.xref);
   }
   doc.focusId = doc.order[0] ?? '';
@@ -184,7 +198,7 @@ export function importGedcom(text: string, title = 'Imported tree'): { doc: Tree
     doc.settings.descendantGenerations = -1;
   }
   return {
-    doc,
+    doc: ensureIds(doc),
     stats: {
       individuals: doc.order.length,
       families: doc.familyOrder.length,
@@ -194,11 +208,56 @@ export function importGedcom(text: string, title = 'Imported tree'): { doc: Tree
   };
 }
 
+/**
+ * A tree from v1.1 or older has no place of death, marriage date or divorce of its own: they were only in its GEDCOM
+ * source. Read them from there, or the next export would take them for cleared by the user and remove them.
+ */
+function fillFromSource(doc: TreeDoc): TreeDoc {
+  if (!doc.gedcomSource) return doc;
+  const records = new Map<string, GedNode>();
+  for (const r of parseGedcomText(doc.gedcomSource).records) if (r.xref && (r.tag === 'INDI' || r.tag === 'FAM')) records.set(r.xref, r);
+  const members = (rec: GedNode) => rec.children.filter((c) => ['HUSB', 'WIFE', 'CHIL'].includes(c.tag)).map((c) => ptr(c.value) ?? '');
+  // Old versions gave the number of a deleted person or family to a new one, which then has nothing in common with the record.
+  const sameFamily = (f: Family, rec: GedNode) => members(rec).some((x) => f.partners.includes(x) || f.children.includes(x));
+  const samePerson = (id: string, was: Extracted, rec: GedNode) => {
+    const p = doc.persons[id];
+    const known = (['givenName', 'surnameAtBirth', 'surnameNow', 'birthDate', 'birthPlace', 'deathDate'] as const).filter((k) => was[k]);
+    const links = rec.children.filter((c) => ['FAMC', 'FAMS'].includes(c.tag));
+    // A record that says nothing else cannot be told apart: keep its data.
+    if (!known.length && !links.length) return true;
+    return known.some((k) => was[k] === p[k]) ||
+      links.some((c) => [...(doc.families[ptr(c.value) ?? '']?.partners ?? []), ...(doc.families[ptr(c.value) ?? '']?.children ?? [])].includes(id));
+  };
+  const persons = { ...doc.persons };
+  for (const id of doc.order) {
+    const rec = records.get(id);
+    if (rec?.tag !== 'INDI' || !persons[id].deceased || persons[id].deathPlace !== undefined) continue;
+    const was = extractPerson(rec, new Map());
+    if (was.deathPlace && samePerson(id, was, rec)) persons[id] = { ...persons[id], deathPlace: was.deathPlace };
+  }
+  const families = { ...doc.families };
+  for (const id of doc.familyOrder) {
+    const rec = records.get(id);
+    if (rec?.tag === 'FAM' && sameFamily(families[id], rec)) families[id] = { ...extractMarriage(rec), ...families[id] };
+  }
+  return { ...doc, persons, families };
+}
+
+/** A tree from any version, ready for this one. Only data from before v1.2 has no uid. */
+export function upgradeTree(doc: TreeDoc): TreeDoc {
+  if (doc.uid) return ensureIds(doc);
+  try {
+    return ensureIds(fillFromSource(doc));
+  } catch {
+    return ensureIds(doc); // a source that cannot be read must not keep the tree itself from opening
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Export (diff-apply onto the original record tree)
 // ---------------------------------------------------------------------------
 
-function freshFile(): GedFile {
+export function freshFile(): GedFile {
   const today = new Date();
   const months = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   return {
@@ -259,19 +318,19 @@ function applyName(indi: GedNode, want: Extracted, have: Extracted | null) {
 
 const EVENT_ANCHORS = ['NAME', 'SEX', 'BIRT'];
 
-function applyEventField(indi: GedNode, tag: 'BIRT' | 'DEAT', sub: 'DATE' | 'PLAC', value: string) {
+function applyEventField(indi: GedNode, tag: 'BIRT' | 'DEAT' | 'MARR' | 'DIV', sub: 'DATE' | 'PLAC', value: string) {
   let ev = child(indi, tag);
   if (!value) {
     const s = child(ev, sub);
     if (ev && s) {
       removeChild(ev, s);
-      if (ev.children.length === 0 && tag === 'BIRT' && !ev.value) removeChild(indi, ev);
-      else if (ev.children.length === 0 && tag === 'DEAT') setValue(ev, 'Y');
+      if (ev.children.length === 0 && (tag === 'BIRT' || tag === 'MARR') && !ev.value) removeChild(indi, ev);
+      else if (ev.children.length === 0 && (tag === 'DEAT' || tag === 'DIV')) setValue(ev, 'Y');
     }
     return;
   }
-  if (!ev) ev = ensureChild(indi, tag, tag === 'BIRT' ? ['NAME', 'SEX'] : EVENT_ANCHORS);
-  if (tag === 'DEAT' && ev.value === 'Y') setValue(ev, '');
+  if (!ev) ev = ensureChild(indi, tag, tag === 'BIRT' ? ['NAME', 'SEX'] : tag === 'DEAT' ? EVENT_ANCHORS : ['HUSB', 'WIFE', 'CHIL', 'MARR']);
+  if ((tag === 'DEAT' || tag === 'DIV') && ev.value === 'Y') setValue(ev, '');
   const s = ensureChild(ev, sub, sub === 'PLAC' ? ['TYPE', 'DATE'] : ['TYPE']);
   setValue(s, value);
 }
@@ -311,6 +370,7 @@ function applyPerson(
       }
     }
   }
+  if (want.deceased && (want.deathPlace ?? '') !== (have?.deathPlace ?? '')) applyEventField(indi, 'DEAT', 'PLAC', want.deathPlace ?? '');
   if (!have || have.profession !== want.profession) {
     const occu = child(indi, 'OCCU');
     if (want.profession) setValue(occu ?? ensureChild(indi, 'OCCU', ['BIRT', 'DEAT']), want.profession);
@@ -338,7 +398,7 @@ function applyPerson(
   }
 }
 
-function reconcilePointers(rec: GedNode, tags: string[], want: { tag: string; xref: string }[]) {
+export function reconcilePointers(rec: GedNode, tags: string[], want: { tag: string; xref: string }[]) {
   const existing = rec.children.filter((c) => tags.includes(c.tag));
   const same =
     existing.length === want.length && existing.every((c, i) => c.tag === want[i].tag && ptr(c.value) === want[i].xref);
@@ -354,6 +414,26 @@ function reconcilePointers(rec: GedNode, tags: string[], want: { tag: string; xr
   const insertAt = kept.filter((c) => rec.children.indexOf(c) < firstIdx).length;
   kept.splice(insertAt, 0, ...rebuilt);
   rec.children = kept;
+}
+
+/** FAMC/FAMS of a person's record, as the tree has them. */
+export function linkToFamilies(doc: TreeDoc, id: string, rec: GedNode) {
+  const want: { tag: string; xref: string }[] = [];
+  for (const fid of doc.familyOrder) if (doc.families[fid].children.includes(id)) want.push({ tag: 'FAMC', xref: fid });
+  for (const fid of doc.familyOrder) if (doc.families[fid].partners.includes(id)) want.push({ tag: 'FAMS', xref: fid });
+  reconcilePointers(rec, ['FAMC', 'FAMS'], want);
+}
+
+function applyMarriage(fam: GedNode, want: MarriageFields) {
+  const have = extractMarriage(fam);
+  if ((want.marriageDate ?? '') !== (have.marriageDate ?? '')) applyEventField(fam, 'MARR', 'DATE', want.marriageDate ?? '');
+  if (!want.divorced) {
+    const div = child(fam, 'DIV');
+    if (have.divorced && div) removeChild(fam, div);
+    return;
+  }
+  if (!have.divorced) setValue(ensureChild(fam, 'DIV', ['HUSB', 'WIFE', 'CHIL', 'MARR']), 'Y');
+  if ((want.divorceDate ?? '') !== (have.divorceDate ?? '')) applyEventField(fam, 'DIV', 'DATE', want.divorceDate ?? '');
 }
 
 function familyPointers(doc: TreeDoc, f: Family) {
@@ -408,6 +488,7 @@ export function exportGedcom(doc: TreeDoc, opts: GedcomExportOptions = {}): stri
     } else {
       const created: GedNode = { ...node('INDI'), xref: id };
       applyPerson(created, want, null, notes);
+      if (p.uid) created.children.push(node('_UID', p.uid));
       newRecords.push(created);
       indis.set(id, created);
       touched.add(id);
@@ -437,23 +518,23 @@ export function exportGedcom(doc: TreeDoc, opts: GedcomExportOptions = {}): stri
       want.forEach((w) => touched.add(w.xref));
     }
     reconcilePointers(rec, ['HUSB', 'WIFE', 'CHIL'], want);
+    applyMarriage(rec, f);
   }
   for (const fid of doc.familyOrder) {
     if (fams.has(fid)) continue;
     const f = doc.families[fid];
     const rec: GedNode = { ...node('FAM'), xref: fid };
     reconcilePointers(rec, ['HUSB', 'WIFE', 'CHIL'], familyPointers(doc, f));
+    applyMarriage(rec, f);
+    if (f.uid) rec.children.push(node('_UID', f.uid));
     newRecords.push(rec);
     [...f.partners, ...f.children].forEach((x) => touched.add(x));
   }
-  // FAMC/FAMS for touched persons only, so untouched records stay byte-identical.
+  // Touched persons only, so untouched records stay byte-identical.
   for (const id of touched) {
     const rec = indis.get(id);
     if (!rec || !doc.persons[id]) continue;
-    const want: { tag: string; xref: string }[] = [];
-    for (const fid of doc.familyOrder) if (doc.families[fid].children.includes(id)) want.push({ tag: 'FAMC', xref: fid });
-    for (const fid of doc.familyOrder) if (doc.families[fid].partners.includes(id)) want.push({ tag: 'FAMS', xref: fid });
-    reconcilePointers(rec, ['FAMC', 'FAMS'], want);
+    linkToFamilies(doc, id, rec);
   }
   if (newRecords.length) {
     const trlr = file.records.findIndex((r) => r.tag === 'TRLR');

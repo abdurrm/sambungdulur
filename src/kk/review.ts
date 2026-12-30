@@ -1,6 +1,6 @@
 import type { KkSource, Person, PersonFields, TreeDoc } from '../model/types';
 import { emptyFields } from '../model/types';
-import { assignParents, childrenOf, displayName, linkPartner, parentsOf, partnersOf, siblingsOf } from '../model/relations';
+import { assignParents, childrenOf, displayName, idAllocator, linkPartner, parentsOf, partnersOf, siblingsOf } from '../model/relations';
 import { normalizeName, type KkRow } from './parse';
 import { t } from '../i18n';
 
@@ -51,9 +51,7 @@ export function applyKkDraft(src: TreeDoc, draft: KkDraft): TreeDoc {
     const previousClaim = previous?.claims.find((c) => c.rowKey === row.key);
     if (id === 'new' && previousClaim && doc.persons[previousClaim.personId]) id = previousClaim.personId;
     if (id === 'new') {
-      let n = 1;
-      while (doc.persons[`I${n}`]) n++;
-      id = `I${n}`;
+      id = idAllocator(doc, 'I')();
       doc.persons[id] = { ...emptyFields(), gender: 'other', givenName: row.fields.givenName ?? '', id };
       doc.order.push(id);
     }

@@ -20,7 +20,10 @@ Tambahan fase 1 (implementasi lokal, bukan bukti perilaku situs pembanding):
 | Ekspor Bani/cabang keturunan | Proyeksi tertutup lintas format, pasangan opsional, NIK/KK asli opsional, sumber GEDCOM penuh dibuang dari salinan cabang | Unit untuk relasi/identitas/media; browser untuk teks dan `.sambung` |
 | Google/Drive, kolaborasi, discovery | Roadmap fase 2–4 | Belum diimplementasikan |
 | Masukan pengguna | Form di aplikasi membuka Google Form yang sudah terisi; tanpa akun dan tanpa lampiran otomatis | Unit untuk alamat, teks panjang, dan pilihan; browser desktop/ponsel dan papan klip |
-| Data aman | Konfirmasi saat membuka, satu salinan pohon sebelumnya, penggantian atomik, satu tab penulis, pengingat cadangan, ekspor tanpa NIK | Unit (`share_backup`) + browser (`data_safety`), termasuk kegagalan di tengah pembukaan dan dua tab |
+| Beberapa pohon | Daftar pohon di menu Buka; pohon yang sudah ada: gabung, ganti, atau terpisah; penyimpanan v1.1 dipindahkan otomatis | Browser (`data_safety`, `merge`), termasuk pemindahan data v1.1 |
+| Gabung salinan dan orang ganda | ID tetap, saran kecocokan, peninjauan per kolom, satu langkah urungkan | Unit (`merge`, termasuk uji acak tanpa kehilangan data) + browser desktop/ponsel (`merge`) |
+| Tempat wafat, tanggal nikah, perceraian | Diedit di aplikasi, dibaca dan ditulis di GEDCOM | Unit (`gedcom`) + browser (`merge`) |
+| Data aman | Satu salinan pohon yang diganti atau dihapus, penggantian atomik, satu tab penulis, pengingat cadangan, ekspor tanpa NIK | Unit (`share_backup`) + browser (`data_safety`), termasuk kegagalan di tengah pembukaan dan dua tab |
 
 | ID | Fitur | Observed | Implemented | Tested | Bukti / catatan |
 |---|---|---|---|---|---|

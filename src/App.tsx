@@ -7,11 +7,11 @@ import { DEFAULT_SETTINGS } from './model/types';
 import { createDefaultTree } from './model/defaultTree';
 import {
   addChild, addParents, addPartner, addSibling, deleteBlocker, deletePerson, displayName, RelationError, updatePerson, type AddChildMode,
-  components, linkPartner,
+  components, linkPartner, updateFamily, type MarriageFields,
 } from './model/relations';
 import { selectVisible } from './layout/visible';
 import { computeLayout, lineage } from './layout/layout';
-import { importGedcom, basename } from './gedcom/gedcom';
+import { importGedcom, basename, upgradeTree } from './gedcom/gedcom';
 import { importFtbZip } from './ftb/importFtb';
 import { buildSambung, isSambung, parseSambung } from './io/sambungFile';
 import { downloadBlob, safeFileName } from './io/imageExport';
@@ -28,7 +28,10 @@ import { emptyHistory, record, redo as redoStep, undo as undoStep, type History 
 import { GenerationControl, LanguageSelect, loadBackgroundSettings, SettingsMenu } from './ui/SettingsMenu';
 import { BACKGROUND_MAX_SIDE, BACKGROUND_QUALITY, FADE_DEFAULT, type CanvasBackground } from './model/background';
 import { SearchPanel } from './ui/SearchPanel';
-import type { OpenReport } from './ui/OpenDialog';
+import type { IncomingTree, OpenReport } from './ui/OpenDialog';
+import type { MergeSource } from './ui/MergeDialog';
+import { newUid, stampChanges } from './model/ids';
+import { findDuplicates, pairKey, sharedNiks, type MergeResult } from './model/merge';
 import type { MenuAnchor } from './ui/PersonMenu';
 import { personActions, type PersonActionId } from './model/personActions';
 import { GUIDE_URL } from './links';
@@ -92,6 +95,8 @@ const POPUP_RESERVE = 384;
 const CropDialog = lazy(() => import('./ui/CropDialog').then((m) => ({ default: m.CropDialog })));
 const ExportDialog = lazy(() => import('./ui/ExportDialog').then((m) => ({ default: m.ExportDialog })));
 const OpenDialog = lazy(() => import('./ui/OpenDialog').then((m) => ({ default: m.OpenDialog })));
+const MergeDialog = lazy(() => import('./ui/MergeDialog'));
+const DuplicatesDialog = lazy(() => import('./ui/DuplicatesDialog'));
 const LinkPartnerDialog = lazy(() => import('./ui/LinkPartnerDialog'));
 const KkImportDialog = lazy(() => import('./ui/KkImportDialog'));
 const FeedbackDialog = lazy(() => import('./ui/FeedbackDialog'));
@@ -113,6 +118,8 @@ type Dialog =
   | { kind: 'crop'; file: Blob; personId: string }
   | { kind: 'export' }
   | { kind: 'open' }
+  | { kind: 'duplicates' }
+  | { kind: 'merge'; theirs?: MergeSource; duplicate?: { keep: string; drop: string } }
   | { kind: 'shortcuts' }
   | { kind: 'unsaved'; next: () => void };
 
@@ -120,10 +127,6 @@ const MANUAL_INFO_KEY = 'sambungdulur.manualInfoSeen';
 const PANEL_KEY = 'sambungdulur.panel';
 /** Desktop editor pinned as a right-hand panel, and that panel's width. */
 const PIN_KEY = 'sambungdulur.editorPin';
-const DIRTY_KEY = 'sambungdulur.dirty';
-/** When the oldest change that is not in a .sambung file was made, and until when its reminder is snoozed. */
-const UNSAVED_SINCE_KEY = 'sambungdulur.unsavedSince';
-const BACKUP_SNOOZE_KEY = 'sambungdulur.backupSnooze';
 const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
 /** Photos are shrunk to this longest side before the crop dialog (a 12 MP camera photo would be slow there). */
 const CROP_SOURCE_MAX = 2048;
@@ -145,7 +148,7 @@ function decodeText(bytes: Uint8Array): { text: string; note?: string } {
 }
 
 function withDefaults(doc: TreeDoc): TreeDoc {
-  return {
+  return upgradeTree({
     ...doc,
     settings: { ...DEFAULT_SETTINGS, ...doc.settings },
     manual: doc.manual ?? { personDx: {}, familyDy: {} },
@@ -153,7 +156,7 @@ function withDefaults(doc: TreeDoc): TreeDoc {
     compactCards: doc.compactCards ?? {},
     gallery: doc.gallery ?? {},
     media: doc.media ?? {},
-  };
+  });
 }
 
 export default function App() {
@@ -242,7 +245,15 @@ export default function App() {
   const [editRequest, setEditRequest] = useState<EditRequest | null>(null);
   const [tabRequest, setTabRequest] = useState<{ tab: 'personal' | 'biography' | 'image'; n: number } | null>(null);
   const [manualMode, setManualMode] = useState(false);
-  const [dirty, setDirty] = useState(false);
+  const [dirty, setDirtyState] = useState(false);
+  const dirtyRef = useRef(false);
+  const setDirty = (value: boolean) => {
+    dirtyRef.current = value;
+    setDirtyState(value);
+  };
+  /** Since when changes are in no backup file, and until when the reminder sleeps. Stored with the tree. */
+  const backupRef = useRef<Omit<store.BackupState, 'dirty'>>({});
+  const backupState = (): store.BackupState => ({ dirty: dirtyRef.current, ...(dirtyRef.current ? backupRef.current : {}) });
   // One tab writes (see storage/writerLock.ts). `ready`: this tab is the writer and shows the stored tree.
   const role = useSyncExternalStore(subscribeWriter, writerRole);
   const [ready, setReady] = useState(false);
@@ -293,25 +304,28 @@ export default function App() {
     let cancelled = false;
     setReady(false);
     if (role === 'reader') setDialog(null);
-    if (mediaUrls.size) resetMediaUrls(); // the other tab may have replaced photos
     (async () => {
-      let d: TreeDoc | undefined;
+      let stored: store.StoredTree | undefined;
       let failed = false;
       try {
-        d = await store.loadDoc();
+        // A waiting tab must not move v1.1 data while a v1.1 tab may still be writing it.
+        if (role === 'writer' || !(await store.hasOldLayout())) stored = await store.loadActive();
       } catch {
         failed = true;
         // IndexedDB unavailable (private mode) or busy: start fresh, but leave what is stored alone.
         if (!cancelled && role === 'writer') setDialog({ kind: 'message', title: t('loadFailed'), text: t('loadFailedMsg') });
       }
       if (cancelled) return;
-      const initial = withDefaults(d ?? createDefaultTree({ narrow: getViewport().layout === 'narrow', wide: getViewport().layout === 'wide' }));
-      const unsaved = (!!d || failed) && localStorage.getItem(DIRTY_KEY) === '1';
+      const initial = withDefaults(stored?.doc ?? createDefaultTree({ narrow: getViewport().layout === 'narrow', wide: getViewport().layout === 'wide' }));
+      const unsaved = !!stored?.state.dirty;
+      backupRef.current = { unsavedSince: stored?.state.unsavedSince, snoozedUntil: stored?.state.snoozedUntil };
       historyRef.current = emptyHistory();
       docRef.current = initial;
       loadedRef.current = initial;
       loadFailedRef.current = failed;
       savedRef.current = unsaved ? null : initial;
+      // Together with the new tree: photos of another tree can have the same ids.
+      resetMediaUrls();
       setDocState(initial);
       // The original selects the root person on load; do the same so the editor is populated.
       if (getViewport().layout !== 'narrow') setSelectedId(initial.persons[initial.focusId] ? initial.focusId : initial.order[0] ?? null);
@@ -325,7 +339,7 @@ export default function App() {
   useEffect(() => {
     startWriterLock();
     onWriterFlush(async () => {
-      if (readyRef.current && docRef.current && docRef.current !== loadedRef.current) await store.saveDoc(docRef.current);
+      if (readyRef.current && docRef.current && docRef.current !== loadedRef.current) await store.saveTree({ doc: docRef.current, state: backupState() });
     });
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -337,34 +351,33 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
+  const saveTimer = useRef<number | undefined>(undefined);
   // ---- Autosave ------------------------------------------------------------------------
   useEffect(() => {
     // The tree as loaded is stored already; if loading failed, saving the starter tree would destroy the real one.
     if (!doc || !canWrite || doc === loadedRef.current) return;
     loadedRef.current = null; // from the first change on, undoing back to it must be stored as well
-    const timer = setTimeout(() => store.saveDoc(doc).catch(() => notify(t('toastStorageFailed'), { kind: 'error' })), 400);
-    return () => clearTimeout(timer);
+    saveTimer.current = window.setTimeout(() => store.saveTree({ doc, state: backupState() }).catch(() => notify(t('toastStorageFailed'), { kind: 'error' })), 400);
+    return () => clearTimeout(saveTimer.current);
   }, [doc, canWrite]);
   useEffect(() => {
-    if (!canWrite) return;
-    localStorage.setItem(DIRTY_KEY, dirty ? '1' : '0');
+    const uid = docRef.current?.uid;
+    if (!canWrite || !uid) return;
     if (dirty) {
-      if (!localStorage.getItem(UNSAVED_SINCE_KEY)) localStorage.setItem(UNSAVED_SINCE_KEY, String(Date.now()));
+      backupRef.current.unsavedSince ??= Date.now();
       // Ask the browser not to evict the tree. Only once there is something of the user's to protect.
       void navigator.storage?.persist?.().catch(() => undefined);
-    } else {
-      localStorage.removeItem(UNSAVED_SINCE_KEY);
-      localStorage.removeItem(BACKUP_SNOOZE_KEY);
-    }
-    const check = () =>
-      setBackupNag(backupDue(Date.now(), Number(localStorage.getItem(UNSAVED_SINCE_KEY)), Number(localStorage.getItem(BACKUP_SNOOZE_KEY))));
+    } else backupRef.current = {};
+    void store.saveState(uid, backupState()).catch(() => undefined);
+    const check = () => setBackupNag(backupDue(Date.now(), backupRef.current.unsavedSince ?? null, backupRef.current.snoozedUntil ?? null));
     check();
     // An installed app can stay open for days: look again whenever it comes back to the front.
     document.addEventListener('visibilitychange', check);
     return () => document.removeEventListener('visibilitychange', check);
-  }, [dirty, canWrite]);
+  }, [dirty, canWrite, doc?.uid]);
   const snoozeBackup = () => {
-    localStorage.setItem(BACKUP_SNOOZE_KEY, String(Date.now() + BACKUP_REMINDER_MS));
+    backupRef.current.snoozedUntil = Date.now() + BACKUP_REMINDER_MS;
+    void store.saveState(docRef.current!.uid!, backupState()).catch(() => undefined);
     setBackupNag(false);
   };
   useEffect(() => {
@@ -389,6 +402,7 @@ export default function App() {
     let value = typeof next === 'function' ? next(cur) : next;
     if (value === cur) return;
     if (markDirty && value.starter) value = { ...value, starter: undefined };
+    if (markDirty) value = stampChanges(cur, value);
     if (markDirty) historyRef.current = record(historyRef.current, cur, { key: coalesceKey });
     // After a failed load, a view setting alone is no reason to store the starter tree over the real one.
     if (!markDirty && loadFailedRef.current && cur === loadedRef.current) loadedRef.current = value;
@@ -411,7 +425,7 @@ export default function App() {
     (async () => {
       const add = new Map<string, string>();
       for (const m of wanted) {
-        const blob = await store.getMedia(m.id).catch(() => undefined);
+        const blob = await store.getMedia(doc.uid!, m.id).catch(() => undefined);
         if (blob) add.set(m.id, URL.createObjectURL(blob));
       }
       if (!cancelled && add.size) setMediaUrls((prev) => new Map([...prev, ...add]));
@@ -420,10 +434,11 @@ export default function App() {
       cancelled = true;
     };
   }, [doc?.media, mediaUrls]);
-  const resetMediaUrls = () => {
-    mediaUrls.forEach((u) => URL.revokeObjectURL(u));
-    setMediaUrls(new Map());
-  };
+  const resetMediaUrls = () =>
+    setMediaUrls((prev) => {
+      prev.forEach((u) => URL.revokeObjectURL(u));
+      return prev.size ? new Map() : prev;
+    });
   const mediaUrl = useCallback((id: string) => mediaUrls.get(id), [mediaUrls]);
 
   // ---- View model ----------------------------------------------------------------------
@@ -513,7 +528,7 @@ export default function App() {
     let n = 1;
     while (cur.media[`B${n}`]) n++;
     const id = `B${n}`;
-    await store.putMedia(id, img.blob);
+    await store.putMedia(doc.uid!, id, img.blob);
     setMediaUrls((prev) => new Map(prev).set(id, URL.createObjectURL(img.blob)));
     const prev = cur.settings.background;
     const keep = prev.kind === 'image' ? { fit: prev.fit, fade: prev.fade, blur: prev.blur, fixed: prev.fixed } : { fit: 'cover' as const, fade: FADE_DEFAULT, blur: 0, fixed: true };
@@ -534,6 +549,12 @@ export default function App() {
   const whenClean = (next: () => void) => {
     if (!formDirty()) next();
     else setDialog({ kind: 'unsaved', next });
+  };
+  /** Opening, merging or changing trees replaces the data under the form, so this asks on every screen size. */
+  const openTrees = () => {
+    const next = () => setDialog({ kind: 'open' });
+    if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next });
+    else next();
   };
   /** Runs one person action; shared by the editor panel and the card menus. */
   const doAction = (action: PersonActionId, id: string, opts: { focus?: boolean } = {}) => {
@@ -626,7 +647,7 @@ export default function App() {
     const media = new Map<string, Uint8Array>();
     for (const m of Object.values(doc.media)) {
       if (!m.available) continue;
-      const b = await store.getMedia(m.id);
+      const b = await store.getMedia(doc.uid!, m.id);
       if (b) media.set(m.id, new Uint8Array(await b.arrayBuffer()));
     }
     return media;
@@ -654,18 +675,18 @@ export default function App() {
     const next = applyKkDraft(before, draft);
     const mediaId = `K${draft.id}`;
     const source = next.kkSources![draft.id];
-    const value: TreeDoc = {
-      ...next, kkSources: { ...next.kkSources, [draft.id]: { ...source, mediaId } },
+    const value = stampChanges(before, {
+      ...next, starter: undefined, kkSources: { ...next.kkSources, [draft.id]: { ...source, mediaId } },
       media: { ...next.media, [mediaId]: { id: mediaId, fileName: original.name, mime: draft.mime, sourcePath: '', available: true, document: true } },
-    };
-    await store.saveDocWithMedia(value, mediaId, original);
+    });
+    await store.saveTree({ doc: value, state: { ...backupState(), dirty: true } }, new Map([[mediaId, original]]));
     setDoc(value);
     pendingCenter.current = 'fit';
     notify(t('kkApplied'), { action: { label: t('undo'), onClick: () => undoRef.current() } });
   };
 
   /** Show a tree that is already in storage. */
-  const adoptDoc = (next: TreeDoc, nextDirty: boolean) => {
+  const adoptDoc = (next: TreeDoc, state: store.BackupState) => {
     resetMediaUrls();
     setManualMode(false);
     setDraftDx({});
@@ -675,62 +696,132 @@ export default function App() {
     // Must be set before the new doc renders: the layout effect consumes it on the next layout.
     pendingCenter.current = 'fit';
     historyRef.current = emptyHistory();
-    savedRef.current = nextDirty ? null : next;
+    savedRef.current = state.dirty ? null : next;
+    backupRef.current = { unsavedSince: state.unsavedSince, snoozedUntil: state.snoozedUntil };
     docRef.current = next;
+    loadedRef.current = next;
+    loadFailedRef.current = false;
     setDocState(next);
-    setDirty(nextDirty);
+    setDirty(state.dirty);
   };
-  const asPrevious = (): store.PreviousTree => ({ doc: docRef.current!, dirty, at: Date.now() });
-  /**
-   * Another tree takes this one's place; this one stays as the recovery copy, unless it is the untouched starter
-   * tree (that would push out a real one). If storing fails, nothing changes.
-   */
-  const replaceDoc = async (next: TreeDoc, media: Map<string, { bytes: Uint8Array; mime: string }>, nextDirty = false) => {
-    const fresh = withDefaults(next);
-    const blobs = new Map([...media].map(([id, m]) => [id, new Blob([m.bytes as BlobPart], { type: m.mime })]));
+  /** Store the tree on screen now, before another one takes its place. */
+  const settle = async () => {
+    clearTimeout(saveTimer.current);
+    if (docRef.current !== loadedRef.current) await store.saveTree({ doc: docRef.current!, state: backupState() });
+  };
+  /** An untouched starter tree is not worth a place in the list once another tree is shown. */
+  const leaving = () => (docRef.current!.starter ? docRef.current!.uid : undefined);
+  const newStarter = () => withDefaults(createDefaultTree({ narrow, wide }));
+
+  const addTree = async (tree: IncomingTree, separate = false): Promise<OpenReport> => {
+    let next = withDefaults(tree.doc);
+    if (separate) next = { ...next, uid: newUid(), title: t('copyOf', { title: next.title }) };
+    const state = { dirty: tree.dirty || separate };
     try {
-      await store.replaceTree(fresh, blobs, docRef.current!.starter ? undefined : asPrevious());
+      await settle();
+      await store.addTree({ doc: next, state }, tree.media, leaving());
     } catch (e) {
       throw new Error(t('errReplace', { msg: e instanceof Error ? e.message : String(e) }));
     }
-    adoptDoc(fresh, nextDirty);
+    adoptDoc(next, state);
+    return tree.report;
+  };
+  const switchTree = async (uid: string): Promise<OpenReport> => {
+    await settle();
+    const tree = await store.openTree(uid, leaving());
+    if (!tree) throw new Error(t('errNotFound'));
+    adoptDoc(withDefaults(tree.doc), tree.state);
+    return { title: t('rSwitched', { title: tree.doc.title }), lines: [t('rPeople', { n: tree.doc.order.length })] };
+  };
+  const newTree = async (): Promise<OpenReport> => {
+    const next = newStarter();
+    await settle();
+    await store.addTree({ doc: next, state: { dirty: false } }, new Map(), leaving());
+    adoptDoc(next, { dirty: false });
+    return { title: t('rNewTree'), lines: [t('rPeople', { n: next.order.length })] };
   };
   const restorePrevious = async (): Promise<OpenReport> => {
-    const back = await store.swapPrevious(asPrevious());
+    await settle();
+    const back = await store.restorePrevious(leaving());
     if (!back) throw new Error(t('errNotFound'));
-    adoptDoc(withDefaults(back.doc), back.dirty);
+    adoptDoc(withDefaults(back.doc), back.state);
     return { title: t('rRestored', { title: back.doc.title }), lines: [t('rPeople', { n: back.doc.order.length })] };
+  };
+  const offerRestore = (text: string) =>
+    notify(text, { action: { label: t('restore'), onClick: () => void restorePrevious().catch((e) => notify(String(e.message ?? e), { kind: 'error' })) } });
+  const removeTree = async (uid: string) => {
+    if (uid !== docRef.current!.uid) return void (await store.deleteTree(uid));
+    const other = (await store.listTrees()).find((x) => x.uid !== uid);
+    if (!other) return resetTree();
+    await settle();
+    const starter = leaving();
+    const tree = (await store.openTree(other.uid, starter))!;
+    if (!starter) await store.deleteTree(uid);
+    adoptDoc(withDefaults(tree.doc), tree.state);
   };
   const resetTree = async () => {
     try {
-      await replaceDoc(createDefaultTree({ narrow, wide }), new Map());
-      if (await store.loadPrevious())
-        notify(t('toastReset'), { action: { label: t('restore'), onClick: () => void restorePrevious().catch((e) => notify(String(e.message ?? e), { kind: 'error' })) } });
+      if (docRef.current!.starter) return void (await newTree());
+      await settle();
+      const next = newStarter();
+      await store.deleteTree(docRef.current!.uid!, { doc: next, state: { dirty: false } });
+      adoptDoc(next, { dirty: false });
+      offerRestore(t('toastReset'));
     } catch (e) {
       notify(e instanceof Error ? e.message : String(e), { kind: 'error' });
     }
   };
 
-  const openFile = async (file: File): Promise<OpenReport> => {
+  /** Review another copy of a tree. When it belongs to a tree that is not on screen, that one is shown first. */
+  const startMerge = async (tree: MergeSource, into: string) => {
+    if (into !== docRef.current!.uid) await switchTree(into);
+    setDialog({ kind: 'merge', theirs: { doc: withDefaults(tree.doc), media: tree.media } });
+  };
+  const mergeStored = async (uid: string) => {
+    const tree = await store.readTree(uid);
+    if (!tree) throw new Error(t('errNotFound'));
+    await startMerge({ doc: tree.doc, media: await store.allMedia(uid) }, docRef.current!.uid!);
+  };
+  /** One undo step. The photos and the merged tree are stored together, before anything is shown. */
+  const applyMerge = async (result: MergeResult, media: store.MediaBlobs, text: string) => {
+    const value = stampChanges(docRef.current!, { ...result.doc, starter: undefined });
+    await store.saveTree({ doc: value, state: { ...backupState(), dirty: true } }, media);
+    setMediaUrls((prev) => new Map([...prev, ...[...media].map(([id, blob]) => [id, URL.createObjectURL(blob)] as const)]));
+    setDoc(value);
+    if (selectedId && !value.persons[selectedId]) setSelectedId(null);
+    pendingCenter.current = 'fit';
+    notify(text, { action: { label: t('undo'), onClick: () => undoRef.current() } });
+  };
+
+  /** What a file holds, with what the user should know about the people in it. */
+  const incoming = (tree: TreeDoc, media: Map<string, { bytes: Uint8Array; mime: string }>, fromBackup: boolean, report: OpenReport): IncomingTree => {
+    const next = withDefaults(tree);
+    const shared = sharedNiks(next).map((ids) => ids.map((id) => displayName(next.persons[id], next.settings)).join(' = '));
+    return {
+      doc: next,
+      media: new Map([...media].map(([id, m]) => [id, new Blob([m.bytes as BlobPart], { type: m.mime })])),
+      dirty: fromBackup,
+      report: { ...report, lines: [...report.lines, ...(shared.length ? [t('rSharedNik', { names: shared.join('; ') })] : [])], duplicates: findDuplicates(next).length },
+    };
+  };
+  const readFile = async (file: File): Promise<IncomingTree> => {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const title = file.name.replace(/\.[^.]+$/, '');
     const lower = file.name.toLowerCase();
     if (isSambung(bytes)) {
       const { doc: d, media, manifest } = parseSambung(bytes);
       const m = new Map([...media].map(([id, b]) => [id, { bytes: b, mime: d.media[id]?.mime ?? 'image/jpeg' }]));
-      await replaceDoc(d, m);
-      return {
+      return incoming(d, m, false, {
         title: t('rOpened', { file: file.name }),
         lines: [t('rFormat', { v: manifest.version, date: manifest.savedAt }), t('rPeople', { n: d.order.length }), t('rFamilies', { n: d.familyOrder.length }), t('rPhotos', { n: media.size })],
-      };
+      });
     }
     if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
       const listing = unzipSync(bytes, { filter: (f) => /\.(ftb|ged)$/i.test(f.name) });
       const ftb = Object.keys(listing).find((n) => /\.ftb$/i.test(n));
       if (ftb) {
         const { doc: d, media, report } = await importFtbZip(bytes, initSql, title);
-        await replaceDoc(d, media, true); // imported from a read-only backup: not yet saved as a file
-        return {
+        return incoming(d, media, true, {
           title: t('rFtbTitle'),
           lines: [
             t('rFtbDb', { file: report.databaseFile, n: report.tables }),
@@ -742,7 +833,7 @@ export default function App() {
             '',
             t('rFtbNever'),
           ],
-        };
+        });
       }
       const ged = Object.keys(listing).find((n) => /\.ged$/i.test(n));
       if (!ged) throw new Error(t('errZip'));
@@ -758,20 +849,18 @@ export default function App() {
           m.available = true;
         }
       }
-      await replaceDoc(d, media);
-      return {
+      return incoming(d, media, false, {
         title: t('rZipGed', { ged, file: file.name }),
         lines: [t('rPeople', { n: stats.individuals }), t('rFamilies', { n: stats.families }), t('rOther', { n: stats.otherRecords }), t('rPhotosZip', { a: stats.media, b: media.size }), ...(note ? [note] : [])],
-      };
+      });
     }
     if (lower.endsWith('.ged') || /^﻿?0 HEAD/.test(new TextDecoder().decode(bytes.subarray(0, 16)))) {
       const { text, note } = decodeText(bytes);
       const charset = /\n1 CHAR (\S+)/.exec(text)?.[1] ?? 'unspecified';
       if (/ANSEL/i.test(charset)) throw new Error(t('errAnsel'));
       const { doc: d, stats } = importGedcom(text, title);
-      await replaceDoc(d, new Map());
       const missing = Object.keys(d.media).length;
-      return {
+      return incoming(d, new Map(), false, {
         title: t('rImported', { file: file.name }),
         lines: [
           t('rCharset', { c: charset }),
@@ -781,7 +870,7 @@ export default function App() {
           t('rPhotosRef', { n: stats.media }) + (missing ? t('rLinkHint') : ''),
           ...(note ? [note] : []),
         ],
-      };
+      });
     }
     throw new Error(t('errUnsupported', { file: file.name }));
   };
@@ -798,7 +887,7 @@ export default function App() {
       const ids = wanted.get(f.name.toLowerCase());
       if (!ids) continue;
       for (const id of ids) {
-        await store.putMedia(id, f);
+        await store.putMedia(doc.uid!, id, f);
         media[id] = { ...media[id], available: true };
         linked++;
       }
@@ -827,7 +916,7 @@ export default function App() {
     let n = 1;
     while (doc.media[`U${n}`]) n++;
     const id = `U${n}`;
-    await store.putMedia(id, blob);
+    await store.putMedia(doc.uid!, id, blob);
     setMediaUrls((prev) => new Map(prev).set(id, URL.createObjectURL(blob)));
     setDoc((d) => ({
       ...updatePerson(d, personId, { photoId: id }),
@@ -897,7 +986,8 @@ export default function App() {
       case 'export':
         if (overlay) return true;
         setPopover(null);
-        setDialog({ kind: cmd });
+        if (cmd === 'open') openTrees();
+        else setDialog({ kind: cmd });
         return true;
       case 'settings':
         if (overlay) return true;
@@ -1029,8 +1119,10 @@ export default function App() {
     selectedId,
     mediaUrl,
     manualMode,
-    onSave: (id: string, fields: Partial<PersonFields>) => {
-      if (Object.keys(fields).length) setDoc(updatePerson(doc, id, fields));
+    onSave: (id: string, fields: Partial<PersonFields>, marriages: Record<string, MarriageFields>) => {
+      let next = Object.keys(fields).length ? updatePerson(doc, id, fields) : doc;
+      for (const [fid, m] of Object.entries(marriages)) next = updateFamily(next, fid, m);
+      setDoc(next);
     },
     onAddParents: () => selectedId && doAction('addParents', selectedId),
     onAddSibling: () => selectedId && doAction('addSibling', selectedId),
@@ -1058,6 +1150,7 @@ export default function App() {
           <small>{t('offline')}</small>
         </div>
         <input
+          key={doc.uid /* the browser's own undo must not bring back another tree's title */}
           className="title-input"
           aria-label={t('treeTitle')}
           value={doc.title}
@@ -1076,7 +1169,7 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={() => setDialog({ kind: 'open' })} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+          <button className="tool-btn keep-label" onClick={openTrees} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
             <Icon id="open" /> <span className="label">{t('open')}</span>
           </button>
           <button
@@ -1376,7 +1469,7 @@ export default function App() {
         setDialog(null);
         run(() => existingId ? linkPartner(doc, dialog.personId, existingId) : addPartner(doc, dialog.personId), !existingId);
       }} />}
-      {dialog?.kind === 'kk' && <KkImportDialog doc={doc} selectedId={selectedId ?? focusId} getMediaBlob={store.getMedia} onClose={() => setDialog(null)} onApply={importKk} />}
+      {dialog?.kind === 'kk' && <KkImportDialog doc={doc} selectedId={selectedId ?? focusId} getMediaBlob={(id) => store.getMedia(doc.uid!, id)} onClose={() => setDialog(null)} onApply={importKk} />}
       {dialog?.kind === 'feedback' && <FeedbackDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === 'saveOptions' && <Modal title={t('saveTitle')} onClose={() => setDialog(null)} testId="save-options">
         <p className="note">{t('kkSaveHelp')}{hasIdentityNumbers(doc) ? ` ${t('backupHasNik')}` : ''}</p>
@@ -1473,7 +1566,7 @@ export default function App() {
         <ExportDialog
           doc={doc}
           focusId={focusId}
-          getMediaBlob={(id) => store.getMedia(id)}
+          getMediaBlob={(id) => store.getMedia(doc.uid!, id)}
           onClose={() => setDialog(null)}
           onDone={(text) => notify(text)}
         />
@@ -1482,13 +1575,42 @@ export default function App() {
         <OpenDialog
           missingMedia={missingMedia}
           onClose={() => setDialog(null)}
-          onOpenFile={openFile}
-          unsaved={dirty}
+          current={doc.uid!}
+          getTrees={() => settle().then(store.listTrees).catch(() => [])}
+          onReadFile={readFile}
+          onAdd={addTree}
+          onMerge={startMerge}
+          onSwitch={switchTree}
+          onMergeStored={mergeStored}
+          onDelete={removeTree}
+          onDuplicates={() => whenClean(() => setDialog({ kind: 'duplicates' }))}
           getPrevious={() => store.loadPrevious().catch(() => undefined)}
           onRestore={restorePrevious}
           onLinkFolder={linkFolder}
-          onNew={() => setDialog({ kind: 'confirmReset' })}
+          onNew={newTree}
           onImportKk={() => whenClean(() => setDialog({ kind: 'kk' }))}
+        />
+      )}
+      {dialog?.kind === 'duplicates' && (
+        <DuplicatesDialog
+          doc={doc}
+          onClose={() => setDialog(null)}
+          onDistinct={(a, b) => setDoc((d) => ({ ...d, distinct: [...(d.distinct ?? []), pairKey(d.persons[a], d.persons[b])] }))}
+          onReview={(keep, drop) => setDialog({ kind: 'merge', duplicate: { keep, drop } })}
+        />
+      )}
+      {dialog?.kind === 'merge' && (
+        <MergeDialog
+          doc={doc}
+          theirs={dialog.theirs}
+          duplicate={dialog.duplicate}
+          getMine={() => store.allMedia(doc.uid!)}
+          onClose={() => setDialog(dialog.duplicate ? { kind: 'duplicates' } : null)}
+          onApply={async (result, media) => {
+            const pair = dialog.duplicate;
+            await applyMerge(result, media, pair ? t('mgDuplicateDone', { name: displayName(result.doc.persons[pair.keep], doc.settings) }) : t('mgDone', { n: result.added.length }));
+            setDialog(pair ? { kind: 'duplicates' } : null);
+          }}
         />
       )}
       {role === 'reader' && (
@@ -1532,7 +1654,8 @@ function KeyboardShortcuts(props: { onCommand: (cmd: Command) => boolean; hasSel
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       const cmd = commandFor(e, { ...keyContext(e.target), hasSelection: ref.current.hasSelection });
-      if (cmd && ref.current.onCommand(cmd)) e.preventDefault();
+      // With nothing left to undo here, the browser would undo typing in a field that is not in use.
+      if (cmd && (ref.current.onCommand(cmd) || cmd === 'undo' || cmd === 'redo')) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -4,7 +4,7 @@ import { Icon } from './icons';
 import type { Gender, PersonFields, TreeDoc } from '../model/types';
 import { buildGedcomDate, formatDate, parseSimpleDate } from '../model/dates';
 import { COUNTRIES } from '../model/countries';
-import { displayName } from '../model/relations';
+import { displayName, partnerFamilies, type MarriageFields } from '../model/relations';
 import { personActions, type PersonActionState } from '../model/personActions';
 import { Tabs } from '@base-ui/react/tabs';
 import { getLang, MONTHS_BY_LANG, t } from '../i18n';
@@ -20,7 +20,7 @@ interface Props {
   hidden: boolean;
   onToggleHidden: () => void;
   mediaUrl: (id: string) => string | undefined;
-  onSave: (id: string, fields: Partial<PersonFields>) => void;
+  onSave: (id: string, fields: Partial<PersonFields>, marriages: Record<string, MarriageFields>) => void;
   onAddParents: () => void;
   onAddSibling: () => void;
   onAddPartner: () => void;
@@ -183,7 +183,7 @@ function EditForm(props: {
   doc: TreeDoc;
   id: string;
   tab: Tab;
-  onSave: (f: Partial<PersonFields>) => void;
+  onSave: (f: Partial<PersonFields>, marriages: Record<string, MarriageFields>) => void;
   onCancel: () => void;
   control?: React.MutableRefObject<FormControl | null>;
 }) {
@@ -192,7 +192,17 @@ function EditForm(props: {
   const [error, setError] = useState('');
   const set = <K extends keyof PersonFields>(k: K, v: PersonFields[K]) => setF((s) => ({ ...s, [k]: v }));
   const keys = Object.keys(f) as (keyof PersonFields)[];
-  const dirty = keys.some((k) => f[k] !== p[k]);
+  const couples = partnerFamilies(props.doc, props.id).filter((x) => x.partners.length === 2);
+  const marriageOf = (x: MarriageFields): MarriageFields => ({ marriageDate: x.marriageDate ?? '', divorced: !!x.divorced, divorceDate: x.divorceDate ?? '' });
+  const [marriages, setMarriages] = useState<Record<string, MarriageFields>>({});
+  const setMarriage = (id: string, patch: MarriageFields) => setMarriages((m) => ({ ...m, [id]: { ...(m[id] ?? marriageOf(props.doc.families[id])), ...patch } }));
+  const changedMarriages = Object.fromEntries(
+    Object.entries(marriages).filter(([id, m]) => {
+      const was = marriageOf(props.doc.families[id]);
+      return m.marriageDate !== was.marriageDate || m.divorced !== was.divorced || m.divorceDate !== was.divorceDate;
+    }),
+  );
+  const dirty = keys.some((k) => f[k] !== p[k]) || Object.keys(changedMarriages).length > 0;
   const save = () => {
     if (f.nik && !/^\d{16}$/.test(f.nik)) { setError(t('kkNikInvalid')); return false; }
     if (f.nik && Object.values(props.doc.persons).some((person) => person.id !== p.id && person.nik === f.nik)) { setError(t('kkNikDuplicate')); return false; }
@@ -200,7 +210,7 @@ function EditForm(props: {
     keys.forEach((k) => {
       if (f[k] !== p[k]) (changed as Record<string, unknown>)[k] = typeof f[k] === 'string' ? (f[k] as string).replace(/\s+$/, '') : f[k];
     });
-    props.onSave(changed);
+    props.onSave(changed, changedMarriages);
     return true;
   };
   if (props.control) props.control.current = { isDirty: () => dirty, save, discard: props.onCancel };
@@ -251,6 +261,27 @@ function EditForm(props: {
           <input type="checkbox" checked={f.deceased} onChange={(e) => set('deceased', e.target.checked)} data-testid="f-deceased" />
         </label>
         {f.deceased && <DateInput label={t('dod')} value={f.deathDate} onChange={(v) => set('deathDate', v)} testId="f-dod" />}
+        {f.deceased && (
+          <label className="field">
+            {t('placeOfDeath')}
+            <input type="text" value={f.deathPlace ?? ''} onChange={(e) => set('deathPlace', e.target.value)} data-testid="f-death-place" />
+          </label>
+        )}
+        {couples.map((x) => {
+          const m = marriages[x.id] ?? marriageOf(x);
+          const partner = displayName(props.doc.persons[x.partners.find((q) => q !== props.id)!], props.doc.settings);
+          return (
+            <fieldset key={x.id} className="marriage" data-testid="f-marriage">
+              <legend>{t('marriage', { name: partner })}</legend>
+              <DateInput label={t('marriageDate')} value={m.marriageDate!} onChange={(v) => setMarriage(x.id, { marriageDate: v })} testId="f-married" />
+              <label className="switch">
+                {t('divorced')}
+                <input type="checkbox" checked={m.divorced} onChange={(e) => setMarriage(x.id, { divorced: e.target.checked })} data-testid="f-divorced" />
+              </label>
+              {m.divorced && <DateInput label={t('divorceDate')} value={m.divorceDate!} onChange={(v) => setMarriage(x.id, { divorceDate: v })} testId="f-divorce-date" />}
+            </fieldset>
+          );
+        })}
       </div>
       <div className="form" hidden={props.tab !== 'biography'}>
         <label className="field">
@@ -399,8 +430,8 @@ export function Sidebar(props: Props) {
           tab={tab}
           onCancel={() => setEditing(false)}
           control={props.formControl}
-          onSave={(f) => {
-            props.onSave(p.id, f);
+          onSave={(f, marriages) => {
+            props.onSave(p.id, f, marriages);
             setEditing(false);
           }}
         />
@@ -436,6 +467,16 @@ export function Sidebar(props: Props) {
               <tr><th>{t('gender')}</th><td>{genderLabel(p.gender)}</td></tr>
               <tr><th>{t('dob')}</th><td className="mono">{fmt(p.birthDate)}</td></tr>
               {p.deceased && <tr><th>{t('dod')}</th><td className="mono">{fmt(p.deathDate)}</td></tr>}
+              {p.deceased && p.deathPlace && <tr><th>{t('placeOfDeath')}</th><td>{p.deathPlace}</td></tr>}
+              {partnerFamilies(doc, p.id).filter((x) => x.partners.length === 2 && (x.marriageDate || x.divorced)).map((x) => (
+                <tr key={x.id} data-testid="marriage-row">
+                  <th>{t('marriage', { name: displayName(doc.persons[x.partners.find((q) => q !== p.id)!], doc.settings) })}</th>
+                  <td>
+                    {x.marriageDate && <span className="mono">{fmt(x.marriageDate)}</span>}
+                    {x.divorced && <div>{t('divorced')}{x.divorceDate && <span className="mono"> {fmt(x.divorceDate)}</span>}</div>}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         )}

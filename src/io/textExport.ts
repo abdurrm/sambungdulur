@@ -21,7 +21,7 @@ function lifeSpan(p: Person): string {
   const parts: string[] = [];
   const b = formatDateLong(p.birthDate);
   if (b || p.birthPlace) parts.push(`${t('txBorn')} ${[b, p.birthPlace && `${t('txIn')} ${p.birthPlace}`].filter(Boolean).join(' ')}`);
-  if (p.deceased) parts.push(`${t('txDied')} ${formatDateLong(p.deathDate) || t('txDateUnknown')}`);
+  if (p.deceased) parts.push(`${t('txDied')} ${formatDateLong(p.deathDate) || t('txDateUnknown')}${p.deathPlace ? ` ${t('txIn')} ${p.deathPlace}` : ''}`);
   return parts.join('; ');
 }
 
@@ -91,7 +91,8 @@ export function exportGenealogyText(doc: TreeDoc, opts: TextExportOptions): stri
     let childNo = 0;
     for (const f of partnerFamilies(doc, id)) {
       const partner = f.partners.find((x) => x !== id);
-      out.push(`${indent}   + ${partner ? t('txPartner', { p: describe(doc, doc.persons[partner]) }) : t('txNoPartner')}`);
+      const wed = [f.marriageDate && t('txMarried', { d: formatDateLong(f.marriageDate) || f.marriageDate }), f.divorced && [t('txDivorced'), formatDateLong(f.divorceDate ?? '')].filter(Boolean).join(' ')].filter(Boolean).join('; ');
+      out.push(`${indent}   + ${partner ? t('txPartner', { p: describe(doc, doc.persons[partner]) }) + (wed && ` — ${wed}`) : t('txNoPartner')}`);
       if (opts.descendants >= 0 && depth >= opts.descendants) {
         if (f.children.length) out.push(`${indent}     ${t('txBeyond', { n: f.children.length })}`);
         continue;

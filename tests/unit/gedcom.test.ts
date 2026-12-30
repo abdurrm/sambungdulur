@@ -47,7 +47,7 @@ describe('GEDCOM import', () => {
   });
 
   it('builds families', () => {
-    expect(doc.families.F1).toEqual({ id: 'F1', partners: ['I1', 'I2'], children: ['I3', 'I4'] });
+    expect(doc.families.F1).toEqual({ id: 'F1', uid: 'FFFF-1111', partners: ['I1', 'I2'], children: ['I3', 'I4'], marriageDate: '1 JAN 1975' });
   });
 
   it('exports unedited trees byte-identically', () => {

@@ -15,7 +15,7 @@
 
 ## Gambaran umum
 
-**Versi 1.1.0** menjaga data Anda: membuka berkas tidak lagi menghilangkan pohon lama, dua tab tidak saling menimpa, aplikasi mengingatkan untuk membuat cadangan, dan hasil ekspor tidak memuat NIK kecuali dipilih. Lihat [catatan rilis](docs/RELEASE-v1.1.0.md) serta [roadmap](docs/ROADMAP.md).
+**Versi 1.2.0** menampung beberapa pohon di satu perangkat dan menggabungkan salinan yang diubah terpisah, dengan setiap perbedaan ditinjau lebih dulu. Orang yang mungkin tercatat dua kali disarankan, tidak pernah digabung otomatis. Lihat [catatan rilis](docs/RELEASE-v1.2.0.md) serta [roadmap](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang d
 
 ### Editor pohon (setara situs asli)
 - Pohon awal tiga orang (saya, ayah, ibu); orang pertama langsung terpilih.
-- Panel kiri dengan tab **Pribadi / Biografi / Gambar**, mode **Ubah data** per tab: nama depan, nama keluarga kini & lahir, jenis kelamin (Perempuan/Laki-laki/Lainnya), tanggal lahir/wafat (Hari/Bulan/Tahun, boleh sebagian), status wafat, negara/tempat lahir (dengan saran negara), pekerjaan, fakta menarik/biografi.
+- Panel kiri dengan tab **Pribadi / Biografi / Gambar**, mode **Ubah data** per tab: nama depan, nama keluarga kini & lahir, jenis kelamin (Perempuan/Laki-laki/Lainnya), tanggal lahir/wafat (Hari/Bulan/Tahun, boleh sebagian), status dan tempat wafat, tanggal nikah dan perceraian per pasangan, negara/tempat lahir (dengan saran negara), pekerjaan, fakta menarik/biografi.
 - **Tambah orang tua** (nonaktif bila sudah ada), **saudara** (otomatis membuat orang tua bila belum ada), **pasangan** baru atau pilih orang yang sudah ada (termasuk kerabat jauh), **anak** dengan tiga pilihan: bersama pasangan yang ada, dengan pasangan baru, atau orang tua tunggal.
 - **Hapus orang** dengan aturan yang sama dengan situs asli: orang terakhir tidak bisa dihapus dan penghapusan yang **memecah pohon** ditolak.
 - **Unggah foto** dengan potong (geser + zoom) menjadi 512×512, **hapus foto**.
@@ -42,7 +42,9 @@ Tidak ada data keluarga yang dikirim ke luar mesin. Satu-satunya jaringan yang d
 - **Atur ulang pohon** dengan konfirmasi.
 
 ### Peningkatan
-- **Data aman**: membuka berkas atau memulai pohon baru menyimpan satu salinan pohon sebelumnya beserta fotonya, yang bisa dipulihkan dari menu **Buka**. Penggantian pohon berjalan utuh atau tidak sama sekali. Hanya satu tab yang bisa mengubah pohon pada satu waktu, dan perubahan yang lebih dari seminggu belum disimpan ke berkas memunculkan pengingat cadangan.
+- **Beberapa pohon**: berkas yang dibuka menjadi pohon tersendiri dalam daftar di menu **Buka**. Bila pohonnya sudah ada di perangkat, aplikasi menawarkan gabung, ganti, atau simpan terpisah.
+- **Gabung salinan dan orang ganda**: orang yang sama dikenali lewat ID tetap, selebihnya disarankan dari NIK, nama, orang tua, dan tanggal lahir. Isi yang kosong dilengkapi, isi yang berbeda dipilih per kolom, dan hasilnya bisa diurungkan.
+- **Data aman**: pohon yang diganti atau dihapus disimpan satu salinan beserta fotonya, yang bisa dipulihkan dari menu **Buka**. Penggantian pohon berjalan utuh atau tidak sama sekali. Hanya satu tab yang bisa mengubah pohon pada satu waktu, dan perubahan yang lebih dari seminggu belum disimpan ke berkas memunculkan pengingat cadangan.
 - **Cadangan dan salinan berbagi**: **Simpan** menghasilkan cadangan lengkap untuk diri sendiri, termasuk NIK. Hasil **Ekspor** tidak memuat NIK, rujukan KK, dan dokumen KK asli kecuali dipilih. Catatan bebas dan foto tetap ikut.
 - **Masukan untuk developer**: tombol masukan di toolbar desktop atau menu lainnya di ponsel. Isi jenis, judul, rincian, dan langkah untuk mengulangi, lalu buka Google Form yang sudah terisi untuk diperiksa dan dikirim. Tidak perlu akun. Data keluarga/KK tidak dilampirkan; informasi browser hanya disertakan jika dipilih. Teks yang terlalu panjang untuk diisikan otomatis bisa disalin dan ditempel.
 - **Impor Kartu Keluarga**: Buka → Impor Kartu Keluarga → tentukan orang acuan per dokumen → baca PDF atau scan JPEG/PNG secara lokal → konfirmasi penyebutan orang acuan → pilih identitas lama/orang baru/tunda untuk anggota dan orang tua → tinjau perubahan per kolom → terapkan. Kandidat dimulai dari keluarga acuan; tersedia pencarian seluruh proyek. Data saudara, anak, pasangan, dan orang tua yang telah dipilih diperbarui bersama. Perbedaan data tidak dicentang secara bawaan; nama sama bukan bukti identitas. Dokumen yang sama dapat ditinjau ulang dengan mempertahankan identitas baris yang sudah diterapkan.
@@ -97,7 +99,7 @@ Buka aplikasi di Chrome/Edge (desktop atau Android) → tombol **Pasang** di too
 - **KK**: maksimal 30 MB per dokumen dan 20 halaman per PDF. OCR scan dapat keliru atau melewatkan kolom/baris; koreksi hasil, putar scan bila perlu, atau tambahkan baris secara manual sebelum konfirmasi. Metadata orientasi gambar dapat diperhitungkan browser secara otomatis. Semua data hasil baca adalah usulan, bukan verifikasi kependudukan. Pembacaan ini belum menguji semua variasi formulir KK.
 - **Ekspor cabang** membatasi identitas, relasi, indeks, dan media yang dipilih. Catatan bebas serta foto tetap perlu ditinjau sebelum dibagikan. Jika KK asli disertakan secara eksplisit, dokumen tersebut dapat memuat anggota di luar cabang.
 
-- **GEDCOM**: UTF-8 (dengan/tanpa BOM); file non-UTF-8 dibaca sebagai Windows-1252 dengan peringatan; **ANSEL tidak didukung**. Kolom yang bisa diedit: nama (GIVN/SURN/`_MARNM`), jenis kelamin, BIRT DATE/PLAC, DEAT/DATE, OCCU, NOTE pertama, foto utama (OBJE `_PRIM`), relasi keluarga. Tag lain (RESI, MARR, DIV, EMAIL, `_UID`, `_UPD`, sumber, dll.) **dipertahankan apa adanya** tetapi tidak bisa diedit di aplikasi. Catatan HTML MyHeritage ditampilkan sebagai teks; bila diedit, ditulis kembali sebagai teks biasa.
+- **GEDCOM**: UTF-8 (dengan/tanpa BOM); file non-UTF-8 dibaca sebagai Windows-1252 dengan peringatan; **ANSEL tidak didukung**. Kolom yang bisa diedit: nama (GIVN/SURN/`_MARNM`), jenis kelamin, BIRT DATE/PLAC, DEAT DATE/PLAC, MARR DATE, DIV, OCCU, NOTE pertama, foto utama (OBJE `_PRIM`), relasi keluarga. Tag lain (RESI, tempat nikah, EMAIL, `_UID`, `_UPD`, sumber, dll.) **dipertahankan apa adanya** tetapi tidak bisa diedit di aplikasi. Catatan HTML MyHeritage ditampilkan sebagai teks; bila diedit, ditulis kembali sebagai teks biasa.
 - **Satu foto utama per orang** dapat diedit; foto lain dari sumber ditampilkan hanya-baca dan tetap ada di ekspor GEDCOM.
 - **MyHeritage FTB (`.zip` berisi `.ftb`)**: diimpor **hanya-baca** (nama, jenis kelamin, lahir/wafat, pekerjaan, catatan, keluarga, foto profil & galeri). Fakta lain (RESI, BURI, EDUC, MARR, DIV, …), *face tagging*, sumber, dan konfigurasi proyek **tidak** diimpor (dilaporkan saat impor). File `.ftb` tidak pernah ditulis; simpan hasil edit sebagai `.sambung` atau GEDCOM.
 - **Nama dengan karakter `/`** di FTB bertabrakan dengan pembatas nama keluarga GEDCOM; ini sudah ambigu sejak ekspor MyHeritage sendiri.
@@ -117,14 +119,14 @@ Tes yang memakai data keluarga nyata membaca salinan di `local-test-data/` (diab
 
 ```
 src/
-  model/      tipe data, relasi (tambah/hapus/tautkan), proyeksi cabang, tanggal, pohon awal
+  model/      tipe data, ID tetap, relasi (tambah/hapus/tautkan), penggabungan, proyeksi cabang, tanggal, pohon awal
   kk/         pembacaan PDF/OCR lokal, tabel KK, pencocokan dan penerapan draf
   gedcom/     parser/serializer GEDCOM lossless + pemetaan model
   ftb/        importer cadangan MyHeritage Family Tree Builder (SQLite via sql.js)
   layout/     pemilihan generasi, metrik kartu, tata letak berlapis
   render/     SVG pohon (dipakai kanvas & ekspor), palet archify
   io/         format .sambung, ekspor gambar & teks
-  storage/    IndexedDB
+  storage/    IndexedDB (beberapa pohon, foto, salinan pemulihan)
   ui/         komponen React
   i18n.ts     kamus Indonesia / Jawa / Inggris
 tests/unit    Vitest      tests/e2e   Playwright      tests/fixtures  GEDCOM sintetis

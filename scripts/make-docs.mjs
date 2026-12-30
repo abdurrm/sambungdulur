@@ -16,10 +16,13 @@ fs.mkdirSync(DEMO, { recursive: true });
 
 const browser = await chromium.launch({ channel: 'msedge' });
 let missing = 0;
+/** Each part uses its own browser context, so they run at the same time. */
+const parts = [];
 
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 860 }, acceptDownloads: true, ...opts });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
   await page.goto(BASE);
   await page.evaluate(async () => {
     localStorage.clear();
@@ -137,7 +140,7 @@ async function makeAvatar(page, file) {
 // ---------------------------------------------------------------------------
 // Part A: starter tree
 // ---------------------------------------------------------------------------
-{
+parts.push(async () => {
   const { ctx, page } = await newPage();
   await shot(page, '01-ikhtisar', [
     { loc: tid(page, 'editor-popup'), n: 1 },
@@ -191,6 +194,7 @@ async function makeAvatar(page, file) {
 
   // Add relatives
   await tid(page, 'add-partner').click();
+  await tid(page, 'add-partner-submit').click();
   await page.waitForTimeout(900); // the new partner is selected and its pop-up opens beside it
   await shot(page, '05-tambah-kerabat', [
     { loc: tid(page, 'add-parents'), n: 1 },
@@ -235,20 +239,25 @@ async function makeAvatar(page, file) {
   await shot(page, '10-hapus-ditolak', [{ loc: tid(page, 'message-dialog'), n: 1 }]);
   await tid(page, 'message-ok').click();
   await ctx.close();
-}
+});
 
 // ---------------------------------------------------------------------------
 // Part B: imported demo family
 // ---------------------------------------------------------------------------
-{
+parts.push(async () => {
   const { ctx, page } = await newPage();
   await tid(page, 'btn-open').click();
   await page.waitForTimeout(250);
+  await page.setViewportSize({ width: 1400, height: 1080 });
+  const choice = (id) => page.locator('.choice').filter({ has: tid(page, id) });
   await shot(page, '11-dialog-buka', [
-    { loc: page.locator('.choice').nth(0), n: 1 },
-    { loc: page.locator('.choice').nth(1), n: 2 },
-    { loc: page.locator('.choice').nth(3), n: 3 },
+    { loc: choice('open-file-input'), n: 1 },
+    { loc: choice('merge-file-input'), n: 2 },
+    { loc: tid(page, 'open-duplicates'), n: 3 },
+    { loc: choice('link-folder-input'), n: 4 },
+    { loc: tid(page, 'new-tree'), n: 5 },
   ]);
+  await page.setViewportSize({ width: 1400, height: 860 });
   await tid(page, 'open-file-input').setInputFiles(path.join(DEMO, 'keluarga-contoh.ged'));
   await tid(page, 'open-report').waitFor();
   await shot(page, '12-laporan-impor', [{ loc: tid(page, 'open-report'), n: 1 }]);
@@ -388,12 +397,12 @@ async function makeAvatar(page, file) {
   await page.waitForTimeout(3500); // let the export toasts fade
   await shot(page, '23-bahasa-jawa', [{ loc: tid(page, 'btn-settings'), n: 1 }, { loc: tid(page, 'btn-open'), n: 2 }, { loc: tid(page, 'editor-popup'), n: 3 }]);
   await ctx.close();
-}
+});
 
 // ---------------------------------------------------------------------------
 // Part C: card action menu and keyboard shortcuts (desktop)
 // ---------------------------------------------------------------------------
-{
+parts.push(async () => {
   const { ctx, page } = await newPage();
   await importDemo(page);
   await tid(page, 'open-close').click();
@@ -484,12 +493,12 @@ async function makeAvatar(page, file) {
     { loc: tid(page, 'bg-motion-fixed'), n: 4 },
   ]);
   await ctx.close();
-}
+});
 
 // ---------------------------------------------------------------------------
 // Part D: mobile
 // ---------------------------------------------------------------------------
-{
+parts.push(async () => {
   const { ctx, page } = await newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   await tid(page, 'btn-open').tap();
   await tid(page, 'open-file-input').setInputFiles(path.join(DEMO, 'keluarga-contoh.ged'));
@@ -563,8 +572,48 @@ async function makeAvatar(page, file) {
   await page.waitForTimeout(300);
   await shot(page, '28-mobile-menu-kartu', [{ loc: tid(page, 'person-menu'), n: 1 }]);
   await ctx.close();
-}
+});
 
+// ---------------------------------------------------------------------------
+// Several trees on one device, and merging a relative's tree
+// ---------------------------------------------------------------------------
+parts.push(async () => {
+  const { ctx, page } = await newPage({ viewport: { width: 1400, height: 1080 } });
+  const person = (id, given, sex, rest) => `0 @${id}@ INDI\n1 NAME ${given}\n1 SEX ${sex}\n${rest}`;
+  const relative = '0 HEAD\n1 CHAR UTF-8\n'
+    + person('I1', 'Agus /Pratama/', 'M', '1 BIRT\n2 DATE 1960\n1 FAMS @F1@\n')
+    + person('I2', 'Lestari /Santoso/', 'F', '1 BIRT\n2 DATE 21 SEP 1962\n1 OCCU Dokter gigi\n1 FAMS @F1@\n')
+    + person('I3', 'Wulan /Pratama/', 'F', '1 BIRT\n2 DATE 1999\n1 FAMC @F1@\n')
+    + '0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n1 MARR\n2 DATE 1986\n0 TRLR\n';
+  await tid(page, 'btn-open').click();
+  await tid(page, 'open-file-input').setInputFiles({ name: 'keluarga-lestari.ged', mimeType: 'text/plain', buffer: Buffer.from(relative) });
+  await tid(page, 'open-report').waitFor();
+  await tid(page, 'open-file-input').setInputFiles(path.join(DEMO, 'keluarga-contoh.ged'));
+  const lestari = tid(page, 'tree-row').filter({ hasText: 'lestari' });
+  await lestari.getByTestId('tree-merge').waitFor();
+  await tid(page, 'open-close').click();
+  await tid(page, 'btn-open').click();
+  await lestari.getByTestId('tree-merge').waitFor();
+  await page.waitForTimeout(300);
+  await shot(page, '38-daftar-pohon', [
+    { loc: page.locator('.tree-list li.on'), n: 1 },
+    { loc: lestari.getByTestId('tree-open'), n: 2 },
+    { loc: lestari.getByTestId('tree-merge'), n: 3 },
+    { loc: lestari.getByTestId('tree-delete'), n: 4 },
+  ]);
+  await lestari.getByTestId('tree-merge').click();
+  await tid(page, 'merge-all-same').click();
+  await page.waitForTimeout(400);
+  await shot(page, '39-gabung', [
+    { loc: tid(page, 'merge-suggestions'), n: 1 },
+    { loc: tid(page, 'merge-new'), n: 2 },
+    { loc: tid(page, 'merge-conflict'), n: 3 },
+    { loc: tid(page, 'merge-apply'), n: 4 },
+  ]);
+  await ctx.close();
+});
+
+await Promise.all(parts.map((part) => part()));
 await browser.close();
 if (missing) {
   console.error(`${missing} marker(s) had no element to point at`);
