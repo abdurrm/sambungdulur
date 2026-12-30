@@ -98,7 +98,7 @@ export class RelationError extends Error {
   }
 }
 
-function clone(doc: TreeDoc): TreeDoc {
+export function clone(doc: TreeDoc): TreeDoc {
   return {
     ...doc,
     persons: { ...doc.persons },
@@ -108,14 +108,28 @@ function clone(doc: TreeDoc): TreeDoc {
   };
 }
 
-function nextId(existing: Record<string, unknown>, prefix: string): string {
-  let max = 0;
+let scanned: { source: string; I: number; F: number } | undefined;
+function highestXref(source: string | undefined, prefix: 'I' | 'F'): number {
+  if (!source) return 0;
+  if (scanned?.source !== source) {
+    scanned = { source, I: 0, F: 0 };
+    for (const [, p, n] of source.matchAll(/^\uFEFF?\s*0 @([IF])(\d+)@/gm)) scanned[p as 'I' | 'F'] = Math.max(scanned[p as 'I' | 'F'], +n);
+  }
+  return scanned[prefix];
+}
+
+/**
+ * Hands out unused ids. Numbers of deleted people that are still in the GEDCOM source stay taken: a new person
+ * under such a number would inherit the deleted person's hidden tags on export.
+ */
+export function idAllocator(doc: TreeDoc, prefix: 'I' | 'F'): () => string {
+  let max = highestXref(doc.gedcomSource, prefix);
   const re = new RegExp(`^${prefix}(\\d+)$`);
-  for (const k of Object.keys(existing)) {
+  for (const k of Object.keys(prefix === 'I' ? doc.persons : doc.families)) {
     const m = re.exec(k);
     if (m) max = Math.max(max, +m[1]);
   }
-  return `${prefix}${max + 1}`;
+  return () => `${prefix}${++max}`;
 }
 
 function insertAfter(list: string[], anchor: string, ids: string[]) {
@@ -125,14 +139,14 @@ function insertAfter(list: string[], anchor: string, ids: string[]) {
 }
 
 function newPerson(doc: TreeDoc, fields: Partial<PersonFields>): Person {
-  const id = nextId(doc.persons, 'I');
+  const id = idAllocator(doc, 'I')();
   const p: Person = { ...emptyFields(), ...fields, id };
   doc.persons[id] = p;
   return p;
 }
 
 function newFamily(doc: TreeDoc, partners: string[], children: string[]): Family {
-  const id = nextId(doc.families, 'F');
+  const id = idAllocator(doc, 'F')();
   const f: Family = { id, partners, children };
   doc.families[id] = f;
   doc.familyOrder.push(id);
@@ -290,8 +304,21 @@ export function updatePerson(src: TreeDoc, id: string, fields: Partial<PersonFie
   const p = src.persons[id];
   if (!p) throw new RelationError('not-found', t('errNotFound'));
   const next: Person = { ...p, ...fields, id };
-  if (!next.deceased) next.deathDate = '';
+  if (!next.deceased) {
+    next.deathDate = '';
+    if (next.deathPlace) next.deathPlace = '';
+  }
   return { ...src, persons: { ...src.persons, [id]: next } };
+}
+
+export type MarriageFields = Pick<Family, 'marriageDate' | 'divorced' | 'divorceDate'>;
+
+export function updateFamily(src: TreeDoc, id: string, fields: MarriageFields): TreeDoc {
+  const f = src.families[id];
+  if (!f) throw new RelationError('not-found', t('errNotFound'));
+  const next: Family = { ...f, ...fields };
+  if (!next.divorced) delete next.divorceDate;
+  return { ...src, families: { ...src.families, [id]: next } };
 }
 
 /** Explains why a person cannot be deleted, or returns null when deletion is allowed. */
@@ -309,7 +336,7 @@ export function deleteBlocker(doc: TreeDoc, id: string): RelationError | null {
   return null;
 }
 
-function removePersonUnchecked(src: TreeDoc, id: string): TreeDoc {
+export function removePersonUnchecked(src: TreeDoc, id: string): TreeDoc {
   const doc = clone(src);
   delete doc.persons[id];
   doc.order = doc.order.filter((x) => x !== id);

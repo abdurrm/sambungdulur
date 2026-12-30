@@ -12,6 +12,7 @@ export interface PersonFields {
   birthPlace: string;
   deceased: boolean;
   deathDate: string;
+  deathPlace?: string;
   profession: string;
   /** Free text shown as "Interesting facts" / biography. */
   facts: string;
@@ -24,15 +25,27 @@ export interface PersonFields {
   nationality?: string;
 }
 
-export interface Person extends PersonFields {
+/** What a person or family carries to be recognised in another copy of the tree (see model/ids.ts). */
+export interface RecordIdentity {
+  /** GEDCOM number inside this tree. */
   id: string;
+  /** The same in every copy. Missing only until the tree has been through `ensureIds` or `stampChanges`. */
+  uid?: string;
+  /** Uids of records merged into this one, so copies made before the merge still match. */
+  aliases?: string[];
+  /** Last change (ms); missing when it was never changed since uids exist. */
+  updatedAt?: number;
 }
 
-export interface Family {
-  id: string;
+export interface Person extends PersonFields, RecordIdentity {}
+
+export interface Family extends RecordIdentity {
   /** Zero, one or two partners. Order is preserved for GEDCOM HUSB/WIFE. */
   partners: string[];
   children: string[];
+  marriageDate?: string;
+  divorced?: boolean;
+  divorceDate?: string;
 }
 
 export type DateFormat = 'MM/DD/YYYY' | 'MM.DD.YYYY' | 'DD/MM/YYYY' | 'DD.MM.YYYY' | 'YYYY';
@@ -92,6 +105,10 @@ export interface ManualLayout {
 }
 
 export interface TreeDoc {
+  /** The same in every copy of this tree; also its key in browser storage. */
+  uid?: string;
+  /** Pairs of person uids ("a|b", sorted) the user said are different people: not suggested as duplicates again. */
+  distinct?: string[];
   kkSources?: Record<string, KkSource>;
   title: string;
   persons: Record<string, Person>;

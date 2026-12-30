@@ -1,6 +1,7 @@
 import type { TreeDoc } from './types';
 import { childrenOf, displayName, partnersOf } from './relations';
 import { DEFAULT_BACKGROUND } from './background';
+import { hashUid } from './ids';
 import { t } from '../i18n';
 
 /** Closed projection: serializers must never receive records belonging to another branch. */
@@ -49,7 +50,8 @@ export function exportBranch(src: TreeDoc, rootId: string, opts: { partners?: bo
   }
   const media = Object.fromEntries(Object.entries(src.media).filter(([id, m]) => mediaIds.has(id) && (opts.privateData || !m.document)));
   return {
-    ...src, title: `Bani ${displayName(src.persons[rootId], src.settings)}`, persons,
+    // Another tree than the whole one, but the same branch each time; its people keep their own uids.
+    ...src, uid: hashUid(`${src.uid} branch ${src.persons[rootId].uid}`), distinct: undefined, title: `Bani ${displayName(src.persons[rootId], src.settings)}`, persons,
     order: src.order.filter((id) => included.has(id)), families, familyOrder: src.familyOrder.filter((id) => !!families[id]),
     focusId: rootId, media, gallery, kkSources,
     // Raw GEDCOM may contain names, sources and vendor records outside the selected branch.

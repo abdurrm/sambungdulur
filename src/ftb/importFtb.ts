@@ -122,6 +122,7 @@ export async function importFtbZip(bytes: Uint8Array, initSql: () => Promise<Sql
       } else if (token === 'DEAT') {
         p.deceased = true;
         p.deathDate ||= date;
+        if (place) p.deathPlace ||= place;
       } else if (token === 'OCCU') {
         p.profession ||= decodeFtbText(r.header);
       } else {
