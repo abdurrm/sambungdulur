@@ -579,9 +579,9 @@ Kerabat bisa membantu mengisi silsilah Anda dari ponsel atau komputer mereka sen
 | 3 | **Perbarui salinan** | Memasukkan hasil tinjauan dan perubahan terbaru Anda ke salinan bersama. |
 | 4 | **Undang lewat email** | Hanya akun Google yang diundang yang bisa membuka tautan. Google mengirim email undangannya. |
 | 5 | **Siapa pun yang punya tautan** | Lebih mudah, tetapi siapa pun yang menerima terusan tautannya bisa melihat dan mengubah salinan itu. |
-| 6 | **Hentikan berbagi** | Memindahkan salinan bersama ke Sampah Drive. Salinan di perangkat kerabat tetap ada di sana. |
+| 6 | **Hentikan berbagi** | Mencabut semua akses, lalu memindahkan salinan bersama ke Sampah Drive. Salinan di perangkat kerabat tetap ada di sana. |
 
-NIK, sumber KK, dan dokumen KK asli Anda tidak ikut. Nama, tanggal, foto, dan catatan ikut, jadi periksa catatan bebas lebih dulu.
+NIK, sumber KK, dan dokumen KK asli Anda tidak ikut. Semua isian lain ikut: nama, tanggal, tempat, pekerjaan, agama, pendidikan, kewarganegaraan, foto, dan catatan. Periksa catatan bebas lebih dulu.
 
 **2. Kerabat mengisi.** Kerabat membuka tautan, masuk dengan akun yang diundang, lalu memilih file undangan di jendela Google. Langkah memilih ini hanya sekali.
 
@@ -601,10 +601,12 @@ Bila dua orang mengirim bersamaan, isian keduanya tetap tersimpan. NIK yang diis
 
 | No. | Bagian | Penjelasan |
 |---|---|---|
-| 1 | Isian | Pilih isi pohon Anda atau isian kerabat, lengkap dengan nama pengisi dan tanggalnya. Bila dua orang menjawab berbeda, keduanya tampil. |
+| 1 | Isian | Pilih isi pohon Anda atau isian kerabat, lengkap dengan nama pengisi dan tanggalnya. Bila dua orang menjawab berbeda, keduanya tampil. Foto tambahan ditanyakan satu per satu, dan orang baru tampil dengan semua isiannya. |
 | 2 | **Gabungkan** | Memasukkan pilihan Anda ke pohon. Bisa diurungkan. |
 
 Setelah itu tekan **Perbarui salinan** supaya kerabat melihat mana yang diterima. Yang tidak Anda pilih ditarik dari salinan bersama. Orang atau isian yang dihapus kerabat hanya tampil sebagai catatan; tidak ada yang hilang sendiri dari pohon Anda.
+
+Bila sebagian NIK tidak bisa dibaca di perangkat ini, NIK itu tetap ada di salinan bersama. Buka cadangan yang disimpan setelah mulai berbagi, lalu tinjau lagi, atau pilih **Keluarkan dari salinan bersama**.
 
 > Simpan cadangan setelah mulai berbagi. Cadangan membawa kunci untuk membaca NIK dari kerabat, sehingga Anda bisa melanjutkan di perangkat lain.
 

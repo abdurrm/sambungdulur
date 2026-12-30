@@ -9,13 +9,14 @@
  * upload names the revisions it contains. One that is in Drive and named nowhere was overtaken by somebody else's
  * upload; whoever comes next adds its changes. Doing that twice is harmless.
  */
+import { unzipSync } from 'fflate';
 import { upgradeTree } from '../gedcom/gedcom';
-import { applyChanges, changesBetween, keyOf } from '../model/changes';
+import { applyChanges, changesBetween, FAMILY_FIELDS, keyOf, PERSON_FIELDS } from '../model/changes';
 import { exportBranch } from '../model/exportBranch';
 import { shareCopy } from '../model/shareCopy';
-import { DEFAULT_SETTINGS, type MediaItem, type TreeDoc } from '../model/types';
+import { DATE_FORMATS, DEFAULT_SETTINGS, type Family, type MediaItem, type Person, type TreeDoc } from '../model/types';
 import { t } from '../i18n';
-import { buildSambung, parseSambung, readExtra } from './sambungFile';
+import { buildSambung, parseSambung, readExtra, SAMBUNG_VERSION } from './sambungFile';
 
 export type Bytes = Map<string, Uint8Array>;
 /** Name of the Google account that filled something in, and when. Never an email address. */
@@ -63,6 +64,8 @@ export interface SharedTree {
 const NEWEST = 500;
 /** Longest name, so that a made-up file cannot fill the screen. */
 const NAME = 80;
+/** Largest file that is unpacked. */
+const MAX_SIZE = 500e6;
 
 // ---- The file ---------------------------------------------------------------------------
 
@@ -73,33 +76,112 @@ export function packShared({ doc, base, media, info }: SharedTree): Uint8Array {
   return buildSambung(slim, media, { extra: { 'base.json': base, 'share.json': info } });
 }
 
-/** Everything people can write to can hold anything: only a tree that hangs together gets through. */
-function checked(doc: TreeDoc): TreeDoc {
-  const tree = upgradeTree({ ...doc, gedcomSource: undefined, kkSources: {} });
-  const ok = tree.order.length > 0 && tree.order.length === Object.keys(tree.persons).length && tree.order.every((id) => tree.persons[id]?.id === id) &&
-    tree.familyOrder.length === Object.keys(tree.families).length &&
-    tree.familyOrder.every((id) => tree.families[id]?.id === id && [...tree.families[id].partners, ...tree.families[id].children].every((p) => tree.persons[p]));
-  if (!ok) throw new Error(t('shErrFile'));
-  return tree;
-}
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 const list = <T,>(v: unknown): T[] => (Array.isArray(v) ? v : []);
+const time = (v: unknown) => (typeof v === 'number' && v > 0 && v < 8.64e15 ? v : 0);
+const LONG = 100_000;
+const BOOLEAN = new Set(['deceased', 'divorced']);
+const OPTIONAL = new Set(['deathPlace', 'religion', 'education', 'nationality', 'marriageDate', 'divorced', 'divorceDate']);
+const SAFE_ID = /^[\w-]{1,64}$/;
+
+/** A value of the kind the app itself would have written there. */
+function valueFor(field: string, v: unknown, media: TreeDoc['media']): string | boolean {
+  if (BOOLEAN.has(field)) return v === true;
+  if (field === 'gender') return v === 'male' || v === 'female' ? v : 'other';
+  if (field === 'photoId') return typeof v === 'string' && Object.hasOwn(media, v) ? v : '';
+  return text(v, LONG);
+}
+
+/**
+ * Everybody who may write to the file can put anything in it, and what is read here ends up in other people's
+ * trees. So nothing is taken over as it is: the tree is built again from the fields a shared copy has, each with a
+ * value of its own kind. A tree that does not hang together is refused.
+ */
+function checked(raw: TreeDoc): TreeDoc {
+  const refuse = () => new Error(t('shErrFile'));
+  const media: TreeDoc['media'] = {};
+  for (const [id, m] of Object.entries(raw.media ?? {})) {
+    if (!SAFE_ID.test(id) || id in {}) continue;
+    const mime = /^image\/(?!svg)[\w.+-]{1,40}$/.test(m?.mime) ? m.mime : 'image/jpeg';
+    media[id] = { id, fileName: `${id}.${mime === 'image/png' ? 'png' : 'jpg'}`, mime, sourcePath: '', available: m?.available === true };
+  }
+  const record = (id: string, r: Partial<Person & Family> | undefined, fields: readonly string[]) => {
+    // Numbers this long cannot be counted on from, and spaces separate the parts of a change key.
+    if (typeof id !== 'string' || id in {} || /\s/.test(id) || /^[IF]\d{16,}$/.test(id) || r?.id !== id) throw refuse();
+    const aliases = [...new Set(list<unknown>(r.aliases).filter((u): u is string => typeof u === 'string' && !!u && u.length <= 64 && !/\s/.test(u)))];
+    return {
+      id, uid: typeof r.uid === 'string' && !/\s/.test(r.uid) ? r.uid : undefined,
+      ...(aliases.length ? { aliases } : {}), ...(time(r.updatedAt) ? { updatedAt: r.updatedAt } : {}),
+      ...Object.fromEntries(fields.flatMap((f) => {
+        const v = valueFor(f, (r as Record<string, unknown>)[f], media);
+        return v || !OPTIONAL.has(f) ? [[f, v]] : [];
+      })),
+    };
+  };
+  const all = <T,>(order: unknown, records: Record<string, T> | undefined, make: (id: string, r: T) => T): [string[], Record<string, T>] => {
+    const ids = [...new Set(list<string>(order))];
+    if (ids.length !== Object.keys(records ?? {}).length || !ids.every((id) => Object.hasOwn(records ?? {}, id))) throw refuse();
+    return [ids, Object.fromEntries(ids.map((id) => [id, make(id, records![id])]))];
+  };
+  const [order, persons] = all<Person>(raw.order, raw.persons, (id, p) => record(id, p, PERSON_FIELDS) as Person);
+  const [familyOrder, families] = all<Family>(raw.familyOrder, raw.families, (id, f) => {
+    const partners = [...new Set(list<string>(f?.partners))];
+    const children = [...new Set(list<string>(f?.children))];
+    if (partners.length > 2 || ![...partners, ...children].every((p) => Object.hasOwn(persons, p)) || partners.some((p) => children.includes(p))) throw refuse();
+    return { ...record(id, f, FAMILY_FIELDS), partners, children } as Family;
+  });
+  if (!order.length) throw refuse();
+  const gallery = order.flatMap((id) => {
+    const have = raw.gallery && Object.hasOwn(raw.gallery, id) ? list<string>(raw.gallery[id]) : [];
+    const photos = [...new Set(have.filter((m) => typeof m === 'string' && Object.hasOwn(media, m)))];
+    return photos.length ? [[id, photos] as const] : [];
+  });
+  const set = raw.settings;
+  const generations = (v: unknown, usual: number) => (Number.isInteger(v) && (v as number) >= -1 && (v as number) <= 100 ? (v as number) : usual);
+  return upgradeTree({
+    uid: raw.uid, title: text(raw.title, 1000), origin: 'sambung', persons, order, families, familyOrder, media, gallery: Object.fromEntries(gallery),
+    focusId: Object.hasOwn(persons, String(raw.focusId)) ? raw.focusId : order[0],
+    manual: { personDx: {}, familyDy: {} }, collapsed: {}, compactCards: {}, kkSources: {},
+    settings: {
+      ...DEFAULT_SETTINGS,
+      dateFormat: DATE_FORMATS.includes(set?.dateFormat) ? set.dateFormat : DEFAULT_SETTINGS.dateFormat,
+      surname: set?.surname === 'surnameAtBirth' ? set.surname : 'surnameNow',
+      ancestorGenerations: generations(set?.ancestorGenerations, DEFAULT_SETTINGS.ancestorGenerations),
+      descendantGenerations: generations(set?.descendantGenerations, DEFAULT_SETTINGS.descendantGenerations),
+    },
+  });
+}
+
+/** Written by an app that knows more than this one: never to be overwritten, or skipped as unreadable. */
+const newer = () => Object.assign(new Error(t('shErrNewer')), { newer: true });
 
 export function unpackShared(bytes: Uint8Array): SharedTree {
-  const { doc, media } = parseSambung(bytes);
+  let size = 0;
+  unzipSync(bytes, { filter: (f) => ((size += f.originalSize), false) });
+  if (size > MAX_SIZE) throw new Error(t('shErrFile'));
+  const { version } = (readExtra(bytes, 'manifest.json') ?? {}) as { version?: number };
+  if (version! > SAMBUNG_VERSION) throw newer();
+  const { doc: tree, media } = parseSambung(bytes);
   const raw = readExtra(bytes, 'share.json') as Partial<ShareInfo> | undefined;
   const base = readExtra(bytes, 'base.json') as TreeDoc | undefined;
   if (!raw || !base) throw new Error(t('shErrFile'));
-  if (raw.v !== 1) throw new Error(t('shErrNewer'));
-  const credit = (c: Partial<Credit>): Credit => ({ n: text(c?.n, NAME), at: Number(c?.at) || 0 });
+  if ((raw.v as number) > 1) throw newer();
+  if (raw.v !== 1) throw new Error(t('shErrFile'));
+  const credit = (c: Partial<Credit>): Credit => ({ n: text(c?.n, NAME), at: time(c?.at) });
+  const doc = checked(tree);
+  const answer = (o: OtherAnswer): OtherAnswer[] => {
+    const [uid, field, more] = text(o.key, 300).split(' ');
+    if (!uid || more !== undefined || ![...PERSON_FIELDS, ...FAMILY_FIELDS].some((f) => f === field)) return [];
+    return [{ ...credit(o), id: text(o.id, 200), key: `${uid} ${field}`, value: valueFor(field, o.value, doc.media) }];
+  };
   return {
-    doc: checked(doc), base: checked(base), media,
+    doc, base: checked(base), media: new Map([...media].filter(([id]) => doc.media[id])),
     info: {
-      v: 1, owner: text(raw.owner, NAME), key: text(raw.key, 4000), published: Number(raw.published) || 0,
+      v: 1, owner: text(raw.owner, NAME), key: text(raw.key, 4000), published: Number.isSafeInteger(raw.published) ? raw.published! : 0,
       ...(raw.byOwner ? { byOwner: true } : {}), ...(raw.parent ? { parent: text(raw.parent, 200) } : {}),
       merged: list<string>(raw.merged).map(String),
       by: Object.fromEntries(Object.entries(raw.by ?? {}).map(([k, c]) => [k, credit(c)])),
-      others: list<OtherAnswer>(raw.others).map((o) => ({ ...credit(o), id: text(o.id, 64), key: text(o.key, 300), value: typeof o.value === 'boolean' ? o.value : String(o.value ?? '') })),
+      others: list<OtherAnswer>(raw.others).flatMap(answer),
       niks: list<SealedNik>(raw.niks).map((x) => ({ ...credit(x), id: text(x.id, 64), uid: text(x.uid, 64), box: text(x.box, 4000) })),
       settled: list<string>(raw.settled).map(String),
     },
@@ -254,8 +336,8 @@ export async function look(remote: Remote): Promise<{ shared: SharedTree; at: st
   }
   return { shared, at, seen: revisions, loose: missing.length > 0 };
 }
-/** A file that cannot be read is skipped; a connection that fails is not. */
-const isContent = (e: unknown) => !(e instanceof Error && 'fault' in e);
+/** A file that cannot be read is skipped; a connection that fails is not, and neither is a file of a newer app. */
+const isContent = (e: unknown) => !(e instanceof Error && ('fault' in e || 'newer' in e));
 
 const ROUNDS = 6;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -313,10 +395,12 @@ export function firstShared(copy: { doc: TreeDoc; media: Bytes }, owner: string,
 /**
  * Brings the shared copy up to date with the owner's tree. `reviewed`: the shared copy as the owner reviewed it;
  * what was turned down then is taken back, and what came in since stays for the next review.
+ * `owner`: name and key as the owner has them, because relatives could have changed what the file says.
  */
-export function publish(shared: SharedTree, copy: { doc: TreeDoc; media: Bytes }, reviewed?: { doc: TreeDoc; settled: string[] }): SharedTree {
+export function publish(file: SharedTree, copy: { doc: TreeDoc; media: Bytes }, owner: { owner: string; key: string }, reviewed?: { doc: TreeDoc; settled: string[] }): SharedTree {
+  const shared = file.info.key === owner.key ? file : { ...file, info: { ...file.info, ...owner } };
   const from = reviewed?.doc ?? shared.base;
-  if (!reviewed && !changesBetween(from, copy.doc).length && copy.doc.title === shared.base.title) return shared;
+  if (!reviewed && !changesBetween(from, copy.doc).length && copy.doc.title === shared.base.title) return shared; // the same object as `file`, unless the key was wrong
   const next = combine(shared, from, copy, undefined, true);
   const settled = [...new Set([...next.info.settled, ...(reviewed?.settled ?? [])])].slice(-NEWEST);
   const gone = new Set(settled);
@@ -338,8 +422,8 @@ export interface Review {
   removed: { kind: 'person' | 'merged' | 'field' | 'link'; uid: string; what?: string; person?: string; into?: string; credit?: Credit }[];
   /** To hand to `publish` afterwards. */
   reviewed: { doc: TreeDoc; settled: string[] };
-  /** NIK that could not be read. */
-  unreadable: number;
+  /** Ids of NIK that could not be read. They stay in the file, unless the owner says otherwise. */
+  unreadable: string[];
 }
 
 /** What relatives propose, on top of the owner's own current copy: the owner's later changes do not show up as differences. */
@@ -355,19 +439,21 @@ export async function review(shared: SharedTree, copy: { doc: TreeDoc; media: By
   const ownFamilies = new Map(copy.doc.familyOrder.map((id) => [copy.doc.families[id].uid!, copy.doc.families[id]]));
 
   const others: OtherAnswer[] = [];
-  let unreadable = 0;
+  const unreadable: string[] = [];
   const niks: OtherAnswer[] = [];
   for (const x of info.niks) {
     const value = await open(x);
     if (value) niks.push({ id: x.id, key: `${x.uid} nik`, value, n: x.n, at: x.at });
-    else unreadable++;
+    else unreadable.push(x.id);
   }
-  for (const o of [...info.others, ...niks.sort((x, y) => y.at - x.at)]) {
-    const [uid, field] = o.key.split(' ');
+  for (const answer of [...info.others, ...niks.sort((x, y) => y.at - x.at)]) {
+    const [uid, field] = answer.key.split(' ');
     const person = at.get(uid);
     const family = families.get(uid);
     const record = person ? doc.persons[person] : family ? doc.families[family] : undefined;
-    if (!record || o.value === '' || o.value === false) continue;
+    if (!record || answer.value === '' || answer.value === false) continue;
+    // They may have been merged into another record since.
+    const o = { ...answer, key: `${record.uid} ${field}` };
     const now = (record as unknown as Record<string, unknown>)[field] ?? '';
     const own = ((person ? mine.get(record.uid!) : ownFamilies.get(record.uid!)) as unknown as Record<string, unknown> | undefined)?.[field] ?? '';
     if (o.value === now || o.value === own) continue;
@@ -385,7 +471,10 @@ export async function review(shared: SharedTree, copy: { doc: TreeDoc; media: By
     const credit = info.by[keyOf(c)];
     if (c.kind === 'gone' && mine.has(c.uid)) removed.push({ kind: c.into ? 'merged' : 'person', uid: c.uid, into: c.into, credit });
     else if ((c.kind === 'field' || c.kind === 'marriage') && c.from && !c.to && c.field !== 'photoId') removed.push({ kind: 'field', uid: c.uid, what: c.field, credit });
-    else if (c.kind === 'link' && !c.add && mine.has(c.person)) removed.push({ kind: 'link', uid: c.uid, what: c.role, person: c.person, credit });
+    else if (c.kind === 'photos' && mine.has(c.uid)) {
+      const now = Object.values(shared.doc.persons).find((p) => p.uid === c.uid)?.photoId;
+      if (c.drop.some((m) => m !== now)) removed.push({ kind: 'field', uid: c.uid, what: 'gallery', credit });
+    } else if (c.kind === 'link' && !c.add && mine.has(c.person)) removed.push({ kind: 'link', uid: c.uid, what: c.role, person: c.person, credit });
     else if (c.kind === 'dissolved' && !c.into) {
       const f = Object.values(shared.base.families).find((x) => x.uid === c.uid)!;
       const left = [...f.partners, ...f.children].map((id) => shared.base.persons[id].uid!).filter((u) => mine.has(u) && Object.values(shared.doc.persons).some((p) => p.uid === u));
@@ -393,14 +482,18 @@ export async function review(shared: SharedTree, copy: { doc: TreeDoc; media: By
       if (left.length > 1) removed.push({ kind: 'link', uid: c.uid, person: left.at(-1), credit });
     }
   }
-  return { doc, media: new Map([...copy.media, ...shared.media]), by, others, removed, unreadable, reviewed: { doc: shared.doc, settled: [...info.others, ...info.niks].map((x) => x.id) } };
+  return { doc, media: new Map([...copy.media, ...shared.media]), by, others, removed, unreadable, reviewed: { doc: shared.doc, settled: [...info.others, ...info.niks].map((x) => x.id).filter((id) => !unreadable.includes(id)) } };
 }
 
 /** What relatives changed that the owner has not reviewed. */
 export function waiting(shared: SharedTree): { count: number; names: string[] } {
   const { info } = shared;
-  // A new person comes with a family link: that is one thing to look at.
-  const changes = changesBetween(shared.base, shared.doc).filter((c) => c.kind !== 'link' || !c.add).filter((c) => c.kind !== 'family' && c.kind !== 'aliases');
+  const all = changesBetween(shared.base, shared.doc);
+  // A new person comes with a family and its links: that is one thing to look at. A new family of people who were
+  // there already is one too.
+  const fresh = new Set(all.flatMap((c) => (c.kind === 'person' ? [c.uid] : [])));
+  const withNew = new Set(Object.values(shared.doc.families).filter((f) => [...f.partners, ...f.children].some((id) => fresh.has(shared.doc.persons[id].uid!))).map((f) => f.uid!));
+  const changes = all.filter((c) => (c.kind === 'family' ? !withNew.has(c.uid) : c.kind === 'link' && c.add ? !fresh.has(c.person) : c.kind !== 'aliases'));
   const count = changes.length + info.others.length + info.niks.length;
   const names = [...changes.flatMap((c) => info.by[keyOf(c)]?.n ?? []), ...info.others.map((o) => o.n), ...info.niks.map((x) => x.n)];
   return { count, names: [...new Set(names)] };

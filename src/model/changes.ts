@@ -12,8 +12,8 @@ import { childrenOf, clone, idAllocator, isDescendant, parentsOf, partnersOf, re
 import type { Family, Person, TreeDoc } from './types';
 
 type Value = string | boolean;
-const PERSON_FIELDS = MERGE_FIELDS.filter((f) => f !== 'nik');
-const FAMILY_FIELDS = ['marriageDate', 'divorced', 'divorceDate'] as const;
+export const PERSON_FIELDS = MERGE_FIELDS.filter((f) => f !== 'nik');
+export const FAMILY_FIELDS = ['marriageDate', 'divorced', 'divorceDate'] as const;
 type PersonField = (typeof PERSON_FIELDS)[number];
 type FamilyField = (typeof FAMILY_FIELDS)[number];
 type Role = 'partners' | 'children';
@@ -147,6 +147,10 @@ export function changesBetween(a: TreeDoc, b: TreeDoc): Change[] {
   }
   return out;
 }
+
+/** `doc` has something that is not in `base`, or a NIK that was not sent yet. */
+export const hasWork = (base: TreeDoc, doc: TreeDoc, niks: Record<string, { nik: string }>): boolean =>
+  changesBetween(base, doc).length > 0 || people(doc).some((p) => p.nik && niks[p.uid!]?.nik !== p.nik);
 
 /** Two values for one thing. `won`: the change replaced what was there. */
 export interface Clash {

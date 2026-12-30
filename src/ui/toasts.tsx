@@ -1,10 +1,15 @@
+import { useEffect } from 'react';
 import { Toast } from '@base-ui/react/toast';
 import { t } from '../i18n';
 
 /** One app-wide toast queue (Base UI Toast), usable from any handler without prop drilling. */
 const manager = Toast.createToastManager();
+/** The queue forgets what is added before it is on screen, so a message right after the start waits here. */
+let shown = false;
+const early: (() => void)[] = [];
 
-export function notify(text: string, opts: { kind?: 'info' | 'error'; action?: { label: string; onClick: () => void } } = {}) {
+export function notify(text: string, opts: { kind?: 'info' | 'error'; action?: { label: string; onClick: () => void } } = {}): void {
+  if (!shown) return void early.push(() => notify(text, opts));
   const id: string = manager.add({
     description: text,
     type: opts.kind ?? 'info',
@@ -21,7 +26,6 @@ export function notify(text: string, opts: { kind?: 'info' | 'error'; action?: {
         } as React.ButtonHTMLAttributes<HTMLButtonElement>)
       : undefined,
   });
-  return id;
 }
 
 function ToastList() {
@@ -45,6 +49,13 @@ function ToastList() {
 }
 
 export function Toasts() {
+  useEffect(() => {
+    shown = true;
+    early.splice(0).forEach((show) => show());
+    return () => {
+      shown = false;
+    };
+  }, []);
   return (
     <Toast.Provider toastManager={manager} limit={3}>
       <Toast.Portal>

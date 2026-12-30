@@ -467,13 +467,26 @@ export default function App() {
 
   // ---- Invitation links ----------------------------------------------------------------
   const openInvitationRef = useRef<(invitation: Invitation) => void>(() => undefined);
+  const invitationLater = useRef<Invitation | null>(null);
+  const dialogRef = useRef(dialog);
+  dialogRef.current = dialog;
+  useEffect(() => {
+    const next = invitationLater.current;
+    if (dialog || !next) return;
+    invitationLater.current = null;
+    openInvitationRef.current(next);
+  }, [dialog]);
   useEffect(() => {
     if (!canWrite) return;
     const check = () => {
       if (!location.hash.startsWith('#bersama=')) return;
       const found = readInvitation(location.hash);
       history.replaceState(history.state, '', location.pathname + location.search);
-      if (found) openInvitationRef.current(found);
+      // Not over other work: a send that is running, a card being read, a photo being cropped.
+      if (found && (dialogBusy.current || !['none', 'message', 'open', 'join'].includes(dialogRef.current?.kind ?? 'none'))) {
+        invitationLater.current = found;
+        notify(t('shLater'));
+      } else if (found) openInvitationRef.current(found);
       else setDialog({ kind: 'message', title: t('shJoinTitle'), text: t('shBadLink') });
     };
     check();
@@ -838,7 +851,12 @@ export default function App() {
   const addTree = async (tree: IncomingTree, separate = false): Promise<OpenReport> => {
     let next = withDefaults(tree.doc);
     if (separate) next = { ...next, uid: newUid(), title: t('copyOf', { title: next.title }) };
-    const state: store.BackupState = { dirty: tree.dirty || separate, drive: separate || !tree.drive ? undefined : { ...tree.drive, encrypted: !!tree.password, originals: tree.originals }, locked: !!tree.password, originals: tree.originals, share: separate ? undefined : tree.share };
+    const before = separate ? undefined : (await store.listTrees()).find((x) => x.uid === next.uid)?.share;
+    let share = separate ? undefined : tree.share;
+    // Replaced by a copy that does not know the current sharing: relatives go on filling it in, so the owner keeps the way to it.
+    if (before?.role === 'owner' && share?.role !== 'helper' && share?.file !== before.file) share = { ...before, reviewed: undefined };
+    const unsent = share?.role === 'helper' && (await import('./model/changes')).hasWork(share.base, next, share.niks);
+    const state: store.BackupState = { dirty: tree.dirty || separate || unsent, drive: separate || !tree.drive ? undefined : { ...tree.drive, encrypted: !!tree.password, originals: tree.originals }, locked: !!tree.password, originals: tree.originals, share };
     if (tree.password) passwords.current.set(next.uid!, tree.password);
     try {
       await settle();
@@ -947,7 +965,7 @@ export default function App() {
     const { io, drive } = await shareTools();
     const state = shareRef.current as OwnerShare;
     const shown = shownRef.current;
-    await io.sync(drive.remote(state.file), async (shared) => io.publish(shared, await copyFor(shared, state), state.reviewed));
+    await io.sync(drive.remote(state.file), async (shared) => io.publish(shared, await copyFor(shared, state), { owner: drive.accountName(), key: state.key.public }, state.reviewed));
     if (shownRef.current !== shown) return;
     setShare({ ...state, reviewed: undefined });
     storeState();
@@ -1016,10 +1034,12 @@ export default function App() {
     return wrote;
   };
   /** One undo step. The photos and the merged tree are stored together, before anything is shown. */
-  const applyMerge = async (result: MergeResult, media: store.MediaBlobs, text: string, theirs?: MergeSource) => {
+  const applyMerge = async (result: MergeResult, media: store.MediaBlobs, text: string, theirs?: MergeSource, drop: string[] = []) => {
     const before = docRef.current!;
     const value = stampChanges(before, { ...result.doc, starter: undefined });
-    await store.saveTree({ doc: value, state: { ...backupState(), dirty: true } }, media);
+    const outcome = theirs?.review && { ...theirs.review.reviewed, settled: [...theirs.review.reviewed.settled, ...drop] };
+    const reviewed = outcome && shareRef.current?.role === 'owner' ? { share: { ...shareRef.current, reviewed: outcome } } : {};
+    await store.saveTree({ doc: value, state: { ...backupState(), dirty: true, ...reviewed } }, media);
     setMediaUrls((prev) => new Map([...prev, ...[...media].map(([id, blob]) => [id, URL.createObjectURL(blob)] as const)]));
     setDoc(value);
     if (theirs) {
@@ -1029,9 +1049,9 @@ export default function App() {
       if (theirs.password && theirs.doc.uid === before.uid && !passwords.current.has(before.uid!)) passwords.current.set(before.uid!, theirs.password);
       if (theirs.drive) driveBefore.current.set(before, placeRef.current.drive);
       if (theirs.share && !shareRef.current && theirs.doc.uid === before.uid) setShare(theirs.share);
-      if (theirs.review && shareRef.current?.role === 'owner') {
+      if (outcome && shareRef.current?.role === 'owner') {
         reviewBefore.current.set(before, shareRef.current.reviewed);
-        setShare({ ...shareRef.current, reviewed: theirs.review.reviewed });
+        setShare({ ...shareRef.current, reviewed: outcome });
       }
       // Another version than the one still asked about: go on asking.
       const { missed } = placeRef.current.drive ?? {};
@@ -1818,7 +1838,7 @@ export default function App() {
       {dialog?.kind === 'confirmReset' && (
         <ConfirmDialog
           title={t('resetTitle')}
-          message={t('resetMsg')}
+          message={t('resetMsg') + (share?.role === 'owner' ? ` ${t('shDeleteOwner')}` : '')}
           confirmLabel={t('reset')}
           danger
           onCancel={() => setDialog(null)}
@@ -1970,9 +1990,9 @@ export default function App() {
           duplicate={dialog.duplicate}
           getMine={() => store.allMedia(doc.uid!)}
           onClose={() => setDialog(dialog.duplicate ? { kind: 'duplicates' } : dialog.theirs?.review ? { kind: 'share' } : null)}
-          onApply={async (result, media) => {
+          onApply={async (result, media, drop) => {
             const pair = dialog.duplicate;
-            await applyMerge(result, media, pair ? t('mgDuplicateDone', { name: displayName(result.doc.persons[pair.keep], doc.settings) }) : dialog.theirs?.review ? t('shReviewed') : t('mgDone', { n: result.added.length }) + (dialog.theirs?.drive ? ` ${t('drSaveAgain')}` : ''), dialog.theirs);
+            await applyMerge(result, media, pair ? t('mgDuplicateDone', { name: displayName(result.doc.persons[pair.keep], doc.settings) }) : dialog.theirs?.review ? t('shReviewed') : t('mgDone', { n: result.added.length }) + (dialog.theirs?.drive ? ` ${t('drSaveAgain')}` : ''), dialog.theirs, drop);
             setDialog(pair ? { kind: 'duplicates' } : dialog.theirs?.review ? { kind: 'share' } : null);
           }}
         />

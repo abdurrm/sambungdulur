@@ -7,7 +7,7 @@ import { invitationLink, readInvitation } from '../../src/io/invitation';
 import { changesBetween } from '../../src/model/changes';
 import { stampChanges } from '../../src/model/ids';
 import { mergeTrees } from '../../src/model/merge';
-import { addChild, addPartner, childrenOf, deletePerson, updatePerson } from '../../src/model/relations';
+import { addChild, addPartner, childrenOf, deletePerson, linkPartner, updateFamily, updatePerson } from '../../src/model/relations';
 import type { TreeDoc } from '../../src/model/types';
 
 const GED =
@@ -54,16 +54,16 @@ class Owner {
     await this.drive.write(packShared(firstShared(await this.copy(), 'Ibu', 'key')));
   }
   reviewed?: { doc: TreeDoc; settled: string[] };
-  async review() {
+  async review(open: (x: SealedNik) => Promise<string | null> = async (x) => x.box) {
     const { shared } = await sync(this.drive, async (s) => s);
-    const r = await review(shared, await this.copy(shared.doc.order.map((id) => shared.doc.persons[id].uid!)), async (x) => x.box);
+    const r = await review(shared, await this.copy(shared.doc.order.map((id) => shared.doc.persons[id].uid!)), open);
     return { ...r, merge: (choices = {}, links = {}) => {
-      this.doc = stampChanges(this.doc, mergeTrees(this.doc, r.doc, { final: true, choices, links }).doc, ++clock);
+      this.doc = stampChanges(this.doc, mergeTrees(this.doc, r.doc, { final: true, choices, links, review: true }).doc, ++clock);
       this.reviewed = r.reviewed;
     } };
   }
   publish = async () => {
-    const out = await sync(this.drive, async (s) => publish(s, await this.copy(s.doc.order.map((id) => s.doc.persons[id].uid!)), this.reviewed));
+    const out = await sync(this.drive, async (s) => publish(s, await this.copy(s.doc.order.map((id) => s.doc.persons[id].uid!)), { owner: 'Ibu', key: 'key' }, this.reviewed));
     this.reviewed = undefined;
     return out;
   };
@@ -95,7 +95,145 @@ const setup = async (scope?: Scope, doc = tree(), slow = 0) => {
 };
 const text = (d: Drive) => JSON.stringify(d.files.map((f) => { const s = unpackShared(f.bytes); return [s.doc, s.base, s.info]; }));
 
+/** Somebody who may write to the file puts something in it that the app would never write. */
+const craft = async (drive: Drive, change: (s: any) => void) => {
+  const s = structuredClone(drive.head()) as any;
+  s.info.parent = drive.files.at(-1)!.id;
+  delete s.info.byOwner;
+  change(s);
+  await drive.write(packShared(s));
+};
+const craftOnto = async (drive: Drive, parent: string, change: (s: any) => void) => {
+  const s = structuredClone(unpackShared(drive.files.find((f) => f.id === parent)!.bytes)) as any;
+  change(s);
+  await drive.write(packShared(s));
+};
+const jpg = (id: string) => ({ id, fileName: 'a.jpg', mime: 'image/jpeg', sourcePath: '', available: true });
+
+describe('what others write to the file', () => {
+  it('only brings values of the right kind, whatever the file says', async () => {
+    const { drive, ani, owner } = await setup();
+    await craft(drive, (s) => {
+      Object.assign(s.doc.persons.I3, { birthDate: 5, profession: { a: 1 }, gender: 'x', deceased: 'yes', facts: null, updatedAt: 'now', aliases: [3, 'a b'], extra: 1, nik: '1' });
+      s.doc.persons.I4.photoId = 'constructor';
+      s.doc.settings = { background: null, fontSize: 7, dateFormat: 'x', descendantGenerations: 'all' };
+      s.doc.title = 9;
+      s.doc.gallery = { I3: ['M1', 'nothing', 4], constructor: 'x' };
+      s.doc.media = { '../x': jpg('x'), M1: { mime: 'image/svg+xml', document: true, sourcePath: 'C:/x' } };
+      s.info.by = { a: null };
+    });
+    const { doc } = drive.head();
+    expect(doc.persons.I3).toMatchObject({ birthDate: '', profession: '', gender: 'other', deceased: false, facts: '' });
+    expect(Object.keys(doc.persons.I3)).not.toEqual(expect.arrayContaining(['extra']));
+    expect(doc.persons.I3).not.toHaveProperty('nik');
+    expect(doc.persons.I3).not.toHaveProperty('aliases');
+    expect(doc.persons.I4.photoId).toBe('');
+    expect(doc.settings).toMatchObject({ background: { kind: 'grid' }, fontSize: 'normal', dateFormat: 'MM/DD/YYYY', descendantGenerations: 3 });
+    expect([doc.title, doc.gallery]).toEqual(['', { I3: ['M1'] }]);
+    expect(doc.media).toEqual({ M1: { ...jpg('M1'), fileName: 'M1.jpg', available: false } });
+    await ani.send();
+    expect(ani.doc.persons.I3.birthDate).toBe('');
+    await expect(owner.review()).resolves.toBeTruthy();
+  });
+
+  it('skips a file whose tree does not hang together', async () => {
+    const { drive, ani } = await setup();
+    const good = drive.files.at(-1)!.id;
+    for (const change of [
+      (s: any) => (s.doc.order = ['I1', 'I1', 'I2', 'I3', 'I4']),
+      (s: any) => (s.doc.families.F1.partners = ['I1', 'I9']),
+      (s: any) => (s.doc.families.F1.children = ['I1']),
+      (s: any) => ((s.doc.persons.I99999999999999999999 = { ...s.doc.persons.I3, id: 'I99999999999999999999', uid: 'z' }), s.doc.order.push('I99999999999999999999')),
+    ]) await craftOnto(drive, good, change);
+    expect((await ani.join()).doc.order).toEqual(['I1', 'I2', 'I3', 'I4', 'I5']);
+  });
+
+  it('is not overwritten when a newer app wrote it', async () => {
+    const { drive, ani } = await setup();
+    ani.doc = edit(ani.doc, (d) => updatePerson(d, named(d, 'Dewi'), { profession: 'Bidan' }));
+    await craft(drive, (s) => (s.info.v = 2));
+    const files = drive.files.length;
+    await expect(ani.send()).rejects.toThrow('newer version');
+    expect(drive.files).toHaveLength(files);
+  });
+
+  it('cannot change who a record is through an answer', async () => {
+    const { owner, drive } = await setup();
+    const uid = owner.doc.persons.I3.uid;
+    await craft(drive, (s) => {
+      s.info.others = [['id', 'I1'], ['aliases', 'abc'], ['nik', '1'], ['birthDate', 5], ['photoId', 'none'], ['profession', 'Guru']].map(([f, value], i) => ({ id: `z${i}`, key: `${uid} ${f}`, value, n: 'x', at: 1 }));
+    });
+    const { doc } = await owner.review();
+    expect(doc.persons.I3).toEqual({ ...owner.doc.persons.I3, profession: 'Guru', updatedAt: doc.persons.I3.updatedAt });
+  });
+
+  it('gets the key and name of the owner back when the owner publishes', async () => {
+    const { owner, drive } = await setup();
+    await craft(drive, (s) => Object.assign(s.info, { key: 'evil', owner: 'Somebody' }));
+    await owner.publish();
+    expect(drive.head().info).toMatchObject({ key: 'key', owner: 'Ibu' });
+  });
+});
+
 describe('the shared copy', () => {
+  it('asks about every extra photo, and keeps out what is turned down', async () => {
+    const { owner, ani, drive } = await setup();
+    ani.media.set('U1', photo(1)).set('U2', photo(2)).set('U3', photo(3));
+    ani.doc = edit(ani.doc, (d) => ({ ...updatePerson(d, 'I4', { photoId: 'U3' }), gallery: { I3: ['U1', 'U2'] }, media: { U1: jpg('U1'), U2: jpg('U2'), U3: jpg('U3') } }));
+    owner.doc = edit(owner.doc, (d) => ({ ...updatePerson(d, 'I4', { photoId: 'P9' }), media: { P9: jpg('P9') } }));
+    await ani.send();
+    const r = await owner.review();
+    const { items } = mergeTrees(owner.doc, r.doc, { review: true });
+    expect(items.map((i) => i.what).sort()).toEqual(['gallery', 'gallery', 'photoId']);
+    const [first, second] = items.filter((i) => i.what === 'gallery');
+    r.merge({ [first.key]: 'mine' });
+    expect(owner.doc.gallery).toEqual({ I3: [second.theirs] });
+    expect(owner.doc.persons.I4.photoId).toBe('P9');
+    await owner.publish();
+    expect(drive.head().doc.gallery.I3 ?? []).not.toContain(first.theirs);
+    // Between two copies of one's own, all photos still come along.
+    expect(mergeTrees(tree(), r.doc).doc.gallery.I3).toHaveLength(2);
+  });
+
+  it('keeps every answer about a new person for the owner', async () => {
+    const { owner, ani, bayu } = await setup();
+    ani.doc = child(ani.doc, 'Dewi', 'Rara');
+    await ani.send();
+    await bayu.send();
+    for (const [h, birthDate] of [[ani, '2001'], [bayu, '2002']] as const) h.doc = edit(h.doc, (d) => updatePerson(d, named(d, 'Rara'), { birthDate }));
+    await ani.send();
+    await bayu.send();
+    const r = await owner.review();
+    const rara = r.doc.persons[named(r.doc, 'Rara')];
+    expect([rara.birthDate, ...r.others.filter((o) => o.key === `${rara.uid} birthDate`).map((o) => o.value)].sort()).toEqual(['2001', '2002']);
+    expect(mergeTrees(owner.doc, r.doc, { review: true }).persons.get(rara.id)).toBeTruthy();
+  });
+
+  it('keeps NIK in the file that could not be read', async () => {
+    const { owner, ani, drive } = await setup();
+    ani.niks = ['n1', 'n2'].map((id, i) => ({ id, uid: owner.doc.persons[`I${i + 3}`].uid!, box: 'x', n: 'Ani', at: 1 }));
+    await ani.send();
+    const r = await owner.review(async (x) => (x.id === 'n1' ? '0000000000000003' : null));
+    expect(r.unreadable).toEqual(['n2']);
+    r.merge();
+    await owner.publish();
+    expect(drive.head().info.niks.map((x) => x.id)).toEqual(['n2']);
+  });
+
+  it('counts whatever the review would show, also a family of people who were there already', async () => {
+    const { drive, owner, ani } = await setup();
+    ani.doc = edit(ani.doc, (d) => linkPartner(d, named(d, 'Budi'), named(d, 'Pak')).doc);
+    const made = Object.values(ani.doc.families).find((f) => f.partners.length === 2 && f.partners.includes(named(ani.doc, 'Pak')))!;
+    ani.doc = edit(ani.doc, (d) => updateFamily(d, made.id, { marriageDate: '2001' }));
+    await ani.send();
+    expect(waiting(drive.head())).toEqual({ count: 1, names: ['Ani'] });
+    const { doc } = await owner.review();
+    expect(mergeTrees(owner.doc, doc).items.map((x) => x.what)).toContain('partners');
+    // A new person with a family of their own is still one thing.
+    ani.doc = edit(ani.doc, (d) => addPartner(d, named(d, 'Joko')).doc);
+    await ani.send();
+    expect(waiting(drive.head()).count).toBe(2);
+  });
   it('holds no NIK, KK, GEDCOM source or looks', async () => {
     const doc = tree();
     const { drive } = await setup({}, {

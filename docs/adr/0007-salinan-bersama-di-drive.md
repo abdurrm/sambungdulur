@@ -23,7 +23,10 @@ Tautan undangan memuat sidik jari kunci pemilik. Tanpa itu, orang yang bisa meng
 - Dengan izin `drive.file`, berkas undangan tidak terlihat oleh aplikasi sampai kontributor memilihnya satu kali di jendela Google Picker. Kunci API untuk Picker tertulis di kode dan memang publik; pemakaiannya dibatasi ke Picker dan alamat aplikasi.
 - Riwayat versi Drive bisa dihapus setelah 30 hari atau 100 versi. Kiriman yang bertabrakan lalu tidak dibuka siapa pun selama itu bisa hilang dari Drive, tetapi masih ada di perangkat pengirimnya.
 - Pemilik yang menolak isian baru menariknya dari salinan setelah menekan **Perbarui salinan**. Meninjau saja tidak mengubah apa pun di Drive.
+- NIK yang tidak bisa dibuka tetap di salinan sampai pemilik memilih mengeluarkannya; bisa jadi kuncinya ada di perangkat lain.
+- Saat pemilik memperbarui salinan, kunci dan namanya ditulis ulang dari perangkatnya.
+- Berkas dari versi aplikasi yang lebih baru ditolak, bukan dilewati, supaya aplikasi lama tidak menimpanya.
 - Penghapusan oleh kontributor tidak pernah diterapkan ke pohon pemilik; hanya ditampilkan.
 - Kunci rahasia ikut di Cadangan, tidak pernah di Ekspor. Tanpa Cadangan, pemilik yang kehilangan perangkatnya harus memulai salinan baru.
-- Siapa pun yang boleh mengisi bisa merusak isi berkas atau mengaku dengan nama lain. Pohon pemilik terlindungi karena tidak ada yang masuk tanpa ditinjau.
+- Siapa pun yang boleh mengisi bisa merusak isi berkas atau mengaku dengan nama lain. Pohon pemilik terlindungi karena tidak ada yang masuk tanpa ditinjau, termasuk foto tambahan dan jawaban kedua tentang orang baru. Berkas tidak dipercaya apa adanya: saat dibaca, pohonnya disusun ulang dari kolom yang dikenal dengan jenis nilai yang benar.
 - Kontributor bisa membaca daftar akses berkas di Drive, termasuk email orang lain. Ini ditulis di kebijakan privasi.

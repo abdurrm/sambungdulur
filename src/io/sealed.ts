@@ -9,6 +9,8 @@
  *
  * Only loaded when needed: the library is not part of the start of the app.
  */
+import { t } from '../i18n';
+
 const kem = () => import('@noble/post-quantum/hybrid.js').then((m) => m.ml_kem768_x25519);
 const VERSION = 1;
 const CIPHERTEXT = 1120;
@@ -56,12 +58,14 @@ export async function seal(nik: string, person: string, publicKey: string): Prom
   return toBase64(box);
 }
 
-/** Null when it cannot be read: another key, a changed box, or a box moved to somebody else. */
+/** Null when it cannot be read: another key, a changed box, or a box moved to somebody else. Throws when the library cannot be loaded. */
 export async function unseal(box: string, person: string, secret: string): Promise<string | null> {
+  const x = await kem().catch(() => {
+    throw new Error(t('shErrLoad'));
+  });
   try {
     const bytes = fromBase64(box);
     if (bytes[0] !== VERSION) return null;
-    const x = await kem();
     const shared = x.decapsulate(bytes.slice(1, 1 + CIPHERTEXT), x.keygen(fromBase64(secret)).secretKey);
     const { key, params } = await cipher(shared, person);
     return new TextDecoder().decode(await crypto.subtle.decrypt(params, key, bytes.slice(1 + CIPHERTEXT))).trim();

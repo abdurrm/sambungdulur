@@ -28,7 +28,7 @@ export default function DriveDialog(props: { task: Task; onClose: () => void; on
   const { task } = props;
   const [step, setStep] = useState<Step | null>(null);
   const { ask, prompt } = usePasswordPrompt();
-  const drive = useDrive({ onBusy: props.onBusy, onSignOut: () => setStep(null) });
+  const drive = useDrive({ onBusy: props.onBusy, onSignOut: () => setStep(null), onEnter: () => setStep(null) });
   const { user, busy, error } = drive;
 
   const go = async (fn: () => Promise<Step | null>) => {

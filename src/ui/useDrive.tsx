@@ -8,7 +8,7 @@ import { Cancelled } from './passwordPrompt';
  * Signing in to Google, and running one Drive request at a time with its error shown: the same in every dialog
  * that uses Google Drive. Google's script loads when such a dialog opens, never before.
  */
-export function useDrive(opts: { onBusy?: (busy: boolean) => void; onSignOut?: () => void }) {
+export function useDrive(opts: { onBusy?: (busy: boolean) => void; onSignOut?: () => void; onEnter?: () => void }) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState(account);
   const [busy, setBusy] = useState(false);
@@ -36,6 +36,7 @@ export function useDrive(opts: { onBusy?: (busy: boolean) => void; onSignOut?: (
   };
   /** Must be called straight from a click: the browser only then allows Google's window. */
   const enter = (choose: boolean, then: () => Promise<void>) => work(async () => {
+    opts.onEnter?.();
     await signIn(choose);
     setUser(account());
     await then();

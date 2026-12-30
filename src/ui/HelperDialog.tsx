@@ -43,6 +43,8 @@ export default function HelperDialog(props: { task: HelperTask; onBusy: (busy: b
     if ((await fingerprint(shared.info.key)) !== task.invitation.fingerprint) throw new Error(t('shBadKey'));
     await task.onJoin(shared);
   };
+  /** Signing in opens an invitation at once, but never sends: that takes its own button. */
+  const entered = async () => (task.kind === 'join' ? go() : setStep(''));
   const pick = () => void drive.work(async () => {
     setPicking(true);
     const chosen = await pickShared(file, getLang() === 'en' ? 'en' : 'id').finally(() => setPicking(false));
@@ -73,16 +75,17 @@ export default function HelperDialog(props: { task: HelperTask; onBusy: (busy: b
         {step === 'own' && <p data-testid="helper-own">{t('shOwnLink')}</p>}
         {finished && task.kind === 'send' && <p data-testid="helper-result">{t(step === 'sent' ? 'shSent' : 'shNothingNew', { owner: task.share.owner })}</p>}
       </div>
-      {drive.accountLine(go)}
+      {drive.accountLine(entered)}
       {task.kind === 'send' && (
         <p className="note helper-more">
           <button className="btn ghost" disabled={busy} onClick={task.onBackup} data-testid="helper-backup">{t('shBackup')}</button>
-          <button className="btn ghost" disabled={busy} onClick={() => void drive.work(task.onOwnTree)} data-tip={t('shOwnTreeHelp', { owner: task.share.owner })} data-testid="helper-own-tree">{t('shOwnTree')}</button>
+          <button className="btn ghost" disabled={busy} onClick={() => void drive.work(task.onOwnTree)} aria-describedby="helper-own-help" data-testid="helper-own-tree">{t('shOwnTree')}</button>
+          <span id="helper-own-help">{t('shOwnTreeHelp', { owner: task.share.owner })}</span>
         </p>
       )}
       <div className="actions">
         <button className={`btn ${finished ? 'primary' : 'ghost'}`} onClick={props.onClose} disabled={busy} data-testid="helper-close">{t('close')}</button>
-        {drive.signInButton(go)}
+        {drive.signInButton(entered)}
         {user && (step === 'pick' || step === 'none') && <button className="btn primary" disabled={busy} onClick={pick} data-testid="helper-pick">{t('shPickBtn')}</button>}
         {user && !step && <button className="btn primary" disabled={busy} onClick={() => void drive.work(go)} data-testid="helper-go">{t(task.kind === 'join' ? 'open' : 'shSendBtn')}</button>}
       </div>

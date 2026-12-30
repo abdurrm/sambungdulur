@@ -255,9 +255,9 @@ export const findShared = (id: string): Promise<SharedFile | null> =>
     },
   );
 
-/** `tree`: uid of the shared copy. */
+/** `tree`: uid of the shared copy. Only the owner decides who else may open it. */
 export async function createShared(name: string, tree: string, bytes: Uint8Array): Promise<string> {
-  return (await send(bytes, { name, appProperties: { sambungdulur: 'share', tree }, parents: [await folder()] })).id;
+  return (await send(bytes, { name, appProperties: { sambungdulur: 'share', tree }, parents: [await folder()], writersCanShare: false })).id;
 }
 
 /** The shared file as io/share.ts needs it. */
@@ -276,9 +276,13 @@ export const remote = (id: string): Remote => ({
   write: async (bytes) => (await send(bytes, {}, id)).headRevisionId,
 });
 
-/** To the bin of the owner's Drive: relatives lose access, and the owner can still bring it back there. */
-export const trashShared = (id: string): Promise<unknown> =>
-  call(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+/** To the bin of the owner's Drive. Access is taken away first: people who have it can still open a file in the bin. */
+export async function trashShared(id: string): Promise<void> {
+  const { people, anyone } = await listAccess(id);
+  if (anyone) await closeToAnyone(id);
+  for (const p of people) await withdraw(id, p.id);
+  await call(`${API}/files/${id}?fields=id`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+}
 
 export interface Access {
   id: string;

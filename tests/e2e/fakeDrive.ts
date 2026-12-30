@@ -2,7 +2,7 @@ import type { BrowserContext, Route } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
 interface Version { id: string; at: string; bytes: Buffer }
-interface StoredFile { id: string; name: string; mimeType?: string; parents?: string[]; appProperties: Record<string, string>; versions: Version[]; trashed: boolean; owner?: string; access?: Permission[] }
+interface StoredFile { writersCanShare?: boolean; id: string; name: string; mimeType?: string; parents?: string[]; appProperties: Record<string, string>; versions: Version[]; trashed: boolean; owner?: string; access?: Permission[] }
 interface Permission { id: string; type: 'user' | 'anyone'; role: string; emailAddress?: string; displayName?: string }
 export interface Account { email: string; name: string }
 

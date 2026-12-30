@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Gender, TreeDoc } from '../model/types';
 import { formatDate, yearOf } from '../model/dates';
 import {
-  matchPeople, mergeDuplicate, mergeTrees, pairKey, type Choice, type Link, type MergeItem, type MergeResult, type Reason,
+  matchPeople, MERGE_FIELDS, mergeDuplicate, mergeTrees, pairKey, type Choice, type Link, type MergeItem, type MergeResult, type Reason,
 } from '../model/merge';
 import { displayName, parentsOf } from '../model/relations';
 import { findSameMedia } from '../io/sameMedia';
@@ -33,7 +33,7 @@ const LABEL: Record<MergeItem['what'], Key> = {
   givenName: 'firstName', surnameNow: 'surnameNow', surnameAtBirth: 'surnameAtBirth', gender: 'gender', birthDate: 'dob', birthPlace: 'placeOfBirth',
   deceased: 'deceased', deathDate: 'dod', deathPlace: 'placeOfDeath', profession: 'profession', facts: 'facts', photoId: 'mgPhoto', nik: 'kkNik',
   religion: 'kkReligion', education: 'kkEducation', nationality: 'kkNationality', marriageDate: 'marriageDate', divorced: 'divorced',
-  divorceDate: 'divorceDate', parents: 'mgParents', partners: 'mgPartners',
+  divorceDate: 'divorceDate', parents: 'mgParents', partners: 'mgPartners', gallery: 'shExtraPhoto',
 };
 const REASON: Record<Reason, Key> = { nik: 'dupNik', name: 'dupName', birth: 'dupBirth', parents: 'dupParents', family: 'dupFamily' };
 export const reasonText = (reasons: Reason[]) => reasons.map((r) => t(REASON[r])).join(', ');
@@ -51,7 +51,8 @@ export default function MergeDialog(props: {
   theirs?: MergeSource;
   duplicate?: { keep: string; drop: string };
   getMine: () => Promise<MediaBlobs>;
-  onApply: (result: MergeResult, media: MediaBlobs) => Promise<void>;
+  /** `drop`: ids of NIK that nobody can read, to be taken out of the shared copy. */
+  onApply: (result: MergeResult, media: MediaBlobs, drop: string[]) => Promise<void>;
   onClose: () => void;
 }) {
   const { doc, duplicate } = props;
@@ -73,6 +74,7 @@ export default function MergeDialog(props: {
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [ready, setReady] = useState<{ mine: MediaBlobs; same: Map<string, string> } | null>(null);
   const [look, setLook] = useState(false);
+  const [drop, setDrop] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -91,7 +93,7 @@ export default function MergeDialog(props: {
   const build = (final: boolean): MergeResult =>
     duplicate
       ? mergeDuplicate(doc, duplicate.keep, duplicate.drop, { choices, final })
-      : mergeTrees(doc, theirs!.doc, { links, choices, sameMedia: ready?.same, final, look });
+      : mergeTrees(doc, theirs!.doc, { links, choices, sameMedia: ready?.same, final, look, review: !!review });
   const result = useMemo(() => (ready ? build(false) : null), [ready, links, choices, look, doc]);
   const undecided = matches?.suggested.filter((s) => !links[s.id]).length ?? 0;
 
@@ -102,7 +104,7 @@ export default function MergeDialog(props: {
     const uid = (theirs!.doc.persons[id] ?? theirs!.doc.families[id])?.uid;
     if (item.what === 'parents') return [`${uid} children ${result?.doc.persons[child]?.uid}`, `${uid} family`];
     if (item.what === 'partners') return [...item.about.map((p) => `${uid} partners ${result?.doc.persons[p]?.uid}`), `${uid} family`];
-    return [`${uid} ${item.what}`];
+    return [`${uid} ${item.what === 'gallery' ? 'photos' : item.what}`];
   };
   const creditOf = (item: MergeItem): Credit | undefined => (review ? sharedKey(item).map((k) => review.by[k]).find(Boolean) : undefined);
   /** Every answer besides mine, when there is more than one. */
@@ -115,12 +117,49 @@ export default function MergeDialog(props: {
     const newest = ((props.theirs!.doc.persons[id] ?? props.theirs!.doc.families[id]) as unknown as Record<string, string | boolean>)[item.what];
     return [{ id: '', key, value: newest, ...(review.by[key] ?? { n: t('shSomeone'), at: 0 }) }, ...more];
   }
+  /**
+   * Relatives disagree about something that is no item: a person or family that is new here, or an answer that says
+   * nothing. The owner gets to see and choose those as well.
+   */
+  const open = useMemo(() => {
+    const items: MergeItem[] = [];
+    const fresh = new Set<string>();
+    if (!review || !result) return { items, fresh };
+    const covered = new Set(result.items.map((i) => sharedKey(i)[0]));
+    const at = new Map<string, string>([...Object.values(theirs!.doc.persons), ...Object.values(theirs!.doc.families)].map((r) => [r.uid!, r.id]));
+    for (const key of new Set(review.others.map((o) => o.key))) {
+      const [uid, field] = key.split(' ');
+      const id = at.get(uid);
+      if (!id || covered.has(key)) continue;
+      const person = theirs!.doc.persons[id];
+      const here = (person ? result.persons : result.families).get(id);
+      if (!here) continue;
+      const mine = (person ? doc.persons[here] : doc.families[here]) as unknown as Record<string, unknown> | undefined;
+      const f = result.doc.families[here];
+      const item: MergeItem = {
+        key: `${id} ${field}`, kind: mine ? 'conflict' : 'fill', what: field as MergeItem['what'], about: person ? [here] : f.partners.length ? f.partners : f.children,
+        mine: mine?.[field], theirs: ((person ?? theirs!.doc.families[id]) as unknown as Record<string, unknown>)[field],
+      };
+      if (!answers(item).length) continue;
+      if (!mine) fresh.add(item.key);
+      items.push(item);
+    }
+    return { items, fresh };
+  }, [result]);
+  const items = [...(result?.items ?? []), ...open.items];
   const credit = (c: Credit) => (c.at ? t('shBy', { name: c.n, date: new Date(c.at).toLocaleDateString(getLang()) }) : c.n);
 
   const photos = useMemo(() => {
     const urls = new Map<string, string>();
-    for (const item of result?.items ?? []) {
-      if (item.what !== 'photoId') continue;
+    if (review) for (const id of result?.persons.keys() ?? []) if (result!.added.includes(result!.persons.get(id)!)) {
+      const p = theirs!.doc.persons[id];
+      for (const m of [p.photoId, ...(theirs!.doc.gallery[id] ?? [])]) {
+        const blob = theirs!.media.get(m);
+        if (blob) urls.set(`new ${m}`, URL.createObjectURL(blob));
+      }
+    }
+    for (const item of items) {
+      if (item.what !== 'photoId' && item.what !== 'gallery') continue;
       const mine = ready!.mine.get((item.mine as string) || '');
       const other = (theirs ? theirs.media : ready!.mine).get(item.theirs as string);
       if (mine) urls.set(`mine ${item.key}`, URL.createObjectURL(mine));
@@ -149,7 +188,7 @@ export default function MergeDialog(props: {
         const blob = theirs?.media.get(from);
         if (blob) media.set(to, blob);
       }
-      await props.onApply(final, media);
+      await props.onApply(final, media, drop ? review?.unreadable ?? [] : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
@@ -158,19 +197,45 @@ export default function MergeDialog(props: {
 
   const when = (at?: number) => (at ? ` · ${t('mgChanged', { date: new Date(at).toLocaleDateString(getLang()) })}` : '');
   const people = (ids: unknown) => (ids as string[]).map((id) => displayName(result!.doc.persons[id] ?? doc.persons[id], doc.settings)).join(' & ');
+  const plain = (what: MergeItem['what'], v: unknown): string => {
+    if (what === 'deceased' || what === 'divorced') return t(v ? 'yes' : 'no');
+    if (what === 'gender') return t((v || 'other') as Gender);
+    if (!v) return t('mgEmpty');
+    if (/Date$/.test(what)) return formatDate(v as string, doc.settings.dateFormat) || (v as string);
+    return v as string;
+  };
+  /** Everything a relative filled in about somebody who is new here. */
+  const about = (id: string) => {
+    const p = theirs!.doc.persons[id];
+    const line = (what: MergeItem['what'], v: unknown) => (v ? [`${t(LABEL[what])}: ${plain(what, v)}`] : []);
+    const lines = [
+      ...MERGE_FIELDS.filter((f) => !['givenName', 'photoId'].includes(f)).flatMap((f) => line(f, p[f])),
+      ...Object.values(theirs!.doc.families).filter((f) => f.partners.includes(id)).flatMap((f) => (['marriageDate', 'divorced', 'divorceDate'] as const).flatMap((x) => line(x, f[x]))),
+    ];
+    const pictures = [p.photoId, ...(theirs!.doc.gallery[id] ?? [])].flatMap((m) => photos.get(`new ${m}`) ?? []);
+    return (
+      <div className="mg-about" data-testid="merge-about">
+        <small>{lines.join(' · ')}</small>
+        {pictures.length > 0 && <div>{pictures.map((url) => <img key={url} className="mg-photo" src={url} alt={t('mgPhoto')} />)}</div>}
+      </div>
+    );
+  };
+  /** The owner says a relative's new person is somebody whom the shared copy does not have. */
+  const outside = (link: Link | undefined) => {
+    if (!review || link?.kind !== 'same') return undefined;
+    const { uid } = doc.persons[link.id];
+    return Object.values(theirs!.doc.persons).some((p) => p.uid === uid || p.aliases?.includes(uid!)) ? undefined : displayName(doc.persons[link.id], doc.settings);
+  };
   const value = (item: MergeItem, side: 'mine' | 'theirs', answer?: OtherAnswer) => {
     const v = answer ? answer.value : item[side];
     if (item.what === 'parents') return people(v) || t('mgEmpty');
     if (item.what === 'partners') return side === 'mine' ? t('mgNotLinked') : t('mgLinked');
-    if (item.what === 'photoId') {
+    if (item.what === 'gallery' && side === 'mine') return t('shPhotoLeave');
+    if (item.what === 'photoId' || item.what === 'gallery') {
       const url = photos.get(`${answer?.id || side} ${item.key}`);
       return url ? <img className="mg-photo" src={url} alt={t(side === 'mine' ? mineLabel : theirsLabel)} /> : v ? t('mgPhotoMissing') : t('mgEmpty');
     }
-    if (item.what === 'deceased' || item.what === 'divorced') return t(v ? 'yes' : 'no');
-    if (item.what === 'gender') return t(v as Gender);
-    if (!v) return t('mgEmpty');
-    if (/Date$/.test(item.what)) return formatDate(v as string, doc.settings.dateFormat) || (v as string);
-    return v as string;
+    return plain(item.what, v);
   };
   const mineLabel: Key = duplicate ? 'mgFirst' : 'mgMine';
   const theirsLabel: Key = duplicate ? 'mgSecond' : 'mgTheirs';
@@ -179,7 +244,7 @@ export default function MergeDialog(props: {
   const kindOf = (item: MergeItem) => (answers(item).length ? 'conflict' : item.kind);
   const groups = (kind: MergeItem['kind']) => {
     const by = new Map<string, MergeItem[]>();
-    for (const item of result?.items ?? []) if (kindOf(item) === kind) by.set(item.about.join(' '), [...(by.get(item.about.join(' ')) ?? []), item]);
+    for (const item of items) if (kindOf(item) === kind) by.set(item.about.join(' '), [...(by.get(item.about.join(' ')) ?? []), item]);
     return [...by.values()];
   };
   const section = (kind: MergeItem['kind']) =>
@@ -214,8 +279,8 @@ export default function MergeDialog(props: {
           return (
             <fieldset key={item.key} className="mg-item" data-testid="merge-item">
               <legend>{t(LABEL[item.what])}</legend>
-              {option('mine', t(mineLabel) + when(item.mineAt), value(item, 'mine'))}
-              {more.length ? more.map((o) => option('theirs', credit(o), value(item, 'theirs', o), o)) : option('theirs', by ? credit(by) : t(theirsLabel) + when(item.theirsAt), value(item, 'theirs'))}
+              {!open.fresh.has(item.key) && option('mine', t(mineLabel) + when(item.mineAt), value(item, 'mine'))}
+              {more.length ? more.map((o) => option('theirs', credit(o), value(item, 'theirs', o), o)) : option('theirs', by ? credit(by) : review ? t('shSomeone') : t(theirsLabel) + when(item.theirsAt), value(item, 'theirs'))}
               {item.both && option('both', t('mgBoth'), t('mgBothDesc'))}
             </fieldset>
           );
@@ -242,9 +307,9 @@ export default function MergeDialog(props: {
   const linkValue = (link: Link | undefined) => (!link ? '' : link.kind === 'same' ? `= ${link.id}` : link.kind);
   const parseLink = (v: string): Link => (v.startsWith('= ') ? { kind: 'same', id: v.slice(2) } : { kind: v as 'new' | 'skip' });
   const setLink = (id: string, link: Link) => setLinks((l) => ({ ...l, [id]: link }));
-  const conflicts = result?.items.filter((i) => kindOf(i) === 'conflict').length ?? 0;
-  const fills = (result?.items.length ?? 0) - conflicts;
-  const nothing = !!result && !result.items.length && !result.added.length && !result.media.length && !look && !matches?.suggested.length && !duplicate;
+  const conflicts = items.filter((i) => kindOf(i) === 'conflict').length;
+  const fills = items.length - conflicts;
+  const nothing = !!result && !items.length && !result.added.length && !result.media.length && !look && !matches?.suggested.length && !duplicate;
 
   return (
     <Modal title={review ? t('shReviewTitle') : duplicate ? t('mgDuplicateTitle') : t('mgTitle', { title: theirs!.doc.title })} onClose={() => !busy && props.onClose()} wide testId="merge-dialog">
@@ -285,6 +350,8 @@ export default function MergeDialog(props: {
                   <option value="new">{t('mgOther')}</option>
                   <option value="skip">{t('mgSkip')}</option>
                 </select>
+                {outside(links[s.id]) && <small className="warn-text" data-testid="merge-outside">{t('shOutside', { who: outside(links[s.id])! })}</small>}
+                {review && links[s.id]?.kind !== 'skip' && about(s.id)}
               </label>
             ))}
           </fieldset>
@@ -293,10 +360,13 @@ export default function MergeDialog(props: {
           <details className="mg-details" onToggle={(e) => setShowNew(e.currentTarget.open)} data-testid="merge-new">
             <summary>{t('mgNew', { n: matches.others.filter((id) => links[id]?.kind !== 'skip').length })}</summary>
             {showNew && matches.others.map((id) => (
-              <label className="check" key={id}>
+              <div key={id}>
+              <label className="check">
                 <input type="checkbox" disabled={busy} checked={links[id]?.kind !== 'skip'} onChange={(e) => setLink(id, { kind: e.target.checked ? 'new' : 'skip' })} />
                 {whoIs(theirs!.doc, id)}{addedBy(id)}
               </label>
+              {review && links[id]?.kind !== 'skip' && about(id)}
+              </div>
             ))}
           </details>
         )}
@@ -319,7 +389,15 @@ export default function MergeDialog(props: {
             <ul>{review.removed.map((r, i) => <li key={i}>{removal(r)}{r.credit && ` · ${credit(r.credit)}`}</li>)}</ul>
           </details>
         )}
-        {!!review?.unreadable && <p className="warn-text">{t('shUnreadable', { n: review.unreadable })}</p>}
+        {!!review?.unreadable.length && (
+          <>
+            <p className="warn-text">{t('shUnreadable', { n: review.unreadable.length })}</p>
+            <label className="check">
+              <input type="checkbox" disabled={busy} checked={drop} onChange={(e) => setDrop(e.target.checked)} data-testid="merge-drop" />
+              {t('shDropUnreadable')}
+            </label>
+          </>
+        )}
         {result?.otherLook && theirs!.doc.uid === doc.uid && (
           <label className="check">
             <input type="checkbox" disabled={busy} checked={look} onChange={(e) => setLook(e.target.checked)} data-testid="merge-look" />

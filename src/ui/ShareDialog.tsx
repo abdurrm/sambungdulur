@@ -38,6 +38,7 @@ export default function ShareDialog(props: {
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
   const [stopping, setStopping] = useState(false);
+  const [forgetting, setForgetting] = useState(false);
   const drive = useDrive({ onBusy: props.onBusy, onSignOut: () => setState(null) });
   const { user, busy } = drive;
   const file = share?.file;
@@ -113,13 +114,13 @@ export default function ShareDialog(props: {
       )}
       {share && !user && !busy && <p>{t('shIntro')}</p>}
       {share && (state !== 'gone' || busy) && (
-        <label className="field">{t('shLink')}
+        <div className="field"><label htmlFor="share-link">{t('shLink')}</label>
           <span className="share-link">
-            <input className="input" readOnly value={props.link} onFocus={(e) => e.target.select()} data-testid="share-link" />
+            <input id="share-link" className="input" readOnly value={props.link} onFocus={(e) => e.target.select()} data-testid="share-link" />
             <button className="btn" onClick={copyLink} data-testid="share-copy">{t('shCopy')}</button>
             {'share' in navigator && <button className="btn" onClick={() => void navigator.share({ title: doc.title, url: props.link }).catch(() => undefined)} data-testid="share-send">{t('shSend')}</button>}
           </span>
-        </label>
+        </div>
       )}
       <div aria-live="polite">
         {drive.status}
@@ -172,11 +173,25 @@ export default function ShareDialog(props: {
       <div className="actions">
         <button className="btn ghost" onClick={props.onClose} disabled={busy} data-testid="share-close">{t('close')}</button>
         {share && ready && <button className="btn danger" disabled={busy} onClick={() => setStopping(true)} data-testid="share-stop">{t('shStop')}</button>}
-        {share && state === 'gone' && <button className="btn primary" disabled={busy} onClick={() => (setState(null), props.onForget())} data-testid="share-forget">{t('shForget')}</button>}
+        {share && state === 'gone' && <button className="btn danger" disabled={busy} onClick={() => setForgetting(true)} data-testid="share-forget">{t('shForget')}</button>}
         {share && user && drive.error && !state && <button className="btn primary" disabled={busy} onClick={() => void drive.work(load)} data-testid="drive-retry">{t('drRetry')}</button>}
         {drive.signInButton(() => load())}
         {!share && user && <button className="btn primary" disabled={busy} onClick={() => run(create)} data-testid="share-create"><span className="btn-main"><Icon id="share" size={18} />{t('shCreate')}</span></button>}
       </div>
+      {forgetting && (
+        <ConfirmDialog
+          title={t('shForget')}
+          message={t('shForgetMsg')}
+          confirmLabel={t('shForget')}
+          danger
+          onCancel={() => setForgetting(false)}
+          onConfirm={() => {
+            setForgetting(false);
+            setState(null);
+            props.onForget();
+          }}
+        />
+      )}
       {stopping && (
         <ConfirmDialog
           title={t('shStop')}

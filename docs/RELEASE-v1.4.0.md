@@ -6,7 +6,8 @@ Undang kerabat untuk mengisi silsilah Anda dari perangkat mereka. Pohon Anda bar
 
 - Tombol baru **Lengkapi bersama** membuat salinan bersama di Google Drive Anda, untuk seluruh pohon atau satu cabang.
 - Undang lewat **email**, sehingga hanya akun itu yang bisa membukanya. Pilihan **siapa pun yang punya tautan** tersedia dengan peringatan.
-- NIK, sumber KK, dan dokumen KK asli Anda tidak pernah ikut.
+- NIK, sumber KK, dan dokumen KK asli Anda tidak pernah ikut. Isian lain ikut, termasuk agama, pendidikan, dan kewarganegaraan.
+- Hanya Anda yang menentukan siapa yang punya akses. **Hentikan berbagi** mencabut semua akses.
 
 ## Mengisi pohon kerabat
 
@@ -18,7 +19,7 @@ Undang kerabat untuk mengisi silsilah Anda dari perangkat mereka. Pohon Anda bar
 
 ## Meninjau
 
-- **Tinjau** menampilkan setiap isian beserta nama akun pengisi dan tanggalnya. Bila dua orang menjawab berbeda, Anda yang memilih.
+- **Tinjau** menampilkan setiap isian beserta nama akun pengisi dan tanggalnya. Bila dua orang menjawab berbeda, Anda yang memilih. Foto tambahan ditanyakan satu per satu.
 - Yang dihapus kerabat hanya tampil sebagai catatan.
 - Tinjauan bisa diurungkan. **Perbarui salinan** membuat hasilnya terlihat oleh kerabat.
 
@@ -27,6 +28,8 @@ Undang kerabat untuk mengisi silsilah Anda dari perangkat mereka. Pohon Anda bar
 - Tombol utama tidak lagi kehilangan warnanya saat ditunjuk atau disentuh.
 - Versi Google Drive yang tertutup tetap ditanyakan walaupun Anda menggabungkan versi lain lebih dulu.
 - Foto yang sama dengan gambar latar Anda tidak lagi hilang dari ekspor setelah menggabungkan salinan.
+- Bila sebuah pohon tidak bisa ditampilkan, muncul layar untuk menyimpannya sebagai file dan membuka pohon lain. Sebelumnya halaman menjadi kosong.
+- Pesan singkat tepat setelah aplikasi dibuka tidak lagi terlewat.
 
 ## Yang perlu diketahui
 
