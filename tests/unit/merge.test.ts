@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exportGedcom, importGedcom } from '../../src/gedcom/gedcom';
+import { exportGedcom, importGedcom, upgradeTree } from '../../src/gedcom/gedcom';
 import { buildSambung, parseSambung } from '../../src/io/sambungFile';
 import { createDefaultTree } from '../../src/model/defaultTree';
 import { exportBranch } from '../../src/model/exportBranch';
@@ -103,6 +103,47 @@ describe('new fields in GEDCOM', () => {
     expect(back.persons.I2).toMatchObject({ deceased: true, deathPlace: 'Blitar', uid: doc.persons.I2.uid });
     expect(back.families.F1).toMatchObject({ marriageDate: '1990', divorced: true, uid: doc.families.F1.uid });
     expect(back.families.F1.divorceDate).toBeUndefined();
+  });
+});
+
+describe('a tree from v1.1', () => {
+  const text = BASE.replace('1 NAME Budi /Santoso/\n1 SEX M\n', '1 NAME Budi /Santoso/\n1 SEX M\n1 DEAT\n2 DATE 2001\n2 PLAC Kediri\n').replace(
+    '2 PLAC Surabaya\n', '2 PLAC Surabaya\n1 DIV\n2 DATE 1990\n',
+  );
+  /** What v1.1 stored: no ids, and the new fields only in the GEDCOM source. */
+  const old = (): TreeDoc => {
+    const d = structuredClone(importGedcom(text).doc);
+    delete d.uid;
+    for (const p of Object.values(d.persons)) (delete p.uid, delete p.deathPlace);
+    for (const f of Object.values(d.families)) (delete f.uid, delete f.marriageDate, delete f.divorced, delete f.divorceDate);
+    return d;
+  };
+  it('keeps place of death, marriage date and divorce from its GEDCOM source', () => {
+    const doc = upgradeTree(old());
+    expect(doc.persons.I1.deathPlace).toBe('Kediri');
+    expect(doc.families.F1).toMatchObject({ marriageDate: '5 MAY 1975', divorced: true, divorceDate: '1990' });
+    expect(exportGedcom(doc)).toBe(text);
+    expect(doc.uid).toBe(importGedcom(text).doc.uid);
+  });
+  it('does not bring back what was cleared in this version', () => {
+    const doc = upgradeTree(old());
+    const cleared = updateFamily(updatePerson(doc, 'I1', { deathPlace: '' }), 'F1', { marriageDate: '', divorced: false, divorceDate: '' });
+    const again = upgradeTree(structuredClone(cleared));
+    expect(again.persons.I1.deathPlace).toBeFalsy();
+    expect(exportGedcom(again)).not.toMatch(/Kediri|5 MAY 1975|DIV/);
+  });
+  it('gives a new person or couple nothing from the deleted one whose number they got', () => {
+    const d = old();
+    d.persons.I1 = { ...d.persons.I1, givenName: 'Joko', surnameAtBirth: 'Lain', surnameNow: '', birthDate: '', birthPlace: '', deathDate: '' };
+    d.persons.I4 = { ...d.persons.I2, id: 'I4', givenName: 'Rani' };
+    d.order.push('I4');
+    d.families = { F1: { id: 'F1', partners: ['I4'], children: [] } };
+    const doc = upgradeTree(d);
+    expect(doc.persons.I1.deathPlace).toBeUndefined();
+    expect(doc.families.F1.marriageDate).toBeUndefined();
+  });
+  it('still opens when the source cannot be read', () => {
+    expect(upgradeTree({ ...old(), gedcomSource: 5 as unknown as string }).persons.I1.uid).toBeTruthy();
   });
 });
 
@@ -314,6 +355,46 @@ describe('merging two copies', () => {
     expect(performance.now() - start).toBeLessThan(4000);
     expect(r.doc.order).toHaveLength(8000);
     consistent(r.doc);
+  });
+});
+
+describe('GEDCOM after a merge', () => {
+  /** Every FAMC/FAMS has its CHIL/HUSB/WIFE and the other way round, and no family is one person alone. */
+  const linked = (text: string) => {
+    const records = text.split(/\r?\n(?=0 )/);
+    const links = (tags: string) => records.flatMap((r) => [...r.matchAll(new RegExp(`^1 (${tags}) @(.+)@`, 'gm'))].map((m) => {
+      const own = /^0 @(.+?)@/.exec(r)![1];
+      return m[1].startsWith('FAM') ? `${m[1] === 'FAMC' ? 'child' : 'partner'} ${own} ${m[2]}` : `${m[1] === 'CHIL' ? 'child' : 'partner'} ${m[2]} ${own}`;
+    })).sort();
+    expect(links('FAMC|FAMS')).toEqual(links('HUSB|WIFE|CHIL'));
+    for (const r of records.filter((x) => / FAM\r?$/m.test(x.split('\n')[0]))) expect(r.match(/^1 (HUSB|WIFE|CHIL) /gm)!.length).toBeGreaterThan(1);
+  };
+  const two = ged(
+    '0 @I1@ INDI\n1 NAME Ayah //\n1 SEX M\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME Anak //\n1 FAMC @F1@\n2 PEDI birth\n0 @I3@ INDI\n1 NAME Paman //\n1 SEX M\n1 FAMS @F2@\n' +
+      '0 @I4@ INDI\n1 NAME Anak //\n1 FAMC @F2@\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I4@\n',
+  );
+  it('has one set of parents for a merged duplicate', () => {
+    const { doc } = mergeDuplicate(importGedcom(two).doc, 'I2', 'I4', { final: true });
+    const out = exportGedcom(doc);
+    linked(out);
+    expect(out).toContain('1 FAMC @F1@\n2 PEDI birth');
+    expect(out).not.toContain('F2');
+  });
+  it('has one set of parents after merging another file', () => {
+    const mine = importGedcom(two.replace(/0 @I3@[^]*?(?=0 @F1@)/, '').replace(/0 @F2@[^]*?(?=0 TRLR)/, '')).doc;
+    const theirs = importGedcom(two).doc;
+    const { doc } = mergeTrees(mine, theirs, { links: { I1: { kind: 'new' }, I2: { kind: 'new' }, I3: { kind: 'new' }, I4: { kind: 'same', id: 'I2' } }, final: true });
+    linked(exportGedcom(doc));
+  });
+  it('leaves out the notes of someone who was left out, but not shared ones', () => {
+    const theirs = importGedcom(ged(
+      '0 @I1@ INDI\n1 NAME Joko //\n1 NOTE @N1@\n1 SOUR @S7@\n0 @I2@ INDI\n1 NAME Rani //\n1 SOUR @S7@\n0 @N1@ NOTE Rahasia Joko\n1 SOUR @S8@\n0 @S7@ SOUR\n1 TITL Buku bersama\n0 @S8@ SOUR\n1 TITL Buku Joko\n0 @S9@ SOUR\n1 TITL Tanpa rujukan\n',
+    )).doc;
+    const { doc } = mergeTrees(base(), theirs, { links: { I1: { kind: 'skip' }, I2: { kind: 'new' } }, final: true });
+    const out = exportGedcom(doc);
+    expect(out).toContain('Buku bersama');
+    expect(out).toContain('Tanpa rujukan');
+    expect(out).not.toMatch(/Joko/);
   });
 });
 

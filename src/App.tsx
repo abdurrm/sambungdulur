@@ -11,7 +11,7 @@ import {
 } from './model/relations';
 import { selectVisible } from './layout/visible';
 import { computeLayout, lineage } from './layout/layout';
-import { importGedcom, basename } from './gedcom/gedcom';
+import { importGedcom, basename, upgradeTree } from './gedcom/gedcom';
 import { importFtbZip } from './ftb/importFtb';
 import { buildSambung, isSambung, parseSambung } from './io/sambungFile';
 import { downloadBlob, safeFileName } from './io/imageExport';
@@ -30,7 +30,7 @@ import { BACKGROUND_MAX_SIDE, BACKGROUND_QUALITY, FADE_DEFAULT, type CanvasBackg
 import { SearchPanel } from './ui/SearchPanel';
 import type { IncomingTree, OpenReport } from './ui/OpenDialog';
 import type { MergeSource } from './ui/MergeDialog';
-import { ensureIds, newUid, stampChanges } from './model/ids';
+import { newUid, stampChanges } from './model/ids';
 import { findDuplicates, pairKey, sharedNiks, type MergeResult } from './model/merge';
 import type { MenuAnchor } from './ui/PersonMenu';
 import { personActions, type PersonActionId } from './model/personActions';
@@ -148,7 +148,7 @@ function decodeText(bytes: Uint8Array): { text: string; note?: string } {
 }
 
 function withDefaults(doc: TreeDoc): TreeDoc {
-  return ensureIds({
+  return upgradeTree({
     ...doc,
     settings: { ...DEFAULT_SETTINGS, ...doc.settings },
     manual: doc.manual ?? { personDx: {}, familyDy: {} },
@@ -980,7 +980,7 @@ export default function App() {
       case 'export':
         if (overlay) return true;
         setPopover(null);
-        setDialog({ kind: cmd });
+        whenClean(() => setDialog({ kind: cmd }));
         return true;
       case 'settings':
         if (overlay) return true;
@@ -1143,6 +1143,7 @@ export default function App() {
           <small>{t('offline')}</small>
         </div>
         <input
+          key={doc.uid /* the browser's own undo must not bring back another tree's title */}
           className="title-input"
           aria-label={t('treeTitle')}
           value={doc.title}
@@ -1161,7 +1162,7 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={() => setDialog({ kind: 'open' })} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+          <button className="tool-btn keep-label" onClick={() => whenClean(() => setDialog({ kind: 'open' }))} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
             <Icon id="open" /> <span className="label">{t('open')}</span>
           </button>
           <button
@@ -1646,7 +1647,8 @@ function KeyboardShortcuts(props: { onCommand: (cmd: Command) => boolean; hasSel
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing) return;
       const cmd = commandFor(e, { ...keyContext(e.target), hasSelection: ref.current.hasSelection });
-      if (cmd && ref.current.onCommand(cmd)) e.preventDefault();
+      // With nothing left to undo here, the browser would undo typing in a field that is not in use.
+      if (cmd && (ref.current.onCommand(cmd) || cmd === 'undo' || cmd === 'redo')) e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

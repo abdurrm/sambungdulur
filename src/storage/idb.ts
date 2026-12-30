@@ -9,7 +9,8 @@
  *
  * Version 1 (up to v1.1) had one tree: kv "current", and media under their bare ids.
  */
-import { ensureIds, newUid } from '../model/ids';
+import { upgradeTree } from '../gedcom/gedcom';
+import { newUid } from '../model/ids';
 import type { TreeDoc } from '../model/types';
 
 const DB_NAME = 'sambungdulur';
@@ -61,7 +62,7 @@ function moveSingleTree(t: IDBTransaction) {
   const current = kv.get('current');
   current.onsuccess = () => {
     const old = current.result as TreeDoc | undefined;
-    const doc = old && ensureIds(old);
+    const doc = old && upgradeTree(old);
     // A photo without its tree is moved as well; nothing is thrown away here.
     const uid = doc?.uid ?? newUid();
     if (doc) {
@@ -85,7 +86,7 @@ function moveSingleTree(t: IDBTransaction) {
   };
   const previous = kv.get('previous');
   previous.onsuccess = () => {
-    if (previous.result) kv.put({ ...previous.result, doc: ensureIds(previous.result.doc) }, 'previous');
+    if (previous.result) kv.put({ ...previous.result, doc: upgradeTree(previous.result.doc) }, 'previous');
   };
 }
 

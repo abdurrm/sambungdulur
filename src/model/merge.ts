@@ -369,6 +369,7 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
     // Leaving someone out can leave a family that no longer connects anybody.
     if (partners.length + children.length < 2 && !(fb.partners.length + fb.children.length < 2 && partners.length + children.length > 0)) continue;
     let target = findFamily(fb, partners, children);
+    const before = target;
     const joining = target ? partners.filter((p) => !target!.partners.includes(p)) : partners;
     const couple = uniq([...(target?.partners ?? []), ...joining]);
     if (joining.length && couple.length === 2) {
@@ -445,6 +446,13 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
       }
       doc.families[family.id] = { ...doc.families[family.id], children: [...doc.families[family.id].children, c] };
     }
+    // The children stayed with their other parents: a new family of one person says nothing.
+    const left = doc.families[target.id];
+    if (!before && left.partners.length + left.children.length < 2 && fb.partners.length + fb.children.length > 1) {
+      delete doc.families[target.id];
+      doc.familyOrder = doc.familyOrder.filter((x) => x !== target!.id);
+      families.delete(fbid);
+    }
   }
 
   // ---- Family card sources ----
@@ -473,8 +481,8 @@ export function mergeTrees(a: TreeDoc, b: TreeDoc, opts: MergeOptions = {}): Mer
 
   if (opts.final) {
     const moved = (m: Map<string, string>) => (opts.sameTree ? new Map([...m].filter(([from, to]) => from !== to)) : m);
-    doc.gedcomSource = mergeGedcomSource(a.gedcomSource, b.gedcomSource, { persons: moved(persons), families: moved(families), same: opts.sameTree });
-    if (absorbed.size && a.gedcomSource) doc.gedcomSource = mergeGedcomSource(doc.gedcomSource, doc.gedcomSource, { persons: new Map(), families: absorbed, same: true });
+    doc.gedcomSource = mergeGedcomSource(a.gedcomSource, b.gedcomSource, { persons: moved(persons), families: moved(families), same: opts.sameTree, doc });
+    if (absorbed.size && a.gedcomSource) doc.gedcomSource = mergeGedcomSource(doc.gedcomSource, doc.gedcomSource, { persons: new Map(), families: absorbed, same: true, doc });
     if (doc.gedcomSource === undefined) delete doc.gedcomSource;
   }
   return { doc, items, added, matched: persons.size - added.length, media: [...copies].filter(([id]) => b.media[id].available).map(([from, to]) => ({ from, to })), impossible: uniq(impossible) };

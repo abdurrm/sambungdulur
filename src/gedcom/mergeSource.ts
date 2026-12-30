@@ -3,7 +3,8 @@
  * residences, vendor tags) survive. Values the app does show are written by exportGedcom from the reviewed tree.
  */
 import { child, node, parseGedcomText, serializeGedcom, type GedNode } from './ast';
-import { freshFile } from './gedcom';
+import type { TreeDoc } from '../model/types';
+import { freshFile, linkToFamilies } from './gedcom';
 
 /** Shown in the app (first occurrence): the review decides about these. */
 const REVIEWED = new Set(['NAME', 'SEX', 'BIRT', 'DEAT', 'OCCU', 'NOTE', 'RELI', 'EDUC', 'NATI', '_NIK', 'MARR', 'DIV']);
@@ -21,6 +22,8 @@ export interface SourceMerge {
   families: Map<string, string>;
   /** Both are the same file: records inside one tree are merged. */
   same?: boolean;
+  /** The merged tree: who belongs to which family. */
+  doc: TreeDoc;
 }
 
 export function mergeGedcomSource(mine: string | undefined, theirs: string | undefined, map: SourceMerge): string | undefined {
@@ -31,7 +34,28 @@ export function mergeGedcomSource(mine: string | undefined, theirs: string | und
   const taken = new Set([...records.keys(), ...map.persons.values(), ...map.families.values()]);
   const rename = new Map([...map.persons, ...map.families]);
   const isRecord = (r: GedNode) => r.tag === 'INDI' || r.tag === 'FAM';
-  const shared = map.same ? [] : b.records.filter((r) => r.xref && !isRecord(r));
+  /** Notes and sources that only people or families left out of the merge refer to: they stay out as well. */
+  const onlyForSkipped = () => {
+    const others = new Map(b.records.filter((r) => r.xref && !isRecord(r)).map((r) => [r.xref!, r]));
+    const reach = (from: GedNode[]) => {
+      const found = new Set<string>();
+      const visit = (n: GedNode) => {
+        const p = pointer(n.value);
+        if (p && others.has(p) && !found.has(p)) {
+          found.add(p);
+          visit(others.get(p)!);
+        }
+        n.children.forEach(visit);
+      };
+      from.forEach(visit);
+      return found;
+    };
+    const skipped = (r: GedNode) => isRecord(r) && !(r.tag === 'INDI' ? map.persons : map.families).has(r.xref ?? '');
+    const kept = reach(b.records.filter((r) => !r.xref || (isRecord(r) && !skipped(r))));
+    return new Set([...reach(b.records.filter(skipped))].filter((x) => !kept.has(x)));
+  };
+  const leftOut = map.same ? new Set<string>() : onlyForSkipped();
+  const shared = map.same ? [] : b.records.filter((r) => r.xref && !isRecord(r) && !leftOut.has(r.xref));
   const added: GedNode[] = [];
   for (const r of shared) {
     const x = r.xref!;
@@ -81,11 +105,13 @@ export function mergeGedcomSource(mine: string | undefined, theirs: string | und
     const copy = adopt(r)!;
     const have = records.get(target);
     if (have) {
-      if (!map.same || target !== r.xref) merge(have, copy);
+      if (map.same && target === r.xref) continue;
+      merge(have, copy);
     } else {
       added.push(copy);
       records.set(target, copy);
     }
+    if (r.tag === 'INDI') linkToFamilies(map.doc, target, records.get(target)!);
   }
   const trailer = a.records.findIndex((r) => r.tag === 'TRLR');
   const at = trailer < 0 ? a.records.length : trailer;

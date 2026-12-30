@@ -13,6 +13,7 @@ Penggabungan tidak pernah otomatis. Orang dengan `uid` sama dianggap orang yang 
 ## Konsekuensi
 
 - Pohon di perangkat pindah ke tata letak penyimpanan baru yang menampung beberapa pohon. **Pemindahan ini satu arah**: v1.1 tidak bisa membuka penyimpanan yang sudah dipindahkan. Mundur ke v1.1 memerlukan versi yang mengenal penyimpanan baru. Format berkas `.sambung` tetap versi 3 dan tetap bisa dibuka v1.1.
+- Tempat wafat, tanggal nikah, dan perceraian pada pohon lama hanya ada di GEDCOM sumbernya. Pohon tanpa `uid` dianggap dari versi lama, dan ketiga isian itu dibaca dari sumber saat pohon pertama kali dibuka.
 - Penghapusan tidak dicatat. Orang yang dihapus di satu salinan tetapi masih ada di salinan lain akan ditawarkan lagi sebagai orang baru.
 - Dua berkas lama yang sudah berbeda isinya sebelum v1.2 bisa memperoleh `uid` yang berbeda untuk orang yang sama. Orang itu muncul sebagai saran, bukan digabung sendiri.
 - Setelah dua catatan digabung, `uid` yang dilepas disimpan sebagai alias supaya salinan lama tetap dikenali.

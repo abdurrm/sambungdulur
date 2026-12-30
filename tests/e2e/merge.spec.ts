@@ -212,6 +212,18 @@ test('"different people" is remembered, and a repeated NIK is reported when a GE
   await expect(page.getByTestId('duplicates-none')).toBeVisible();
 });
 
+test('an unsaved edit is settled before the tree can change underneath it', async ({ page }) => {
+  await start(page);
+  await pick(page, 'Budi');
+  await page.getByTestId('edit-person').click();
+  await page.getByTestId('f-given').fill('Budiman');
+  await page.getByTestId('btn-open').click();
+  await expect(page.getByTestId('open-dialog')).toHaveCount(0);
+  await page.getByTestId('unsaved-save').click();
+  await expect(page.getByTestId('open-dialog')).toBeVisible();
+  await expect(card(page, 'Budiman')).toHaveCount(1);
+});
+
 test('place of death, marriage date and divorce are edited, shown and exported', async ({ page }) => {
   await start(page);
   await editPerson(page, 'Budi', async () => {

@@ -436,7 +436,7 @@ const V11_TREE = {
   settings: { ancestorGenerations: -1, descendantGenerations: -1 },
 };
 /** Fills this browser with what v1.1 leaves behind, without running v1.1. */
-async function seedV11(page: Page) {
+async function seedV11(page: Page, extra: object = {}) {
   await prefs(page);
   await page.route('**/seed.html', (route) => route.fulfill({ contentType: 'text/html', body: '<title>seed</title>' }));
   await page.goto('/seed.html');
@@ -459,7 +459,7 @@ async function seedV11(page: Page) {
         t.oncomplete = () => (req.result.close(), resolve());
       };
     });
-  }, V11_TREE);
+  }, { ...V11_TREE, ...extra });
 }
 const dbVersion = (page: Page) => page.evaluate(async () => (await indexedDB.databases()).find((d) => d.name === 'sambungdulur')?.version);
 
@@ -478,6 +478,41 @@ test('a tree from v1.1 moves over with its photo, backup reminder and recovery c
   await expect(page.getByTestId('tree-title')).toHaveValue('Pohon lama');
   await expect(card(page, 'Kakek').locator('image')).toHaveCount(1);
   await expect(page.getByTestId('tree-row')).toHaveCount(2);
+});
+
+test('a GEDCOM tree from v1.1 keeps place of death, marriage and divorce through the move and an export', async ({ page }) => {
+  await seedV11(page, {
+    persons: { ...V11_TREE.persons, I1: { ...V11_TREE.persons.I1, deceased: true, deathDate: '2001' } },
+    gedcomSource:
+      '0 HEAD\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Kakek //\n1 SEX M\n1 DEAT\n2 DATE 2001\n2 PLAC Kediri\n1 FAMS @F1@\n0 @I2@ INDI\n1 NAME Nenek //\n1 SEX F\n1 FAMS @F1@\n' +
+      '0 @I3@ INDI\n1 NAME Bapak //\n1 SEX M\n1 FAMC @F1@\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n1 MARR\n2 DATE 1975\n1 DIV\n2 DATE 1990\n0 TRLR\n',
+  });
+  await page.goto('/');
+  await expect(page.getByTestId('tree-title')).toHaveValue('Dari v1.1');
+  await page.getByTestId('btn-export').click();
+  await page.getByTestId('export-kind-ged').click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-run').click()]);
+  const out = fs.readFileSync((await dl.path())!, 'utf8');
+  for (const kept of ['2 PLAC Kediri', '1 MARR\n2 DATE 1975', '1 DIV\n2 DATE 1990']) expect(out).toContain(kept);
+});
+
+test('undo right after changing trees leaves the title alone', async ({ page }) => {
+  await prefs(page);
+  await page.goto('/');
+  await page.getByTestId('tree-title').fill('Ayah');
+  await page.getByTestId('btn-open').click();
+  await page.getByTestId('new-tree').click();
+  await expect(page.getByTestId('open-report')).toBeVisible();
+  await page.getByTestId('open-close').click();
+  await page.getByTestId('tree-title').fill('Ibu');
+  await page.getByTestId('tree-title').fill('Ibu dua');
+  await page.getByTestId('btn-open').click();
+  await row(page, 'Ayah').getByTestId('tree-open').click();
+  await expect(page.getByTestId('tree-title')).toHaveValue('Ayah');
+  await page.getByTestId('open-close').click();
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('tree-title')).toHaveValue('Ayah');
 });
 
 test('data from v1.1 is not moved while an old tab may still be writing it', async ({ page, context }) => {
