@@ -1,6 +1,6 @@
 {
-  "voice": "Microsoft Andika",
-  "note": "'speak' is what the voice reads (foreign terms spelled phonetically); 'text' is the subtitle shown to viewers.",
+  "voice": "ElevenLabs Vivan (Indonesian, warm documentary voice)",
+  "note": "'speak' mirrors the spoken sentences for scene pacing; 'text' is the viewer-facing subtitle. Audio timing comes from ElevenLabs Scribe.",
   "scenes": [
     {
       "id": "01-pembuka",
@@ -11,8 +11,8 @@
     {
       "id": "02-layar",
       "caption": "Mengenal layar",
-      "text": "Layarnya sederhana. Di kiri ada panel untuk mengubah data orang yang dipilih. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan ungu putus-putus untuk lainnya.",
-      "speak": "Layarnya sederhana. Di kiri ada panel untuk mengubah data orang yang dipilih. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan ungu putus-putus untuk lainnya."
+      "text": "Layarnya sederhana. Klik sebuah kartu, dan panel untuk mengubah datanya terbuka di sampingnya. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan hijau putus-putus untuk lainnya.",
+      "speak": "Layarnya sederhana. Klik sebuah kartu, dan panel untuk mengubah datanya terbuka di sampingnya. Di atas ada tombol buka, simpan, ekspor, pencarian, dan pengaturan. Di kanvas, cincin biru menandai laki-laki, magenta perempuan, dan hijau putus-putus untuk lainnya."
     },
     {
       "id": "03-ubah-tambah",
@@ -29,7 +29,7 @@
     {
       "id": "05-impor",
       "caption": "Buka GEDCOM atau cadangan MyHeritage: dibaca lokal",
-      "text": "Sudah punya berkas silsilah? Buka file GEDCOM, atau cadangan MyHeritage Family Tree Builder. Aplikasi membacanya di browser, tidak mengunggah apa pun, dan tag yang tidak ditampilkan tetap dipertahankan. Hanya bagian yang Anda ubah yang ditulis ulang.",
+      "text": "Sudah punya berkas silsilah? Buka file GEDCOM, atau cadangan MyHeritage Family Tree Builder. Aplikasi membacanya di browser, tidak mengunggah apa pun, dan bagian yang tidak ditampilkan tetap dipertahankan. Hanya bagian yang Anda ubah yang ditulis ulang.",
       "speak": "Sudah punya berkas silsilah? Buka file Ged Kom, atau cadangan Mai Heritij Fémili Tri Bilder. Aplikasi membacanya di browser, tidak mengunggah apa pun, dan bagian yang tidak ditampilkan tetap dipertahankan. Hanya bagian yang Anda ubah yang ditulis ulang."
     },
     {
@@ -46,9 +46,15 @@
     },
     {
       "id": "08-simpan-ekspor",
-      "caption": "Simpan .sambung · GEDCOM · PNG Ringkas / Normal / Rinci · Dokumen teks",
+      "caption": "Simpan .sambung · GEDCOM · PNG · Dokumen teks",
       "text": "Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya. Ekspor ke GEDCOM untuk program lain. Ekspor gambar PNG dalam tiga tingkat rincian: ringkas, normal, atau rinci. Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama.",
       "speak": "Simpan pekerjaan sebagai file titik sambung, yang bisa dibuka ulang persis seperti sebelumnya. Ekspor ke Ged Kom untuk program lain. Ekspor gambar Pi En Ji dalam tiga tingkat rincian: ringkas, normal, atau rinci. Dan jadikan dokumen silsilah teks, lengkap dengan penomoran leluhur dan indeks nama."
+    },
+    {
+      "id": "08b-drive-gabung",
+      "caption": "Google Drive bila Anda mau · Sandi · Gabungkan salinan",
+      "text": "Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu.",
+      "speak": "Mau melanjutkan di perangkat lain? Simpan cadangan ke Google Drive milik Anda sendiri, hanya saat Anda menekan tombolnya. Cadangan bisa dilindungi sandi. Dan bila kerabat mengubah salinannya, gabungkan keduanya. Setiap perbedaan bisa Anda tinjau dulu."
     },
     {
       "id": "09-bahasa-ponsel",

@@ -1,11 +1,12 @@
 // Records the demo video: drives the real app (production build on :4173) with Edge,
-// pacing every action to the narration sentences, then muxes the Andika narration.
+// pacing every action to the narration sentences, then muxes the ElevenLabs narration.
 //
-//   node scripts/video/record.mjs            full recording + mux  -> docs/video/*
+//   node scripts/video/record.mjs            full recording + mux  -> temp/video (SRT: docs/video)
 //   DRY=1 node scripts/video/record.mjs      fast selector check, no recording
 //
-// Needs: temp/video/audio/<scene>.wav from scripts/video/tts.ps1, ffmpeg/ffprobe on PATH.
+// Needs: temp/video/elevenlabs-narration-padded.mp3 and audio-timing.json.
 import { chromium } from '@playwright/test';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,20 +15,21 @@ const root = process.cwd();
 const DRY = !!process.env.DRY;
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:4173/';
 const TMP = path.join(root, 'temp/video');
-const AUDIO = path.join(TMP, 'audio');
 const REC = path.join(TMP, 'rec');
 const OUT = path.join(root, 'docs/video');
 const DEMO = path.join(root, 'docs/demo/keluarga-contoh.ged');
 const AVATAR = path.join(root, 'docs/demo/foto-contoh.png');
 const cfg = JSON.parse(fs.readFileSync(path.join(root, 'scripts/video/scenes.json'), 'utf8'));
-const scenes = cfg.scenes.map((s) => ({
-  ...s,
-  dur: Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(AUDIO, `${s.id}.wav`)]).toString().trim()),
-}));
+const audioTiming = JSON.parse(fs.readFileSync(path.join(TMP, 'audio-timing.json'), 'utf8'));
+const timingById = new Map(audioTiming.scenes.map((s) => [s.id, s]));
+if (cfg.scenes.length !== audioTiming.scenes.length || cfg.scenes.some((s, i) => s.id !== audioTiming.scenes[i].id)) {
+  throw new Error('Audio timing scene order does not match scenes.json.');
+}
+const scenes = cfg.scenes.map((s) => ({ ...s, timing: timingById.get(s.id) }));
 fs.mkdirSync(OUT, { recursive: true });
 fs.rmSync(REC, { recursive: true, force: true });
 
-const SLOW = DRY ? 0.35 : 1;
+const SLOW = DRY ? 0.2 : 1;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms * SLOW));
 
 // ---------------------------------------------------------------------------
@@ -103,12 +105,14 @@ const ctx = await browser.newContext({
   ...(DRY ? {} : { recordVideo: { dir: REC, size: { width: 1920, height: 1080 } } }),
 });
 await ctx.addInitScript({ content: overlay });
+await ctx.addInitScript(() => localStorage.setItem('sambungdulur.onboarded', '1'));
 const page = await ctx.newPage();
+page.setDefaultTimeout(8000);
 ctx.on('page', (p) => {
   if (p !== page) p.close().catch(() => {});
 });
 const t0 = Date.now();
-page.on('dialog', (d) => d.dismiss());
+page.on('dialog', (d) => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()));
 await page.route('**/__stage', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: stageHtml }));
 
 const tid = (id) => page.getByTestId(id).first();
@@ -126,6 +130,8 @@ async function glide(loc, dx = 0, dy = 0) {
   return b;
 }
 async function click(loc, dx = 0, dy = 0) {
+  // The editor and dialogs glide into place: aim only once the target has stopped.
+  await loc.first().hover({ trial: true, timeout: 2500 }).catch(() => console.warn('  ! covered or moving: ' + loc));
   await glide(loc, dx, dy);
   await page.mouse.down();
   await sleep(70);
@@ -137,6 +143,10 @@ async function ring(loc, ms = 1300) {
   await page.evaluate((x) => window.__sdRing && window.__sdRing(x), b);
   await sleep(ms);
   await page.evaluate(() => window.__sdRing && window.__sdRing(null));
+}
+/** The editor hides part of the tree: close it where the tree itself is the subject. */
+async function closeEditor() {
+  if (await tid('editor-close').isVisible()) await tid('editor-close').click();
 }
 const caption = (text) => page.evaluate((t) => window.__sdCap && window.__sdCap(t), text);
 async function type(loc, text) {
@@ -152,36 +162,33 @@ async function pick(loc, value) {
 }
 
 const timeline = [];
-const sentenceSplit = (s) => s.split(/(?<=[.?!])\s+/).filter(Boolean);
+let audioOffset = null;
 
 async function scene(sc, fn) {
   const start = Date.now() - t0;
-  const sents = sentenceSplit(sc.speak);
-  const chars = sents.map((s) => s.length);
-  const total = chars.reduce((a, b) => a + b, 0);
-  const startsFrac = chars.map((_, i) => chars.slice(0, i).reduce((a, b) => a + b, 0) / total);
-  const audioStart = start + 350;
+  const sents = sc.timing.sentences;
+  if (audioOffset === null) audioOffset = start / 1000 + 0.35 - sc.timing.start;
   const S = {
-    /** Wait until sentence i of the narration starts (relative to this scene's audio). */
+    /** Wait until sentence i starts according to ElevenLabs Scribe word timing. */
     sent: async (i) => {
-      const target = audioStart + startsFrac[i] * sc.dur * 1000;
-      const wait = target - (Date.now() - t0);
+      const target = (audioOffset + sents[i].start) * 1000;
+      const wait = DRY ? 0 : target - (Date.now() - t0);
       if (wait > 0) await sleep(wait);
     },
   };
   await caption(sc.caption);
-  console.log(`> ${sc.id} (${sc.dur.toFixed(1)}s, ${sents.length} sentences)`);
+  console.log(`> ${sc.id} (${(sc.timing.end - sc.timing.start).toFixed(1)}s, ${sents.length} sentences)`);
   try {
     await fn(S);
   } catch (e) {
     await page.screenshot({ path: path.join(TMP, `fail-${sc.id}.png`) }).catch(() => {});
     throw e;
   }
-  const end = audioStart + sc.dur * 1000 + 700;
-  const left = end - (Date.now() - t0);
+  const end = (audioOffset + sc.timing.end + 0.7) * 1000;
+  const left = DRY ? 0 : end - (Date.now() - t0);
   if (left > 0) await sleep(left);
   else if (!DRY) console.warn(`  ! ${sc.id}: actions overran narration by ${(-left / 1000).toFixed(1)}s`);
-  timeline.push({ id: sc.id, start: audioStart / 1000, dur: sc.dur, sents: sents.length, startsFrac, text: sc.text });
+  timeline.push({ id: sc.id, start: audioOffset + sc.timing.start, dur: sc.timing.end - sc.timing.start, sentences: sents });
 }
 const byId = (id) => scenes.find((s) => s.id === id);
 
@@ -191,6 +198,7 @@ const byId = (id) => scenes.find((s) => s.id === id);
 await page.goto(BASE);
 await page.getByTestId('tree-canvas').waitFor();
 await sleep(1000);
+await closeEditor();
 
 await scene(byId('01-pembuka'), async (S) => {
   await S.sent(0);
@@ -203,13 +211,16 @@ await scene(byId('01-pembuka'), async (S) => {
 
 await scene(byId('02-layar'), async (S) => {
   await S.sent(1);
-  await ring(tid('sidebar'), 2400);
+  await click(card('Saya'));
+  await tid('editor-popup').waitFor();
+  await ring(tid('editor-popup'), 1900);
   await S.sent(2);
   for (const id of ['btn-open', 'btn-save', 'btn-export', 'btn-search', 'btn-settings']) {
     await glide(tid(id));
     await ring(tid(id), 1000);
   }
   await S.sent(3);
+  await click(tid('editor-close'));
   await glide(card('Ayah Saya').locator('circle.ring'));
   await ring(card('Ayah Saya').locator('circle.ring'), 1700);
   await glide(card('Ibu Saya').locator('circle.ring'));
@@ -235,6 +246,7 @@ await scene(byId('03-ubah-tambah'), async (S) => {
     await ring(tid(id), 900);
   }
   await click(tid('add-partner'));
+  await click(page.locator('.modal').getByRole('button', { name: 'Tambah', exact: true }));
   await S.sent(3);
   await click(card('Dimas'));
   await click(tid('add-child'));
@@ -267,6 +279,7 @@ await scene(byId('05-impor'), async (S) => {
   await ring(tid('open-report'), 2600);
   await S.sent(3);
   await click(tid('open-close'));
+  await closeEditor();
   await sleep(1800);
 });
 
@@ -294,6 +307,7 @@ await scene(byId('06-generasi-cari'), async (S) => {
 await scene(byId('07-tampilan'), async (S) => {
   await S.sent(0);
   // back to the whole family so every card is visible again
+  await closeEditor();
   await glide(tid('gen-up-plus'));
   for (let i = 0; i < 11; i++) await tid('gen-up-plus').click();
   for (let i = 0; i < 11; i++) await tid('gen-down-plus').click();
@@ -303,7 +317,7 @@ await scene(byId('07-tampilan'), async (S) => {
   await pick(tid('set-tree-style'), 'framed');
   await click(tid('set-theme-dark'));
   await sleep(500);
-  await click(page.getByRole('button', { name: 'Tutup' }));
+  await click(tid('settings-menu').getByRole('button', { name: 'Tutup', exact: true }));
   await S.sent(1);
   await click(tid('btn-manual'));
   await tid('manual-continue').waitFor();
@@ -324,10 +338,15 @@ await scene(byId('07-tampilan'), async (S) => {
   await click(tid('btn-theme'));
 });
 
+let backup;
 await scene(byId('08-simpan-ekspor'), async (S) => {
+  await closeEditor();
   await S.sent(0);
   await click(tid('btn-save'));
-  await sleep(1500);
+  await sleep(900);
+  const [download] = await Promise.all([page.waitForEvent('download'), click(tid('save-download'))]);
+  backup = fs.readFileSync(await download.path());
+  await sleep(600);
   await S.sent(1);
   await click(tid('btn-export'));
   await click(tid('export-kind-ged'));
@@ -345,26 +364,63 @@ await scene(byId('08-simpan-ekspor'), async (S) => {
   await sleep(900);
 });
 
+/** The backup as a relative might send it back: one answer differs, one is new. */
+function relativesCopy() {
+  const files = unzipSync(backup);
+  const doc = JSON.parse(strFromU8(files['tree.json']));
+  const person = (name) => Object.values(doc.persons).find((p) => p.givenName === name);
+  person('Bambang').profession = 'Insinyur sipil';
+  person('Ratna Dewi').profession = 'Perawat';
+  return Buffer.from(zipSync({ ...files, 'tree.json': strToU8(JSON.stringify(doc)) }));
+}
+
+await scene(byId('08b-drive-gabung'), async (S) => {
+  await S.sent(0);
+  await click(tid('btn-save'));
+  await S.sent(1);
+  await glide(tid('save-drive'));
+  await ring(tid('save-drive'), 1200);
+  await click(tid('save-drive'));
+  await sleep(1300);
+  await click(tid('drive-close'));
+  await S.sent(2);
+  await click(tid('btn-save'));
+  await click(tid('save-protect'));
+  await S.sent(3);
+  await click(tid('save-cancel'));
+  await click(tid('btn-open'));
+  await glide(page.locator('.choice', { hasText: 'Gabungkan file' }));
+  await tid('merge-file-input').setInputFiles({ name: 'dari-kerabat.sambung', mimeType: 'application/zip', buffer: relativesCopy() });
+  await tid('merge-item').waitFor();
+  await S.sent(4);
+  await ring(tid('merge-item'), 1700);
+  await click(tid('merge-theirs'));
+  await sleep(700);
+  await click(tid('merge-apply'));
+  await sleep(1200);
+});
+
 await scene(byId('09-bahasa-ponsel'), async (S) => {
   await S.sent(0);
   await click(tid('btn-settings'));
   const lang = page.getByTestId('settings-menu').getByTestId('lang-select');
-  await pick(lang, 'jv');
-  await sleep(650);
-  await pick(lang, 'en');
-  await sleep(650);
-  await pick(lang, 'id');
-  await click(page.getByRole('button', { name: 'Tutup' }));
+  await glide(lang);
+  await lang.selectOption('jv');
+  await sleep(300);
+  await lang.selectOption('en');
+  await sleep(300);
+  await lang.selectOption('id');
+  await click(tid('settings-menu').getByRole('button', { name: 'Tutup', exact: true }));
   await S.sent(1);
-  await sleep(700); // let autosave flush before the phone frame loads the stored tree
+  await sleep(300); // let autosave flush before the phone frame loads the stored tree
   await page.goto(BASE + '__stage');
   await caption(byId('09-bahasa-ponsel').caption);
   const frame = page.frameLocator('iframe');
   await frame.getByTestId('tree-canvas').waitFor();
-  await sleep(900);
-  // The phone menu: show only 1 generation each way so the cards are readable on a small screen.
-  await click(frame.getByTestId('btn-more'));
-  const more = frame.getByTestId('more-menu');
+  await sleep(500);
+  // The phone's own control: show only 1 generation each way so the cards are readable on a small screen.
+  await click(frame.getByTestId('gen-chip'));
+  const more = frame.getByTestId('gen-popover');
   for (let i = 0; i < 11; i++) await more.getByTestId('gen-up-minus').click();
   await more.getByTestId('gen-up-plus').click();
   for (let i = 0; i < 11; i++) await more.getByTestId('gen-down-minus').click();
@@ -385,6 +441,8 @@ await scene(byId('10-penutup'), async (S) => {
   await page.goto(BASE);
   await page.getByTestId('tree-canvas').waitFor();
   await caption(byId('10-penutup').caption);
+  await sleep(500);
+  await closeEditor();
   await sleep(1500);
   await S.sent(2);
   await glide(tid('btn-help'));
@@ -392,7 +450,7 @@ await scene(byId('10-penutup'), async (S) => {
   await click(tid('btn-settings'));
   await ring(tid('link-source'), 2000);
   await S.sent(3);
-  await click(page.getByRole('button', { name: 'Tutup' }));
+  await click(tid('settings-menu').getByRole('button', { name: 'Tutup', exact: true }));
 });
 
 await caption('');

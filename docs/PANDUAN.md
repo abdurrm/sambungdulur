@@ -8,7 +8,7 @@ Panduan ini membawa Anda dari layar pertama sampai mengekspor pohon keluarga. Se
 
 [![Tonton video demo SambungDulur](video/poster.jpg)](video/sambungdulur-demo.mp4)
 
-**[▶ Tonton video demo (3 menit 20 detik)](video/sambungdulur-demo.mp4)**: rekaman aplikasi sungguhan dengan narasi suara Microsoft Andika dan subtitle ([`.srt`](video/sambungdulur-demo.id.srt)). Naskah dan cara membuat ulang: [video/README.md](video/README.md).
+**[▶ Tonton video demo (3 menit 28 detik)](video/sambungdulur-demo.mp4)**: rekaman aplikasi sungguhan dengan narasi suara Vivan dari ElevenLabs dan subtitle ([`.srt`](video/sambungdulur-demo.id.srt)). Naskah dan cara membuat ulang: [video/README.md](video/README.md).
 
 **Daftar isi**
 1. [Memulai](#1-memulai)
