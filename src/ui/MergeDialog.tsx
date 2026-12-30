@@ -17,6 +17,8 @@ export interface MergeSource {
   media: MediaBlobs;
   /** The Google Drive version the tree contains once this copy is merged into it. */
   drive?: DriveVersion;
+  /** The revision this copy itself is, when `drive` names another one. */
+  settles?: string;
   /** Protection and originals of the copy, which the merged tree must not lose unnoticed. */
   password?: string;
   locked?: boolean;

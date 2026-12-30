@@ -129,7 +129,7 @@ export default function ShareDialog(props: {
       {share && ready && (
         <fieldset className="share-manage" disabled={busy}>
           <section>
-            <p data-testid="share-waiting">{ready.count ? t('shWaiting', { n: ready.count, names: ready.names.join(', ') || t('shSomeone') }) : t('shNoneWaiting')}</p>
+            {!share.reviewed && <p data-testid="share-waiting">{ready.count ? t('shWaiting', { n: ready.count, names: ready.names.join(', ') || t('shSomeone') }) : t('shNoneWaiting')}</p>}
             {share.reviewed && <p className="warn-text" data-testid="share-unpublished">{t('shPublishReviewed')}</p>}
             <div className="share-actions">
               <button className={`btn${share.reviewed ? '' : ' primary'}`} disabled={!ready.count} onClick={() => run(props.onReview)} data-testid="share-review">{t('shReview')}</button>

@@ -482,6 +482,34 @@ test('a version saved at the same moment is asked about until it is settled, wit
   await expect.poll(() => backup.versions.length).toBe(4);
 });
 
+test('merging another Drive version does not settle the one that was overtaken', async ({ page }) => {
+  const drive = new FakeDrive();
+  await start(page, drive);
+  await driveSave(page, true);
+  await saved(page);
+  const [backup] = drive.backups();
+  drive.duringUpload = () => drive.addVersion(backup, altered(backup.versions[0].bytes, renamed('Budi', 'Budi Barat')));
+  await rename(page, 'Dewa', 'Dewa Timur');
+  await driveSave(page);
+  await expect(page.getByTestId('drive-overtaken')).toBeVisible();
+  await page.getByTestId('drive-close').click();
+  // The newest version in Drive is this device's own; the overtaken one is only in the history.
+  drive.addVersion(backup, altered(backup.versions[2].bytes, renamed('Dewa', 'Dewa Selatan')));
+  await page.getByTestId('btn-open').click();
+  await page.getByTestId('open-drive').click();
+  await page.getByTestId('drive-pick').click();
+  await page.getByTestId('known-merge').click();
+  await page.getByTestId('merge-apply').click();
+  await driveSave(page);
+  await expect(page.getByTestId('drive-conflict')).toBeVisible();
+  await page.getByTestId('drive-merge').click();
+  await page.getByTestId('merge-item').filter({ hasText: 'Budi Barat' }).getByTestId('merge-theirs').check();
+  await page.getByTestId('merge-apply').click();
+  await driveSave(page);
+  await expect.poll(() => backup.versions.length).toBe(5);
+  expect(names(backup.versions[4].bytes)[0]).toBe('Budi Barat');
+});
+
 test('the stored tree never names a Drive version it does not contain', async ({ page }) => {
   const drive = new FakeDrive();
   await start(page, drive);

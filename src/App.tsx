@@ -791,7 +791,7 @@ export default function App() {
   const mergeFromDrive = async (file: DriveBackup, base: DriveVersion, ask: AskPassword) => {
     const { download } = await import('./io/drive');
     const tree = await readFile(new File([(await download(file)) as BlobPart], file.name), ask);
-    await startMerge({ ...tree, drive: { id: base.id, revision: base.revision } }, doc.uid!);
+    await startMerge({ ...tree, drive: { id: base.id, revision: base.revision }, settles: file.revision }, doc.uid!);
   };
 
   const importKk = async (draft: KkDraft, original: File) => {
@@ -1033,7 +1033,10 @@ export default function App() {
         reviewBefore.current.set(before, shareRef.current.reviewed);
         setShare({ ...shareRef.current, reviewed: theirs.review.reviewed });
       }
-      placeRef.current = { drive: theirs.drive ? { ...theirs.drive, encrypted: locked, originals } : placeRef.current.drive, locked, originals };
+      // Another version than the one still asked about: go on asking.
+      const { missed } = placeRef.current.drive ?? {};
+      const open = missed && missed.revision !== (theirs.settles ?? theirs.drive?.revision) ? missed : undefined;
+      placeRef.current = { drive: theirs.drive ? { ...theirs.drive, encrypted: locked, originals, missed: open } : placeRef.current.drive, locked, originals };
     }
     if (selectedId && !value.persons[selectedId]) setSelectedId(null);
     pendingCenter.current = 'fit';

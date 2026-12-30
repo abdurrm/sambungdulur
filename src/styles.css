@@ -156,7 +156,8 @@ html[data-pointer='coarse'] .sidebar-handle { width: 44px; }
 }
 .btn:hover:not(:disabled) { background: var(--hover); }
 .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.btn.primary, .btn.primary:hover:not(:disabled) { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.12); }
 .btn.danger { color: var(--danger-text); border-color: var(--danger); background: var(--danger-soft); }
 .btn.ghost { background: transparent; }
 .btn .btn-main { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
@@ -557,18 +558,21 @@ html[data-pointer='coarse'] .mg-option, html[data-pointer='coarse'] .mg-details 
 .modal .check { padding: 6px 0; font-size: 14px; }
 .drive-account { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; overflow-wrap: anywhere; }
 .drive-account .btn { width: auto; }
+.drive-account span { flex: 1 1 180px; }
 
 /* Fill in together */
 .share-scope, .share-manage { border: 0; margin: 10px 0 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .share-manage { gap: 18px; }
 .share-manage p { margin: 6px 0; }
+.share-manage .tree-list { margin-bottom: 8px; }
 .share-link { display: flex; flex-wrap: wrap; gap: 8px; }
 .share-link .input { flex: 1 1 200px; min-width: 0; }
 .share-link .btn, .share-actions .btn, .helper-more .btn { width: auto; }
 .share-actions, .helper-more { display: flex; flex-wrap: wrap; gap: 8px; }
 .open-link { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .open-link .t, .open-link .d { display: block; }
-.share-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 20px); padding: 6px 6px 6px 14px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); font-size: 13px; }
+.share-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 20px); padding: 6px 6px 6px 14px; border: 1px solid var(--panel-border); border-radius: 14px; background: var(--panel); font-size: 13px; }
+.share-banner svg { flex: none; }
 .share-banner span { min-width: 0; overflow-wrap: anywhere; }
 .share-banner .btn { width: auto; flex: none; height: 34px; }
 html[data-pointer='coarse'] .share-banner .btn { height: 44px; }
