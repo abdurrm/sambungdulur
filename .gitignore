@@ -9,6 +9,11 @@ playwright-report/
 .env.local
 *.log
 
+# Signing keys: these live outside the repository
+*.keystore
+*.jks
+sandi.txt
+
 # Personal family data and work copies: never commit
 *.ged
 !tests/fixtures/*.ged

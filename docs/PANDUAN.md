@@ -714,6 +714,7 @@ Pada layar sempit (≤760 px) tampilan menyesuaikan diri: panel editor menjadi *
 1. Buka aplikasi sekali saat online. Service worker menyimpan semua file aplikasi.
 2. Pasang (bagian 1). Aplikasi muncul di daftar program/layar utama dengan logo SambungDulur (anak pohon dengan dua simpul nila dan sogan) dan terbuka tanpa bilah alamat. Di Android 13 ke atas, ikonnya ikut tema ikon sistem bila diaktifkan.
 3. Setelah itu, aplikasi berjalan **tanpa internet**: buka, edit, simpan, dan ekspor semuanya terjadi di perangkat.
+4. Setelah terpasang, file `.sambung` dan `.ged` bisa dibuka langsung dari pengelola file: pilih **Buka dengan → SambungDulur**. Pertanyaannya sama seperti di menu **Buka**. Bila SambungDulur tidak muncul di pilihan, pakai **Buka** di aplikasi.
 
 ---
 

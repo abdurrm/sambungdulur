@@ -15,7 +15,7 @@
 
 ## Gambaran umum
 
-**Versi 1.4.0** memungkinkan kerabat melengkapi silsilah bersama: pemilik mengundang mereka ke salinan bersama di Google Drive miliknya, lalu meninjau setiap isian sebelum masuk ke pohonnya. Lihat [catatan rilis](docs/RELEASE-v1.4.0.md) serta [roadmap](docs/ROADMAP.md).
+**Versi 1.5.0** menyiapkan aplikasi Android dan membuka file silsilah langsung dari pengelola file. Lihat [catatan rilis](docs/RELEASE-v1.5.0.md) serta [roadmap](docs/ROADMAP.md).
 
 | | |
 |---|---|
@@ -137,7 +137,7 @@ tests/unit    Vitest      tests/e2e   Playwright      tests/fixtures  GEDCOM sin
 
 ## Android dan Play Store
 
-Situs sudah memiliki dukungan PWA untuk instalasi melalui browser. Lihat [cara memasang di Android, hasil pemeriksaan PWA, dan langkah publikasi Google Play](docs/ANDROID-DAN-PLAYSTORE.md).
+Di Android, aplikasi bisa dipasang lewat Chrome. Paket untuk Play Store sudah bisa dibuat dengan `npm run android`, tetapi belum terbit di Play Store. Lihat [panduan Android](docs/ANDROID-DAN-PLAYSTORE.md).
 
 ## Berkontribusi
 

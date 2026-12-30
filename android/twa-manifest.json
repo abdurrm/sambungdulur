@@ -1,0 +1,36 @@
+{
+  "packageId": "id.my.abdurrm.sambungdulur",
+  "host": "sambungdulur.abdurrm.my.id",
+  "name": "SambungDulur",
+  "launcherName": "SambungDulur",
+  "display": "standalone",
+  "orientation": "any",
+  "themeColor": "#4338CA",
+  "themeColorDark": "#1E1B4B",
+  "navigationColor": "#FAFAF9",
+  "navigationColorDark": "#0C0A09",
+  "navigationDividerColor": "#FAFAF9",
+  "navigationDividerColorDark": "#0C0A09",
+  "backgroundColor": "#FAFAF9",
+  "enableNotifications": false,
+  "enableSiteSettingsShortcut": true,
+  "startUrl": "/",
+  "webManifestUrl": "https://sambungdulur.abdurrm.my.id/manifest.webmanifest",
+  "fullScopeUrl": "https://sambungdulur.abdurrm.my.id/",
+  "iconUrl": "https://sambungdulur.abdurrm.my.id/icons/icon-512.png",
+  "maskableIconUrl": "https://sambungdulur.abdurrm.my.id/icons/icon-maskable-512.png",
+  "monochromeIconUrl": "https://sambungdulur.abdurrm.my.id/icons/icon-monochrome-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "fallbackType": "customtabs",
+  "fileHandlers": [
+    {
+      "actionUrl": "https://sambungdulur.abdurrm.my.id/",
+      "mimeTypes": ["application/octet-stream", "application/zip", "application/x-sambungdulur", "application/x-gedcom", "text/x-gedcom", "text/vnd.familysearch.gedcom"]
+    }
+  ],
+  "launchHandlerClientMode": "focus-existing",
+  "minSdkVersion": 24,
+  "appVersion": "1.5.0",
+  "appVersionCode": 1,
+  "generatorApp": "bubblewrap-cli"
+}

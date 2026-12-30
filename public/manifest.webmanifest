@@ -4,6 +4,7 @@
   "description": "Build and edit family trees offline. Import GEDCOM and MyHeritage FTB backups; export GEDCOM, PNG and genealogy documents.",
   "start_url": "./",
   "scope": "./",
+  "launch_handler": { "client_mode": "focus-existing" },
   "display": "standalone",
   "orientation": "any",
   "background_color": "#fafaf9",

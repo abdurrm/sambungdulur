@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "id.my.abdurrm.sambungdulur",
+      "sha256_cert_fingerprints": [
+        "EF:8D:4D:E5:ED:9B:56:D5:AF:22:B7:E3:7C:77:36:54:7A:F4:AB:91:29:AF:F9:41:72:41:2D:DA:AB:8D:F5:55"
+      ]
+    }
+  }
+]

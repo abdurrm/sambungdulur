@@ -1,6 +1,6 @@
 # Roadmap SambungDulur
 
-Diperbarui 30 Desember 2026. Rilis terakhir: v1.4.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
+Diperbarui 30 Desember 2026. Rilis terakhir: v1.5.0. Kotak kosong berarti belum dikerjakan; kotak dicentang setelah diuji.
 
 **Tujuan jangka panjang:** setiap orang menyusun silsilahnya sendiri, lalu silsilah-silsilah itu bertemu menjadi [pohon besar](../GLOSSARY.md) tanpa ada yang kehilangan kepemilikan atas datanya.
 
@@ -11,7 +11,7 @@ Diperbarui 30 Desember 2026. Rilis terakhir: v1.4.0. Kotak kosong berarti belum 
 | **v1.2** | Fondasi gabung | Rilis |
 | **v1.3** | Google Drive | Rilis |
 | **v1.4** | Lengkapi bersama | Rilis |
-| v1.5 | Android | Belum |
+| **v1.5** | Android | Paket siap; belum di Play Store |
 | v1.6 | Pohon terhubung | Belum |
 
 Urutan ini mengikuti ketergantungan: berbagi tidak aman sebelum data lokal aman, dan perubahan dari dua salinan tidak bisa digabung sebelum setiap orang mempunyai ID yang unik.
@@ -73,9 +73,11 @@ Drive memberi aplikasi akses per pengguna dan per berkas, sehingga kontributor p
 
 ## v1.5 — Android
 
-- [ ] Paket TWA, `assetlinks.json` di akar domain, dan target API sesuai kebijakan saat pengiriman.
+- [x] Paket TWA, `assetlinks.json` di akar domain, dan target API 36 ([ADR 0008](adr/0008-android-lewat-twa.md)).
+- [x] File yang dibuka dari luar sampai ke aplikasi.
+- [x] Materi toko dan rancangan jawaban Data safety ([materi](MATERI-PLAYSTORE.md)).
 - [ ] Uji di ponsel Android fisik, termasuk OCR, Drive, dan pemakaian luring.
-- [ ] Data safety, materi toko, dan uji tertutup sesuai ketentuan akun.
+- [ ] Akun Play Console, lalu uji tertutup dengan 12 penguji selama 14 hari.
 
 Rincian ada di [panduan Android](ANDROID-DAN-PLAYSTORE.md).
 

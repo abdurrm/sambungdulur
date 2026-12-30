@@ -16,7 +16,7 @@ import { importFtbZip } from './ftb/importFtb';
 import type { DriveBackup, DriveLink, DriveVersion, SaveOutcome } from './io/drive';
 import { decrypt, encrypt, isEncrypted, WrongPassword } from './io/encrypted';
 import { buildSambung, isSambung, parseSambung, readExtra } from './io/sambungFile';
-import { downloadBlob, safeFileName } from './io/imageExport';
+import { downloadBlob, PLAIN_FILE, safeFileName } from './io/imageExport';
 import * as store from './storage/idb';
 import { onWriterFlush, startWriterLock, subscribeWriter, takeOverWriter, writerRole } from './storage/writerLock';
 import { BACKUP_REMINDER_MS, backupDue } from './model/backup';
@@ -132,7 +132,7 @@ type Dialog =
   | { kind: 'manualInfo' }
   | { kind: 'crop'; file: Blob; personId: string }
   | { kind: 'export' }
-  | { kind: 'open' }
+  | { kind: 'open'; file?: File; nr?: number }
   | { kind: 'share' }
   | { kind: 'join'; invitation: Invitation }
   | { kind: 'duplicates' }
@@ -140,6 +140,8 @@ type Dialog =
   | { kind: 'shortcuts' }
   | { kind: 'unsaved'; next: () => void };
 
+/** The last file or link that was opened from outside, for this window. */
+const LAUNCH_KEY = 'sambungdulur.launch';
 const MANUAL_INFO_KEY = 'sambungdulur.manualInfoSeen';
 const PANEL_KEY = 'sambungdulur.panel';
 /** Desktop editor pinned as a right-hand panel, and that panel's width. */
@@ -467,32 +469,97 @@ export default function App() {
 
   // ---- Invitation links ----------------------------------------------------------------
   const openInvitationRef = useRef<(invitation: Invitation) => void>(() => undefined);
+  const openLinkRef = useRef<(link: string) => void>(() => undefined);
   const invitationLater = useRef<Invitation | null>(null);
   const dialogRef = useRef(dialog);
   dialogRef.current = dialog;
+  /** The Open window has a question or a second window on top. */
+  const dialogAsks = useRef(false);
+  /** An invitation is on its way to its window. */
+  const invitationRuns = useRef(false);
+  const manualRef = useRef(manualMode);
+  manualRef.current = manualMode;
+  /** Something from outside may open now. Not over other work: a send that is running, a card being read, a question. */
+  const roomFor = (...kinds: string[]) =>
+    readyRef.current && !manualRef.current && !dialogBusy.current && !dialogAsks.current && !invitationRuns.current && ['none', 'message', 'open', ...kinds].includes(dialogRef.current?.kind ?? 'none');
+  const filesLater = useRef<File[]>([]);
+  const launchKey = useRef('');
+  const openOutsideRef = useRef<(file: File) => void>(() => undefined);
+  const openNextFile = () => {
+    const next = filesLater.current.shift()!;
+    dialogAsks.current = true; // until the Open window has read it
+    if (!filesLater.current.length) sessionStorage.setItem(LAUNCH_KEY, launchKey.current);
+    openOutsideRef.current(next);
+  };
+  const [handled, setHandled] = useState(0);
+  // What had to wait, one at a time.
   useEffect(() => {
-    const next = invitationLater.current;
     // A tab that another one has taken over does not open it: that would store this tab's older tree.
-    if (dialog || !next || !readyRef.current) return;
-    invitationLater.current = null;
-    openInvitationRef.current(next);
-  }, [dialog]);
+    if (dialog || manualMode || !readyRef.current || invitationRuns.current) return;
+    dialogAsks.current = false;
+    const next = invitationLater.current;
+    if (next) {
+      invitationLater.current = null;
+      openInvitationRef.current(next);
+    } else if (filesLater.current.length) openNextFile();
+  }, [dialog, manualMode, canWrite, handled]);
   useEffect(() => {
     if (!canWrite) return;
-    const check = () => {
-      if (!location.hash.startsWith('#bersama=')) return;
-      const found = readInvitation(location.hash);
-      history.replaceState(history.state, '', location.pathname + location.search);
-      // Not over other work: a send that is running, a card being read, a photo being cropped.
-      if (found && (dialogBusy.current || !['none', 'message', 'open', 'join'].includes(dialogRef.current?.kind ?? 'none'))) {
+    const open = (link: string) => {
+      const found = readInvitation(link);
+      if (found && !roomFor('join')) {
         invitationLater.current = found;
         notify(t('shLater'));
       } else if (found) openInvitationRef.current(found);
       else setDialog({ kind: 'message', title: t('shJoinTitle'), text: t('shBadLink') });
     };
+    openLinkRef.current = open;
+    const check = () => {
+      const { hash } = location;
+      if (!hash.startsWith('#bersama=')) return;
+      history.replaceState(history.state, '', location.pathname + location.search);
+      open(hash);
+    };
     check();
     window.addEventListener('hashchange', check);
     return () => window.removeEventListener('hashchange', check);
+  }, [canWrite]);
+  // ---- Files and links opened from outside the installed app ---------------------------
+  // The manifest asks for "focus-existing": the running app gets them here instead of being loaded again,
+  // which would warn about leaving the page.
+  const launched = useRef(false);
+  useEffect(() => {
+    if (!canWrite || !window.launchQueue) return;
+    const since = performance.now();
+    window.launchQueue.setConsumer(async ({ files, targetURL = '' }) => {
+      const [nav] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+      const first = !launched.current;
+      launched.current = true;
+      // Chrome on computers hands the last launch over once more when the page is reloaded.
+      const repeated = first && nav?.type === 'reload' && performance.now() - since < 2000;
+      const read = await Promise.allSettled((files ?? []).map((f) => f.getFile()));
+      const found = read.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+      const key = JSON.stringify([targetURL, ...found.map((f) => [f.name, f.size, f.lastModified])]);
+      if (repeated && sessionStorage.getItem(LAUNCH_KEY) === key) return;
+      if (!files?.length) {
+        sessionStorage.setItem(LAUNCH_KEY, key);
+        // The first launch can be the one that loaded this page; its address has been read already.
+        if (!targetURL || (first && targetURL === nav?.name)) return;
+        const { hash, pathname, href } = new URL(targetURL);
+        if (hash.startsWith('#bersama=')) openLinkRef.current(hash);
+        // This window came to the front instead of the page that was asked for.
+        else if (/\.html$/.test(pathname) && !pathname.endsWith('/index.html')) notify(t('openOutsidePage'), { action: { label: t('open'), onClick: () => location.assign(href) } });
+        return;
+      }
+      if (found.length < read.length) notify(t('openOutsideFailed'), { kind: 'error' });
+      if (!found.length) return;
+      const room = roomFor();
+      filesLater.current.push(...found);
+      launchKey.current = key;
+      if (room) openNextFile();
+      // A tab that was taken over says so itself; the file opens when it takes the trees back.
+      else if (readyRef.current) notify(t('openOutsideLater'));
+    });
   }, [canWrite]);
   /** The owner's link. Has the fingerprint of the key, so it takes a moment to make. */
   const ownFile = share?.role === 'owner' ? share.file : '';
@@ -645,11 +712,12 @@ export default function App() {
     else setDialog({ kind: 'unsaved', next });
   };
   /** Opening, merging or changing trees replaces the data under the form, so this asks on every screen size. */
-  const openTrees = () => {
-    const next = () => setDialog({ kind: 'open' });
+  const openTrees = (file?: File) => {
+    const next = () => setDialog({ kind: 'open', file, nr: Date.now() });
     if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next });
     else next();
   };
+  openOutsideRef.current = openTrees;
   /** Runs one person action; shared by the editor panel and the card menus. */
   const doAction = (action: PersonActionId, id: string, opts: { focus?: boolean } = {}) => {
     if (!(action === 'edit' && id === selectedId) && formDirty()) {
@@ -777,7 +845,7 @@ export default function App() {
     protect(options.password);
     try {
       const bytes = await packBackup(options);
-      downloadBlob(new Blob([bytes as BlobPart], { type: options.password ? 'application/octet-stream' : 'application/zip' }), backupName);
+      downloadBlob(new Blob([bytes as BlobPart], { type: PLAIN_FILE }), backupName);
       backedUp(doc, shown, options);
       const saved = t('toastSaved', { file: backupName, n: doc.order.length });
       notify(hasIdentityNumbers(doc) && !options.password ? `${saved}. ${t('backupHasNik')}` : saved);
@@ -990,7 +1058,13 @@ export default function App() {
       if (known?.share?.role === 'owner') setDialog({ kind: 'message', title: t('shTitle'), text: t('shOwnLink') });
       else setDialog(known ? null : { kind: 'join', invitation });
     };
-    const go = () => void next().catch((e) => notify(e instanceof Error ? e.message : String(e), { kind: 'error' }));
+    const go = () => {
+      invitationRuns.current = true;
+      void next().catch((e) => notify(e instanceof Error ? e.message : String(e), { kind: 'error' })).finally(() => {
+        invitationRuns.current = false;
+        setHandled((n) => n + 1);
+      });
+    };
     if (formControl.current?.isDirty()) setDialog({ kind: 'unsaved', next: go });
     else go();
   };
@@ -1129,6 +1203,7 @@ export default function App() {
       if (!ged) throw new Error(t('errZip'));
       const { text, note } = decodeText(listing[ged]);
       const { doc: d, stats } = importGedcom(text, title);
+      if (!stats.individuals) throw new Error(t('errUnsupported', { file: file.name }));
       const all = unzipSync(bytes, { filter: (f) => /\.(jpe?g|png|gif|webp)$/i.test(f.name) });
       const byName = new Map(Object.entries(all).map(([n, b]) => [basename(n).toLowerCase(), b]));
       const media = new Map<string, { bytes: Uint8Array; mime: string }>();
@@ -1149,6 +1224,7 @@ export default function App() {
       const charset = /\n1 CHAR (\S+)/.exec(text)?.[1] ?? 'unspecified';
       if (/ANSEL/i.test(charset)) throw new Error(t('errAnsel'));
       const { doc: d, stats } = importGedcom(text, title);
+      if (!stats.individuals) throw new Error(t('errUnsupported', { file: file.name }));
       const missing = Object.keys(d.media).length;
       return incoming(d, new Map(), false, {
         title: t('rImported', { file: file.name }),
@@ -1471,7 +1547,7 @@ export default function App() {
         )}
         <div className="spacer" />
         <nav className="toolbar" aria-label={t('treeTools')}>
-          <button className="tool-btn keep-label" onClick={openTrees} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
+          <button className="tool-btn keep-label" onClick={() => openTrees()} data-testid="btn-open" {...tip(t('openTitle'), 'open')}>
             <Icon id="open" /> <span className="label">{t('open')}</span>
           </button>
           <button
@@ -1918,6 +1994,8 @@ export default function App() {
       )}
       {dialog?.kind === 'open' && (
         <OpenDialog
+          key={dialog.nr}
+          file={dialog.file}
           missingMedia={missingMedia}
           onClose={() => setDialog(null)}
           current={doc.uid!}
@@ -1933,6 +2011,7 @@ export default function App() {
           onRestore={restorePrevious}
           onBusy={(busy) => (dialogBusy.current = busy)}
           onLinkFolder={linkFolder}
+          onAsks={(asks) => (dialogAsks.current = asks)}
           onInvitation={openInvitation}
           onNew={newTree}
           onImportKk={() => whenClean(() => setDialog({ kind: 'kk' }))}

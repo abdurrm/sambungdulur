@@ -4,7 +4,7 @@ import type { TreeDoc } from '../model/types';
 import type { Density } from '../layout/metrics';
 import { exportGedcom } from '../gedcom/gedcom';
 import { exportGenealogyText } from '../io/textExport';
-import { buildExportSvg, downloadBlob, rasterize, safeFileName, type ImageBackground } from '../io/imageExport';
+import { buildExportSvg, downloadBlob, PLAIN_FILE, rasterize, safeFileName, type ImageBackground } from '../io/imageExport';
 import { Modal } from './dialogs';
 import { t, type Key } from '../i18n';
 import { exportBranch } from '../model/exportBranch';
@@ -79,7 +79,7 @@ export function ExportDialog(props: {
           if (blob) media.set(id, new Uint8Array(await blob.arrayBuffer()));
         }
         const bytes = buildSambung(doc, media, { includeDocuments: includePrivate });
-        downloadBlob(new Blob([bytes as BlobPart], { type: 'application/zip' }), `${base}.sambung`);
+        downloadBlob(new Blob([bytes as BlobPart], { type: PLAIN_FILE }), `${base}.sambung`);
         props.onDone(t('exported', { file: `${base}.sambung` }));
       } else if (kind === 'png' || kind === 'jpeg' || kind === 'svg') {
         const bg: ImageBackground = kind === 'jpeg' && background === 'transparent' ? 'white' : background;
@@ -116,7 +116,7 @@ export function ExportDialog(props: {
         }
         const text = exportGedcom(source, { mediaPath });
         if (!gedZip) {
-          downloadBlob(new Blob([text], { type: 'text/plain;charset=utf-8' }), `${base}.ged`);
+          downloadBlob(new Blob([text], { type: PLAIN_FILE }), `${base}.ged`);
           props.onDone(t('exportedGed', { file: `${base}.ged`, n: doc.order.length, f: doc.familyOrder.length }));
         } else {
           const files: Record<string, Uint8Array> = { [`${base}.ged`]: strToU8(text) };

@@ -385,7 +385,7 @@ test('an invitation link does not interrupt other work, and signing in does not 
   await ani.getByTestId('btn-export').click();
   await ani.evaluate((l) => (location.hash = l.slice(2)), link);
   await expect(ani.getByTestId('export-dialog')).toBeVisible();
-  await expect(ani.getByTestId('toast')).toContainText('when this window is closed');
+  await expect(ani.getByTestId('toast')).toContainText('when you are done here');
   await ani.keyboard.press('Escape');
   await expect(ani.getByTestId('helper-dialog')).toBeVisible();
   await ani.getByTestId('drive-signin').click();

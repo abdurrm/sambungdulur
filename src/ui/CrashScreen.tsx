@@ -24,12 +24,12 @@ export class CrashScreen extends Component<{ children: ReactNode }, { failed: bo
   private save = this.act(async () => {
     const tree = await store.loadActive();
     if (!tree) throw new Error(t('errNotFound'));
-    const [{ buildSambung }, { downloadBlob, safeFileName }] = await Promise.all([import('../io/sambungFile'), import('../io/imageExport')]);
+    const [{ buildSambung }, { downloadBlob, PLAIN_FILE, safeFileName }] = await Promise.all([import('../io/sambungFile'), import('../io/imageExport')]);
     const media = new Map<string, Uint8Array>();
     for (const [id, blob] of await store.allMedia(tree.doc.uid!)) media.set(id, new Uint8Array(await blob.arrayBuffer()));
     const { share } = tree.state;
     const bytes = buildSambung(tree.doc, media, { includeDocuments: true, ...(share ? { extra: { 'bersama.json': share } } : {}) });
-    downloadBlob(new Blob([bytes as BlobPart], { type: 'application/zip' }), `${safeFileName(String(tree.doc.title))}.sambung`);
+    downloadBlob(new Blob([bytes as BlobPart], { type: PLAIN_FILE }), `${safeFileName(String(tree.doc.title))}.sambung`);
   });
   private open = (uid: string) =>
     this.act(async () => {
