@@ -89,6 +89,21 @@ test('unsaved changes are still known after a reload', async ({ page }) => {
   await expect(page.getByTestId('status-chip')).toContainText('unsaved');
 });
 
+test('undoing a change that was already stored is stored too', async ({ page }) => {
+  await start(page);
+  await open(page, 'Alpha');
+  await page.getByTestId('tree-title').fill('First');
+  await expect.poll(async () => (await stored(page)).title).toBe('First');
+  await page.reload();
+  await expect(page.getByTestId('tree-title')).toHaveValue('First');
+  await page.getByTestId('tree-title').fill('Second');
+  await expect.poll(async () => (await stored(page)).title).toBe('Second');
+  await page.getByTestId('tree-canvas').focus();
+  await page.keyboard.press('Control+z');
+  await expect(page.getByTestId('tree-title')).toHaveValue('First');
+  await expect.poll(async () => (await stored(page)).title).toBe('First');
+});
+
 test('the previous tree and its photo can be restored after a reload, and restoring can be reversed', async ({ page }) => {
   await start(page);
   await open(page, 'Alpha');
@@ -140,7 +155,7 @@ test('the untouched starter tree is still recognised after switching language', 
   await expect(card(page, 'Alpha')).toHaveCount(1);
 });
 
-test('a tree that could not be read at start is not overwritten by the starter tree', async ({ page }) => {
+test('a tree that could not be read at start is not overwritten by the starter tree', async ({ page, context }) => {
   await start(page);
   await open(page, 'Alpha');
   await page.getByTestId('tree-title').fill('Precious');
@@ -157,6 +172,16 @@ test('a tree that could not be read at start is not overwritten by the starter t
   await page.waitForTimeout(1000); // longer than the autosave delay
   await page.evaluate(() => ((window as unknown as { readable: boolean }).readable = true));
   expect((await stored(page)).title).toBe('Precious');
+  // Nor when another tab takes over, which makes this one store what it has.
+  const second = await context.newPage();
+  await prefs(second);
+  await second.goto('/');
+  await second.getByTestId('take-over').click();
+  await expect(second.getByTestId('other-tab')).toHaveCount(0);
+  await expect(page.getByTestId('other-tab')).toBeVisible();
+  expect((await stored(second)).title).toBe('Precious');
+  await expect(second.getByTestId('tree-title')).toHaveValue('Precious');
+  await expect(second.getByTestId('status-chip')).toContainText('unsaved');
 });
 
 test('a failure while opening leaves the tree and its photos untouched', async ({ page }) => {

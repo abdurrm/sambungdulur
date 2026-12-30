@@ -295,15 +295,17 @@ export default function App() {
     if (mediaUrls.size) resetMediaUrls(); // the other tab may have replaced photos
     (async () => {
       let d: TreeDoc | undefined;
+      let failed = false;
       try {
         d = await store.loadDoc();
       } catch {
+        failed = true;
         // IndexedDB unavailable (private mode) or busy: start fresh, but leave what is stored alone.
         if (!cancelled && role === 'writer') setDialog({ kind: 'message', title: t('loadFailed'), text: t('loadFailedMsg') });
       }
       if (cancelled) return;
       const initial = withDefaults(d ?? createDefaultTree({ narrow: getViewport().layout === 'narrow', wide: getViewport().layout === 'wide' }));
-      const unsaved = !!d && localStorage.getItem(DIRTY_KEY) === '1';
+      const unsaved = (!!d || failed) && localStorage.getItem(DIRTY_KEY) === '1';
       historyRef.current = emptyHistory();
       docRef.current = initial;
       loadedRef.current = initial;
@@ -321,7 +323,7 @@ export default function App() {
   useEffect(() => {
     startWriterLock();
     onWriterFlush(async () => {
-      if (readyRef.current && docRef.current) await store.saveDoc(docRef.current);
+      if (readyRef.current && docRef.current && docRef.current !== loadedRef.current) await store.saveDoc(docRef.current);
     });
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -337,6 +339,7 @@ export default function App() {
   useEffect(() => {
     // The tree as loaded is stored already; if loading failed, saving the starter tree would destroy the real one.
     if (!doc || !canWrite || doc === loadedRef.current) return;
+    loadedRef.current = null; // from the first change on, undoing back to it must be stored as well
     const timer = setTimeout(() => store.saveDoc(doc).catch(() => notify(t('toastStorageFailed'), { kind: 'error' })), 400);
     return () => clearTimeout(timer);
   }, [doc, canWrite]);

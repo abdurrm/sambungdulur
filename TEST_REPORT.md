@@ -3,8 +3,8 @@
 ## v1.1.0 — pemeriksaan pra-rilis 30 Desember 2026
 
 - `npm test`: **108/108 lulus**. `tsc`: tanpa kesalahan.
-- `npx playwright test`: **83/83 lulus dalam satu run penuh** (2,2 menit, 5 browser paralel), Microsoft Edge desktop dan emulasi ponsel.
-- Review terpisah atas PR menemukan dua bug yang lalu diperbaiki, masing-masing dengan tes yang gagal pada kode sebelumnya: salinan pemulihan tertimpa pohon awal setelah ganti bahasa, dan foto lama tetap tampil setelah mengambil alih dari tab lain. Pohon awal juga tidak lagi menimpa pohon tersimpan yang gagal dibaca. Header yang meluap dengan font lebar (juga terjadi pada v1.0.1) diperbaiki.
+- `npx playwright test`: **84/84 lulus dalam satu run penuh** (2,8 menit, 5 browser paralel), Microsoft Edge desktop dan emulasi ponsel.
+- Review terpisah atas PR menemukan bug yang lalu diperbaiki, masing-masing dengan tes yang gagal pada kode sebelumnya: salinan pemulihan tertimpa pohon awal setelah ganti bahasa, dan foto lama tetap tampil setelah mengambil alih dari tab lain. Pohon awal juga tidak lagi menimpa pohon tersimpan yang gagal dibaca, termasuk saat tab lain mengambil alih. Header yang meluap dengan font lebar (juga terjadi pada v1.0.1) diperbaiki.
 - Tes data aman mencakup kegagalan di tengah pembukaan berkas, pemulihan pohon beserta foto setelah muat ulang, dua tab, pengingat cadangan, dan ekspor tanpa NIK.
 - Google Form dibuka tanpa login dari alamat yang dibuat aplikasi: jenis, judul, rincian, langkah, dan versi aplikasi terisi benar. Tidak ada jawaban uji yang dikirim.
 - Run penuh sebelumnya gagal pada 1–5 tes yang berbeda-beda. Sebagian adalah cacat tes (mengklik atau mengukur saat animasi berjalan, mencari pemberitahuan setelah hilang) dan sudah diperbaiki. Sisanya terjadi karena halaman baru kadang berhenti sekitar 5 detik ketika beberapa browser dinyalakan bersamaan. Pengukuran pada komputer yang sama menunjukkan hal itu juga terjadi pada v1.0.1 dan tanpa service worker; penyebabnya belum diketahui. Batas tunggu pemeriksaan dinaikkan menjadi 15 detik.
