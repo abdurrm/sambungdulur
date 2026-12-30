@@ -1,123 +1,100 @@
-# Instalasi Android dan publikasi Google Play
+# Android dan Google Play
 
-Panduan untuk SambungDulur. Dokumentasi resmi diperiksa pada 26 Oktober 2026; periksa kembali persyaratan Play Console ketika akan mengirim aplikasi.
+Diperiksa 30 Desember 2026. Aturan Google Play sering berubah; periksa lagi tautan resminya sebelum mengirim.
 
-## Memasang lewat browser Android
+| Bagian | Status |
+|---|---|
+| Memasang lewat browser | Bisa dipakai |
+| Paket Android (APK dan AAB, target API 36) | Dibuat dan diuji di emulator |
+| Uji di ponsel nyata | Belum |
+| Akun Play Console | Belum dibuat |
+| Uji tertutup dan rilis di Play Store | Belum |
 
-1. Buka [SambungDulur](https://sambungdulur.abdurrm.my.id/) langsung di Chrome Android yang mutakhir, menggunakan tab biasa. Jika tautan dibuka di dalam WhatsApp/Instagram, pilih buka di Chrome terlebih dahulu.
-2. Tunggu pemuatan awal, lalu gunakan aplikasi sebentar. Promosi instalasi Chrome mempertimbangkan interaksi pengguna dan waktu kunjungan; tombol tidak selalu langsung muncul.
-3. Buka menu Chrome **⋮ → Tambahkan ke layar utama → Instal** atau **Instal aplikasi**. Nama menu dapat berbeda menurut versi browser. Jika aplikasi menampilkan opsi **Instal** di menu lainnya, opsi itu juga bisa dipakai.
-4. Konfirmasi, lalu buka ikon SambungDulur dari layar utama/daftar aplikasi.
-5. Setelah pemuatan pertama selesai, tutup aplikasi, aktifkan mode pesawat, lalu buka kembali dan uji pohon contoh. Untuk uji OCR pertama kali, tunggu seluruh aset selesai dimuat sebelum memutus jaringan.
+## Memasang lewat browser
 
-Instalasi browser tidak memerlukan Play Store atau akun Google. Jika tombol tidak muncul, pastikan tab bukan Samaran, aplikasi belum terpasang, URL memakai HTTPS, dan browser bukan peramban dalam aplikasi lain. Menu instalasi serta tampilnya promosi merupakan keputusan browser.
+1. Buka [SambungDulur](https://sambungdulur.abdurrm.my.id/) di Chrome Android, bukan di dalam WhatsApp atau Instagram.
+2. Buka menu **⋮ → Tambahkan ke layar utama → Instal**.
+3. Buka ikonnya sekali saat ada internet. Setelah itu aplikasi berjalan tanpa internet.
 
-Data keluarga tetap disimpan lokal. Ekspor cadangan `.sambung` sebelum menghapus data situs/browser atau mengganti domain/perangkat. Pemasangan aplikasi bukan pengganti cadangan.
+Bila menunya tidak ada, pastikan tab bukan Samaran dan aplikasi belum terpasang.
 
-## Kesiapan situs saat diperiksa
+## Cara kerja paket Android
 
-| Komponen | Hasil |
-| --- | --- |
-| HTTPS | Tersedia pada GitHub Pages |
-| Manifest | Terhubung dari HTML, berhasil dibaca tanpa kesalahan |
-| Nama, start URL, scope, standalone | Tersedia dan mengarah ke akar domain `/` |
-| Ikon PNG | Respons 200, ukuran aktual 192×192 dan 512×512 |
-| Ikon maskable | Tersedia, ukuran aktual 512×512 |
-| Service worker | Aktif dan mengendalikan halaman pada pemeriksaan profil normal |
-| Tombol instalasi | Kode menangani `beforeinstallprompt`; desktop dan menu mobile menampilkannya ketika browser menawarkan instalasi |
-| Pemeriksaan browser | `Page.getInstallabilityErrors` di Microsoft Edge/Chromium dengan profil normal: tidak ada kesalahan |
+Paketnya adalah *Trusted Web Activity*: aplikasi kecil yang membuka situs SambungDulur layar penuh memakai Chrome. Alasannya ada di [ADR 0008](adr/0008-android-lewat-twa.md).
 
-Tidak ditemukan syarat dasar PWA yang hilang. Pemeriksaan ini berjalan pada browser Windows dengan viewport mobile; bukan bukti instalasi WebAPK pada Android fisik. Uji langkah pemasangan di atas tetap diperlukan. Screenshot manifest untuk tampilan dialog instalasi yang lebih kaya dapat ditambahkan kemudian; itu bukan syarat dasar.
+- **Pembaruan** situs langsung sampai ke aplikasi. Paket baru hanya perlu dikirim bila nama, ikon, jenis berkas, atau target Android berubah.
+- **Data tersimpan di Chrome**, bukan di dalam paket. Pohon yang sudah dibuat di Chrome ponsel yang sama langsung terlihat di aplikasi.
+- **Saat aplikasi dihapus**, Chrome bisa menawarkan untuk menghapus data situsnya. Simpan cadangan sebelum menghapus aplikasi.
+- **Berkas** `.sambung`, `.ged`, dan `.zip` bisa dibuka langsung dari pengelola berkas atau aplikasi lain. Ini memerlukan Chrome yang mutakhir; di versi lama, pakai **Buka** di aplikasi.
+- **Tautan undangan** "Lengkapi bersama" membuka aplikasi yang terpasang.
 
-Rujukan: [syarat instalasi Chrome](https://web.dev/articles/install-criteria).
+## Membuat paket
 
-## Jalur publikasi yang disarankan
-
-Gunakan **Trusted Web Activity (TWA)** melalui **Bubblewrap**. Ini membuat aplikasi Android yang membuka PWA dengan browser pendukung. Web tetap menjadi sumber aplikasi; pembaruan web mengikuti deployment web. Perubahan paket Android, target SDK, dan penandatanganan tetap memerlukan rilis Android baru.
-
-### 1. Tetapkan alamat web dan identitas aplikasi
-
-- Tentukan URL produksi yang akan dipertahankan dan package ID permanen, misalnya `id.sambungdulur.app` (contoh, belum didaftarkan).
-- Sediakan kontrol atas `https://HOST/.well-known/assetlinks.json`.
-- Lokasinya harus **`https://sambungdulur.abdurrm.my.id/.well-known/assetlinks.json`**. Simpan di `public/.well-known/` supaya ikut terbit di akar domain.
-- Domain sendiri tidak wajib untuk instalasi browser. Untuk TWA, domain sendiri memudahkan pengelolaan verifikasi. Jika berpindah domain, cadangkan dan impor kembali proyek: penyimpanan browser terpisah antar-origin.
-
-Rujukan: [TWA dan Bubblewrap](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start), [lokasi Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
-
-### 2. Daftar dan verifikasi akun Play Console
-
-Daftar di [Google Play Console](https://play.google.com/console/signup), pilih akun personal/organisasi sesuai keadaan sebenarnya, bayar biaya pendaftaran satu kali **US$25**, lalu selesaikan verifikasi identitas dan perangkat yang diminta. Siapkan email kontak pengembang. Lihat [panduan pendaftaran resmi](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en).
-
-### 3. Siapkan materi dan kebijakan aplikasi
-
-- Nama, deskripsi singkat/lengkap, kategori, email dukungan, ikon toko 512×512, feature graphic 1024×500, serta screenshot ponsel memakai keluarga fiktif.
-- Publikasikan halaman kebijakan privasi yang dapat diakses umum dan sesuai perilaku aplikasi: keluarga/KK/OCR diproses lokal; masukan dikirim pengguna lewat Google Form; jelaskan penyimpanan, ekspor, penghapusan, dan kontak pengembang.
-- Lengkapi App content: Data safety, rating konten, target audiens, deklarasi iklan, dan akses aplikasi. Aplikasi saat ini tidak membutuhkan login.
-- Isi Data safety berdasarkan audit paket final, dependensi, hosting, dan alur feedback. Jangan otomatis menjawab “tidak mengumpulkan data” hanya karena penyimpanan silsilah lokal. Tambahan Google login/Drive pada fase berikutnya harus diikuti pembaruan deklarasi.
-
-Rujukan: [penyiapan aplikasi](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en).
-
-### 4. Buat proyek Android terpisah
-
-Perintah berikut adalah petunjuk untuk dijalankan nanti, bukan instalasi yang sudah dilakukan dalam pekerjaan ini. Siapkan Node.js yang didukung, JDK, dan Android SDK mengikuti petunjuk Bubblewrap. Simpan proyek wrapper di direktori tersendiri.
+Diperlukan: Android SDK (`ANDROID_HOME`, dengan platform dan build-tools 36), JDK 17 (`JAVA_HOME`), dan folder kunci di luar repo (`SAMBUNGDULUR_KEYS`).
 
 ```powershell
-npm install -g @bubblewrap/cli
-mkdir sambungdulur-android
-cd sambungdulur-android
-bubblewrap init --manifest=https://sambungdulur.abdurrm.my.id/manifest.webmanifest
-bubblewrap build
+$env:JAVA_HOME = 'C:\Program Files\Microsoft\jdk-17…'
+$env:SAMBUNGDULUR_KEYS = '…'   # berisi unggah.keystore dan sandi.txt
+npm run android
 ```
 
-Jika domain produksi berubah pada langkah 1, ganti URL manifest sebelum `init`. Konfirmasikan nama, package ID, ikon, URL, versi, dan signing key pada wizard. Cadangkan keystore dan kredensialnya secara aman; jangan commit ke Git.
+Hasilnya di `build/android/`: `.apk` untuk dipasang langsung dan `.aab` untuk Play Store. Pengaturannya ada di `android/twa-manifest.json`. Naikkan `appVersionCode` untuk setiap paket yang dikirim ke Play.
 
-Gunakan artefak **Android App Bundle (`.aab`)** untuk pengiriman Play, dan APK untuk pemasangan uji langsung. Ikuti output versi Bubblewrap yang dipakai. Periksa target SDK pada proyek hasil generate: per 26 Oktober 2026, aplikasi ponsel baru/pembaruan harus menargetkan **Android 16 / API 36 atau lebih tinggi**. Jangan menganggap nilai bawaan generator pasti memenuhi aturan terbaru.
+**Kunci unggah tidak pernah masuk repo.** Simpan salinannya di tempat lain. Bila hilang, Google bisa menggantinya selama Play App Signing aktif.
 
-Rujukan: [CLI Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap/blob/main/packages/cli/README.md), [persyaratan target API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), [App Bundle dan versionCode](https://support.google.com/googleplay/android-developer/answer/9859152?hl=en).
+### Hubungan situs dan paket
 
-### 5. Hubungkan website dengan sertifikat Android
+`public/.well-known/assetlinks.json` menyatakan paket mana yang boleh menampilkan situs tanpa bilah alamat. Berkas itu berisi sidik jari kunci unggah, untuk paket yang dipasang langsung. **Setelah paket pertama diunggah ke Play, tambahkan sidik jari *app signing key* dari Play Console**, lalu terbitkan situsnya. Tanpa itu, aplikasi dari Play Store menampilkan bilah alamat.
 
-Aktifkan Play App Signing, lalu ambil fingerprint SHA-256 **app signing certificate** dari Play Console. Ini dapat berbeda dari upload key lokal. Publikasikan JSON berikut di akar host yang ditetapkan pada langkah 1, dengan nilai asli:
+## Daftar periksa di ponsel nyata
 
-```json
-[
-  {
-    "relation": ["delegate_permission/common.handle_all_urls"],
-    "target": {
-      "namespace": "android_app",
-      "package_name": "id.sambungdulur.app",
-      "sha256_cert_fingerprints": ["GANTI_DENGAN_SHA256_APP_SIGNING_CERTIFICATE"]
-    }
-  }
-]
-```
+Pakai data fiktif, misalnya [keluarga contoh](demo/keluarga-contoh.ged). Catat jenis ponsel, versi Android, dan versi Chrome.
 
-Pastikan URL memberikan HTTP 200, `Content-Type: application/json`, dan tanpa redirect. Sertifikat uji lokal dapat ditambahkan jika diperlukan untuk build uji; verifikasi ulang dengan sertifikat aplikasi yang didistribusikan Play. Jika verifikasi gagal, TWA dapat terbuka sebagai Custom Tab dengan bilah browser.
+**Memasang**
 
-Rujukan: [verifikasi domain dan sertifikat](https://developer.android.com/training/app-links/configure-assetlinks), [signing TWA](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start#signing-keys).
+- [ ] Salin `sambungdulur-1.5.0.apk` ke ponsel, buka, lalu izinkan pemasangan dari sumber itu.
+- [ ] Aplikasi terbuka layar penuh **tanpa bilah alamat**. Bila bilahnya masih ada, tutup aplikasi, tunggu sebentar dengan internet menyala, lalu buka lagi.
 
-### 6. Jalankan internal testing pada Android fisik
+**Dasar**
 
-Unggah AAB ke track internal. Instal dari tautan Play agar memakai paket dan sertifikat distribusi sebenarnya. Uji peluncuran, verifikasi TWA tanpa bilah browser, tombol kembali, mode gelap, pemilihan berkas/scan, OCR, impor/ekspor, simpan/buka cadangan, feedback, dan penggunaan luring setelah cache siap. Pastikan pembaruan tidak menghilangkan proyek tersimpan.
+- [ ] Tambah orang, ubah data, lalu tutup dan buka aplikasi. Perubahannya tetap ada.
+- [ ] Tema gelap: tulisan di bilah status dan bilah navigasi tetap terbaca.
+- [ ] Ambil foto dengan kamera dan pilih foto dari galeri.
 
-### 7. Selesaikan closed testing jika diwajibkan
+**Tanpa internet**
 
-Untuk akun personal yang dibuat setelah **13 November 2023**, Google mensyaratkan minimal **12 tester** yang tetap opted-in selama **14 hari berturut-turut** sebelum mengajukan akses produksi. Kumpulkan feedback dan perbaiki masalah; terpenuhinya jumlah/hari bukan persetujuan produksi otomatis. Ikuti persyaratan yang tampil pada akun sendiri.
+- [ ] Nyalakan mode pesawat, buka aplikasi dari keadaan tertutup, lalu ubah data.
+- [ ] Impor KK dari gambar **fiktif** saat mode pesawat. Teksnya terbaca.
 
-Rujukan: [persyaratan pengujian akun personal](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en).
+**Berkas**
 
-### 8. Ajukan produksi dan rawat rilis
+- [ ] **Simpan → Unduh file**. Nama berkasnya berakhiran `.sambung`, bukan `.sambung.zip`.
+- [ ] Buka berkas itu dari pengelola berkas. SambungDulur ada di pilihan "Buka dengan".
+- [ ] Kirim berkas itu lewat WhatsApp ke diri sendiri, lalu buka dari sana.
 
-Lengkapi listing serta semua deklarasi, pilih negara/distribusi, unggah AAB final, tulis catatan rilis, dan kirim untuk review. Setelah disetujui, pantau feedback dan laporan masalah. Naikkan `versionCode` untuk setiap upload paket berikutnya. Periksa ulang kebijakan, target SDK, dependensi wrapper, sertifikat, dan Digital Asset Links secara berkala.
+**Google Drive**
 
-## Yang masih harus disiapkan sebelum Play Store
+- [ ] **Simpan → Simpan ke Google Drive**: masuk, simpan, lalu kembali ke aplikasi.
+- [ ] Buka cadangan itu lewat **Buka → Google Drive**.
+- [ ] Buka tautan undangan "Lengkapi bersama" dari WhatsApp. Tautannya membuka aplikasi, dan berkasnya bisa dipilih di jendela Google.
 
-- [ ] URL produksi dan kontrol akar host untuk Digital Asset Links.
-- [ ] Akun Play Console terverifikasi dan identitas package final.
-- [ ] Halaman kebijakan privasi publik serta materi store listing.
-- [ ] Proyek TWA, signing key, AAB, dan target API sesuai kebijakan saat pengiriman.
-- [ ] `assetlinks.json` berisi fingerprint distribusi Play yang benar.
-- [ ] Pengujian Android fisik, Data safety, dan seluruh deklarasi App content.
-- [ ] Closed testing/akses produksi sesuai ketentuan akun, lalu review Google.
+**Tombol Kembali**
 
-Belum ada paket Android yang dibuat atau dikirim ke Play Store dalam perbaikan UI ini.
+- [ ] Kembali menutup jendela yang terbuka dulu, baru keluar dari aplikasi.
+- [ ] Tekan Kembali beberapa kali saat mengunggah ke Drive. Aplikasi tidak keluar.
+
+Laporkan hasilnya di [issue #66](https://github.com/abdurrm/sambungdulur/issues/66) tanpa data keluarga nyata.
+
+## Mengirim ke Play Store
+
+Teks, gambar, dan jawaban formulir sudah disiapkan di [materi Play Store](MATERI-PLAYSTORE.md).
+
+1. **Buat akun** di [Play Console](https://play.google.com/console/signup). Biayanya US$25 sekali bayar, dengan verifikasi identitas. Pemilik akun tidak bisa diganti.
+2. **Buat aplikasi**, aktifkan Play App Signing, dan unggah `.aab` ke **uji internal**.
+3. **Tambahkan sidik jari** *app signing key* ke `assetlinks.json` dan terbitkan situsnya.
+4. **Pasang dari tautan uji internal** dan ulangi daftar periksa. Hapus dulu versi APK, karena tanda tangannya berbeda. Pilih untuk menyimpan data situs bila Chrome bertanya.
+5. **Isi** halaman toko, Data safety, rating konten, target usia, dan akses aplikasi.
+6. **Uji tertutup.** Akun pribadi yang dibuat setelah 13 November 2023 wajib punya minimal **12 penguji yang ikut 14 hari berturut-turut**. Undang sekitar 15 orang, karena penguji yang keluar lalu masuk lagi mulai dari hari pertama.
+7. **Ajukan akses produksi.** Google menanyakan cara merekrut penguji, masukan mereka, dan perubahan yang dibuat. Catat masukan penguji sejak awal. Pemeriksaan biasanya paling lama tujuh hari.
+
+Rujukan resmi: [syarat uji akun pribadi](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), [target API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en), [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en), [gambar toko](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en), [Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
