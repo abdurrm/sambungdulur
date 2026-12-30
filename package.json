@@ -1,6 +1,6 @@
 {
   "name": "sambungdulur",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "SambungDulur — offline family tree builder (PWA): GEDCOM & MyHeritage import, archify-style tree, PNG/GEDCOM/text export.",
   "type": "module",
   "scripts": {
@@ -10,7 +10,9 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "icons": "node scripts/make-icons.mjs",
-    "docs": "node scripts/make-docs.mjs"
+    "docs": "node scripts/make-docs.mjs",
+    "android": "node scripts/make-android.mjs",
+    "store": "node scripts/make-store.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

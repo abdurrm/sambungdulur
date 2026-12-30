@@ -27,6 +27,7 @@ jobs:
       # Tests that need private family data skip themselves when local-test-data/ is absent.
       - run: npm test
       - run: npx vite build
+      # v4 leaves out dist/.well-known, which the Android app needs; from v5 on set include-hidden-files.
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
