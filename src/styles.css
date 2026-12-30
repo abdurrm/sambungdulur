@@ -520,3 +520,32 @@ html[data-pointer='coarse'] .onboarding-x { width: 44px; height: 44px; }
 .feedback-form .input { width: 100%; box-sizing: border-box; }
 .feedback-form .check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.5; }
 .feedback-form textarea { resize: vertical; }
+
+/* Trees on this device, and the merge review */
+.tree-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow: auto; }
+.tree-list li { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 12px; }
+.tree-list li.on { border-color: var(--accent); background: var(--accent-soft); }
+.tree-name { min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere; }
+.tree-name strong, .tree-name small { display: block; }
+.tree-name small { color: var(--muted); }
+.tree-actions { display: flex; gap: 6px; min-width: 0; }
+.tree-actions .btn { width: auto; white-space: normal; }
+.tree-actions .btn:last-child { flex: none; }
+/* In a dialog taller than the screen, the cards keep their height and the dialog scrolls */
+.choice, .tree-list li { flex-shrink: 0; }
+.mg-head { margin: 14px 0 4px; }
+.mg-suggest { padding: 10px 0; border-bottom: 1px solid var(--panel-border); }
+.mg-details { margin: 12px 0; }
+.mg-details > summary { cursor: pointer; font-weight: 650; padding: 6px 0; }
+.kk-scroll .mg-item { border-top: 1px dashed var(--panel-border); padding: 8px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.mg-item legend { float: left; grid-column: 1 / -1; font-size: 13px; font-weight: 650; padding: 0; }
+.mg-option { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--panel-border); border-radius: 10px; min-width: 0; }
+.mg-option.on { border-color: var(--accent); background: var(--accent-soft); }
+.kk-scroll .mg-option input { width: auto; margin-top: 3px; }
+.mg-option small { display: block; color: var(--muted); }
+.mg-value { overflow-wrap: anywhere; white-space: pre-wrap; }
+.mg-photo { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; }
+.dup-pair { margin: 0; }
+html[data-pointer='coarse'] .mg-option, html[data-pointer='coarse'] .mg-details > summary { min-height: 44px; }
+.marriage { margin: 0; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.marriage legend { font-size: 13px; font-weight: 650; padding: 0 4px; overflow-wrap: anywhere; }
