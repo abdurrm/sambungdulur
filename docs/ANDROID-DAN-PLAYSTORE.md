@@ -39,7 +39,7 @@ Gunakan **Trusted Web Activity (TWA)** melalui **Bubblewrap**. Ini membuat aplik
 
 - Tentukan URL produksi yang akan dipertahankan dan package ID permanen, misalnya `id.sambungdulur.app` (contoh, belum didaftarkan).
 - Sediakan kontrol atas `https://HOST/.well-known/assetlinks.json`.
-- Lokasinya harus **`https://sambungdulur.abdurrm.my.id/.well-known/assetlinks.json`**. File ini perlu disajikan oleh situs akar akun `abdurrm.github.io`, atau gunakan domain/subdomain sendiri dengan kontrol akar domain.
+- Lokasinya harus **`https://sambungdulur.abdurrm.my.id/.well-known/assetlinks.json`**. Simpan di `public/.well-known/` supaya ikut terbit di akar domain.
 - Domain sendiri tidak wajib untuk instalasi browser. Untuk TWA, domain sendiri memudahkan pengelolaan verifikasi. Jika berpindah domain, cadangkan dan impor kembali proyek: penyimpanan browser terpisah antar-origin.
 
 Rujukan: [TWA dan Bubblewrap](https://developer.chrome.com/docs/android/trusted-web-activity/quick-start), [lokasi Digital Asset Links](https://developer.android.com/training/app-links/configure-assetlinks).
